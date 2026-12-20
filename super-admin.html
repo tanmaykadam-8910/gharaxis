@@ -614,6 +614,30 @@
               class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
         </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <p class="text-xs font-bold text-indigo-950">🔔 Level 2 &amp; 3 Alerts (FCM Push + Auto-IVR Call Fallback)</p>
+          <div>
+            <label for="edit-fcm-vapid" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Firebase Web Push VAPID Public Key</label>
+            <input id="edit-fcm-vapid" type="text" placeholder="Optional — from Firebase Console → Cloud Messaging"
+              class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="sm:col-span-2">
+              <label for="edit-ivr-webhook" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Auto-IVR Call Webhook URL (Exotel / Knowlarity / Twilio / Function)</label>
+              <input id="edit-ivr-webhook" type="url" placeholder="https://.../triggerIvrCall"
+                class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="edit-ivr-timeout" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Timeout (sec)</label>
+              <input id="edit-ivr-timeout" type="number" min="10" max="120" value="30"
+                class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-indigo-950 cursor-pointer">
+            <input id="edit-ivr-enabled" type="checkbox" class="rounded text-indigo-600" />
+            <span>Enable Auto-IVR Call Fallback if resident does not reply</span>
+          </label>
+        </div>
         <div class="pt-2 flex items-center gap-3">
           <button id="cancel-edit-pricing-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Save Pricing</button>
@@ -1983,6 +2007,10 @@
         document.getElementById("edit-ad-text").value = soc.adText || "";
         document.getElementById("edit-ad-image").value = soc.adImageUrl || "";
         document.getElementById("edit-ad-link").value = soc.adLinkUrl || "";
+        document.getElementById("edit-fcm-vapid").value = soc.fcmVapidKey || "";
+        document.getElementById("edit-ivr-webhook").value = soc.ivrWebhookUrl || "";
+        document.getElementById("edit-ivr-timeout").value = soc.ivrTimeoutSec || 30;
+        document.getElementById("edit-ivr-enabled").checked = Boolean(soc.ivrEnabled);
         document.getElementById("edit-fee-preview").textContent = `${formatINR(calc)}/mo`;
         document.getElementById("edit-pricing-modal").classList.remove("hidden");
         return;
@@ -2130,6 +2158,10 @@
         adText: (document.getElementById("edit-ad-text").value || "").trim(),
         adImageUrl: (document.getElementById("edit-ad-image").value || "").trim(),
         adLinkUrl: (document.getElementById("edit-ad-link").value || "").trim(),
+        fcmVapidKey: (document.getElementById("edit-fcm-vapid").value || "").trim(),
+        ivrWebhookUrl: (document.getElementById("edit-ivr-webhook").value || "").trim(),
+        ivrTimeoutSec: Number(document.getElementById("edit-ivr-timeout").value) || 30,
+        ivrEnabled: Boolean(document.getElementById("edit-ivr-enabled").checked),
         planName: "Per-Flat"
       };
       if (demoMode) {
@@ -2582,7 +2614,7 @@
       "festivalExpenses", "meetings", "polls", "amenities", "staff", "parking",
       "assetLogs", "classifieds", "documents", "gallery", "evMeters", "elections",
       "permits", "qrPasses", "carpool", "lostFound", "bloodCare", "sharing",
-      "dailyVendors", "smartInfra", "govCompliance", "communityExtras", "events", "credentials", "idVerifications"
+      "dailyVendors", "smartInfra", "govCompliance", "communityExtras", "events", "credentials", "idVerifications", "fcmTokens", "ivrLogs"
     ];
     let svData = Object.fromEntries(SV_ALL_COLS.map((c) => [c, []]));
 
@@ -3006,6 +3038,8 @@
           { key: "communityExtras", label: "🚌 Bus, Thali & Clubs" },
           { key: "events", label: "🏆 Vargani & Sports" },
           { key: "idVerifications", label: "🆔 Safe Aadhaar / ID KYC (Masked Only)" },
+          { key: "fcmTokens", label: "🔔 FCM / APK Push Devices" },
+          { key: "ivrLogs", label: "☎️ Auto-IVR Call Logs" },
           { key: "credentials", label: "🔐 Credentials Vault" }
         ];
         body.innerHTML = extraCols.map((sec) => {

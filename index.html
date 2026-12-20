@@ -299,6 +299,9 @@
             <option value="bho">भोजपुरी (Bhojpuri)</option>
             <option value="sat">संताली (Santali)</option>
           </select>
+          <button id="header-alert-btn" type="button" title="Notification, Ringtone &amp; IVR Center" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold shrink-0">
+            🔔
+          </button>
           <button id="header-stop-siren-btn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold shadow-sm">
             Stop Siren 🔇
           </button>
@@ -957,7 +960,18 @@
       guards: [{ id: "g1", guardId: "GATE-1", password: "guard123" }],
       events: [],
       knownVisitorIds: new Set(),
+      knownParcelIds: new Set(),
+      knownShopOrderIds: new Set(),
+      knownVisitorStatusMap: {},
+      ivrAutoSentIds: new Set(),
       visitorListenerPrimed: false,
+      parcelListenerPrimed: false,
+      shopOrderListenerPrimed: false,
+      fcmToken: "",
+      lastLoggedVisitor: null,
+      lastLoggedParcel: null,
+      lastPlacedShopOrder: null,
+      pendingDeepLinkTab: "",
       loginAuthMode: "password",
       lateFeeAmount: 0,
       interestRatePct: 0,
@@ -1698,7 +1712,8 @@
         }
         return !featureMap[t.id] || isFeatureEnabled(featureMap[t.id]);
       });
-      state.activeTab = tabs[0].id;
+      state.activeTab = (state.pendingDeepLinkTab && tabs.some((t) => t.id === state.pendingDeepLinkTab)) ? state.pendingDeepLinkTab : tabs[0].id;
+      state.pendingDeepLinkTab = "";
       const navEl = document.getElementById("bottom-nav-items");
       navEl.innerHTML = tabs.map((t) => `
         <button type="button" data-tab="${t.id}" class="nav-tab-btn shrink-0 min-w-[60px] flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition">
@@ -2317,7 +2332,12 @@
         ${myParcels.length ? `
           <section class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
             <p class="text-xs font-bold text-amber-900">📦 Parcel Waiting at Gate (${myParcels.length})</p>
-            ${myParcels.map((p) => `<p class="text-xs text-amber-800">ID: <strong class="text-slate-900">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • ${escapeHtml(p.courier)} (${escapeHtml(p.time)}) — OTP: <strong class="text-sm text-indigo-700">${escapeHtml(p.pickupOtp)}</strong></p>`).join("")}
+            ${myParcels.map((p) => `
+              <div class="flex items-center justify-between gap-2 text-xs text-amber-900 bg-white/80 p-2 rounded-xl border border-amber-200">
+                <span>ID: <strong class="text-slate-900">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • ${escapeHtml(p.courier)} (${escapeHtml(p.time)}) — OTP: <strong class="text-sm text-indigo-700 font-mono">${escapeHtml(p.pickupOtp)}</strong></span>
+                <button type="button" data-copy-otp="${escapeHtml(p.pickupOtp)}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold shrink-0">Copy OTP</button>
+              </div>
+            `).join("")}
           </section>` : ""}
         <section class="space-y-2.5">
           <div class="flex items-center justify-between">
@@ -2549,6 +2569,14 @@
             </select>
             <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Parcel</button>
           </form>
+          ${state.lastLoggedParcel ? `
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-emerald-950">✅ ${escapeHtml(state.lastLoggedParcel.parcelCode)} (${escapeHtml(state.lastLoggedParcel.flatNo)}) • OTP: <strong class="font-mono text-indigo-700">${escapeHtml(state.lastLoggedParcel.pickupOtp)}</strong></span>
+              <div class="flex gap-1.5">
+                <button type="button" data-wa-parcel-id="${escapeHtml(state.lastLoggedParcel.id || "")}" data-wa-parcel-flat="${escapeHtml(state.lastLoggedParcel.flatNo)}" data-wa-parcel-code="${escapeHtml(state.lastLoggedParcel.parcelCode)}" data-wa-parcel-courier="${escapeHtml(state.lastLoggedParcel.courier)}" data-wa-parcel-otp="${escapeHtml(state.lastLoggedParcel.pickupOtp)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">📲 WhatsApp OTP</button>
+                <button type="button" data-call-flat="${escapeHtml(state.lastLoggedParcel.flatNo)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">📞 Call Flat</button>
+              </div>
+            </div>` : ""}
           <div class="space-y-2">
             ${state.parcels.slice(0, 6).map((p) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
@@ -2557,6 +2585,10 @@
                   ${p.status !== "At Gate" ? `<span class="text-[11px] text-emerald-700 font-semibold">Collected ✓</span>` : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">At Cabin</span>`}
                 </div>
                 ${p.status === "At Gate" ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-wa-parcel-id="${escapeHtml(p.id)}" data-wa-parcel-flat="${escapeHtml(p.flatNo)}" data-wa-parcel-code="${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}" data-wa-parcel-courier="${escapeHtml(p.courier)}" data-wa-parcel-otp="${escapeHtml(p.pickupOtp)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">📲 WA OTP</button>
+                    <button type="button" data-call-flat="${escapeHtml(p.flatNo)}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold">📞 Call</button>
+                  </div>
                   <form class="form-verify-parcel flex gap-1.5" data-parcel-id="${escapeHtml(p.id)}">
                     <input name="otp" type="text" maxlength="4" required placeholder="Enter Owner 4-Digit OTP" class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs tracking-widest font-semibold bg-white" />
                     <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold shrink-0">Verify &amp; Hand Over</button>
@@ -2581,6 +2613,15 @@
             </select>
             <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Send Approval Request to Flat</button>
           </form>
+          ${state.lastLoggedVisitor ? `
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 space-y-2 text-xs">
+              <p class="font-bold text-emerald-950">✅ Request Sent: ${escapeHtml(state.lastLoggedVisitor.visitorName)} → Flat ${escapeHtml(state.lastLoggedVisitor.flatNo)}</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-wa-visitor="${escapeHtml(state.lastLoggedVisitor.id || "")}" data-wa-vname="${escapeHtml(state.lastLoggedVisitor.visitorName)}" data-wa-vflat="${escapeHtml(state.lastLoggedVisitor.flatNo)}" data-wa-vpurpose="${escapeHtml(state.lastLoggedVisitor.purpose)}" data-wa-vtime="${escapeHtml(state.lastLoggedVisitor.entryTime)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">📲 WhatsApp Alert</button>
+                <button type="button" data-call-flat="${escapeHtml(state.lastLoggedVisitor.flatNo)}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">📞 Call Flat</button>
+                <button type="button" data-ivr-visitor="${escapeHtml(state.lastLoggedVisitor.id || "")}" data-ivr-vname="${escapeHtml(state.lastLoggedVisitor.visitorName)}" data-ivr-vflat="${escapeHtml(state.lastLoggedVisitor.flatNo)}" data-ivr-vpurpose="${escapeHtml(state.lastLoggedVisitor.purpose)}" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">☎️ IVR Call</button>
+              </div>
+            </div>` : ""}
         </section>
         <section class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
           <div>
@@ -2590,21 +2631,31 @@
           <button type="button" id="gate-open-id-kyc-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">Verify ID</button>
         </section>
         <section class="space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Gate Log (Overstay Alert &gt; 2 hrs)</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Gate Log (30s Fallback + Overstay Alert &gt; 2 hrs)</h3>
           ${state.visitors.map((v) => {
             const isOverstay = !v.exitTime && v.status === "Approved" && v.entryTs && (Date.now() - Number(v.entryTs)) > 2 * 60 * 60 * 1000;
+            const ivrWaitSec = Number(state.society?.ivrTimeoutSec || 30);
+            const isNoResponse = v.status === "Pending" && v.entryTs && (Date.now() - Number(v.entryTs)) > ivrWaitSec * 1000;
             return `
-            <div class="bg-white rounded-2xl p-3.5 border ${isOverstay ? "border-rose-400 bg-rose-50/40" : "border-slate-200"} flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.visitorName)} → ${escapeHtml(v.flatNo)} ${isOverstay ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Overstay</span>` : ""}</p>
-                <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} ${v.vehicleNo ? "• " + escapeHtml(v.vehicleNo) : ""} • In: ${escapeHtml(v.entryTime || "")}${v.exitTime ? ` • Out: ${escapeHtml(v.exitTime)}` : ""}</p>
+            <div class="bg-white rounded-2xl p-3.5 border ${isOverstay ? "border-rose-400 bg-rose-50/40" : isNoResponse ? "border-amber-400 bg-amber-50/50" : "border-slate-200"} space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.visitorName)} → ${escapeHtml(v.flatNo)} ${isOverstay ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Overstay</span>` : ""} ${isNoResponse ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">No Reply ${ivrWaitSec}s+</span>` : ""}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} ${v.vehicleNo ? "• " + escapeHtml(v.vehicleNo) : ""} • In: ${escapeHtml(v.entryTime || "")}${v.exitTime ? ` • Out: ${escapeHtml(v.exitTime)}` : ""}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${v.status === "Approved" && !v.exitTime ? `<button type="button" data-visitor-exit="${escapeHtml(v.id)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Mark Exit</button>` : ""}
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                    v.exitTime ? "bg-slate-200 text-slate-700" : v.status === "Approved" ? "bg-emerald-50 text-emerald-700" : v.status === "Denied" ? "bg-rose-50 text-rose-700" : v.status === "Leave at Cabin" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-700"
+                  }">${v.exitTime ? "Exited" : escapeHtml(v.status)}</span>
+                </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${v.status === "Approved" && !v.exitTime ? `<button type="button" data-visitor-exit="${escapeHtml(v.id)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Mark Exit</button>` : ""}
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                  v.exitTime ? "bg-slate-200 text-slate-700" : v.status === "Approved" ? "bg-emerald-50 text-emerald-700" : v.status === "Denied" ? "bg-rose-50 text-rose-700" : v.status === "Leave at Cabin" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-700"
-                }">${v.exitTime ? "Exited" : escapeHtml(v.status)}</span>
-              </div>
+              ${v.status === "Pending" ? `
+                <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100 text-[11px]">
+                  <button type="button" data-wa-visitor="${escapeHtml(v.id)}" data-wa-vname="${escapeHtml(v.visitorName)}" data-wa-vflat="${escapeHtml(v.flatNo)}" data-wa-vpurpose="${escapeHtml(v.purpose)}" data-wa-vtime="${escapeHtml(v.entryTime || "")}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📲 WA Alert</button>
+                  <button type="button" data-call-flat="${escapeHtml(v.flatNo)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">📞 Call</button>
+                  <button type="button" data-ivr-visitor="${escapeHtml(v.id)}" data-ivr-vname="${escapeHtml(v.visitorName)}" data-ivr-vflat="${escapeHtml(v.flatNo)}" data-ivr-vpurpose="${escapeHtml(v.purpose)}" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold">☎️ IVR Call</button>
+                </div>` : ""}
             </div>`;
           }).join("")}
         </section>` : ""}`;
@@ -3370,17 +3421,49 @@
 
         ${showSec("enterpriseAlerts") && (isFeatureEnabled("whatsappAuto") || isFeatureEnabled("pushAlerts")) ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-            <h2 class="text-sm font-bold text-slate-900">WhatsApp API &amp; Push Notifications</h2>
+            <h2 class="text-sm font-bold text-slate-900">🔔 3-Level Alerts: WhatsApp, FCM Push &amp; Auto-IVR</h2>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2">
+              <span><strong>Level 1 (Live Now):</strong> Open-tab Ringtone + 1-Tap WhatsApp Alert + Direct Call.</span>
+              <button type="button" id="test-ringtone-btn-ea" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold shrink-0">Test Ring 🔔</button>
+            </div>
             ${isFeatureEnabled("pushAlerts") ? `
-              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between text-xs">
-                <span><strong>Background Push Alerts (FCM):</strong> Get ringtone &amp; SOS alerts on mobile.</span>
-                <button type="button" id="enable-push-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold shrink-0">Enable Alerts 🔔</button>
+              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span><strong>Level 2 (FCM Background Push):</strong> Phone lock aslyavarahi notification banner + chime.</span>
+                  <button type="button" id="enable-push-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold shrink-0">Enable FCM 🔔</button>
+                </div>
+                <p id="fcm-status-line" class="text-[11px] font-semibold text-indigo-800">
+                  Permission: <strong>${typeof Notification !== "undefined" ? Notification.permission : "unsupported"}</strong> •
+                  Token: <strong>${state.fcmToken ? "Saved ✓" : "Not Registered"}</strong> •
+                  App Mode: <strong>${window.Capacitor?.isNativePlatform?.() ? "Android APK (Custom Ring ✓)" : "Web PWA"}</strong>
+                </p>
               </div>` : ""}
-            ${isAdmin && isFeatureEnabled("whatsappAuto") ? `
-              <form id="form-wa-api" class="space-y-2 text-xs">
-                <p class="font-semibold text-slate-700">WhatsApp Business Cloud Webhook URL (Meta / Gupshup / Cloud Function)</p>
-                <input name="waWebhook" type="url" value="${escapeHtml(state.society?.waWebhookUrl || "")}" placeholder="https://your-cloud-function/send-whatsapp" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-                <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-semibold">Save WhatsApp API Webhook</button>
+            ${isAdmin ? `
+              <form id="form-wa-api" class="space-y-2 text-xs pt-2 border-t border-slate-100">
+                <p class="font-bold text-slate-800">Level 2 &amp; 3 Settings (VAPID, WhatsApp API &amp; Auto-IVR Call)</p>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Firebase Web Push VAPID Public Key (Optional)</label>
+                  <input name="fcmVapidKey" type="text" value="${escapeHtml(state.society?.fcmVapidKey || "")}" placeholder="Paste from Firebase Console → Cloud Messaging → Web Push" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">WhatsApp Business Cloud Webhook URL</label>
+                  <input name="waWebhook" type="url" value="${escapeHtml(state.society?.waWebhookUrl || "")}" placeholder="https://your-cloud-function/send-whatsapp" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Level 3: Auto-IVR Call Webhook (Exotel / Knowlarity / Twilio / Function)</label>
+                    <input name="ivrWebhookUrl" type="url" value="${escapeHtml(state.society?.ivrWebhookUrl || "")}" placeholder="https://.../triggerIvrCall" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Wait (sec)</label>
+                    <input name="ivrTimeoutSec" type="number" min="10" max="120" value="${escapeHtml(state.society?.ivrTimeoutSec || 30)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                  </div>
+                </div>
+                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" name="ivrEnabled" ${state.society?.ivrEnabled ? "checked" : ""} class="rounded text-indigo-600" />
+                  <span>Auto-IVR Call Fallback ON (if visitor Pending after timeout)</span>
+                </label>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save Alert, FCM &amp; IVR Settings</button>
               </form>` : ""}
           </section>` : ""}
 
@@ -3600,7 +3683,17 @@
           entryTs: Date.now(),
           exitTime: ""
         });
-        showToast("Visitor logged & sent to member");
+        const vRecObj = {
+          visitorName: fd.get("visitorName").trim(),
+          flatNo: fd.get("flatNo").trim().toUpperCase(),
+          purpose: fd.get("purpose"),
+          entryTime: now,
+          entryTs: Date.now()
+        };
+        state.lastLoggedVisitor = vRecObj;
+        renderCurrentTab();
+        showToast("Visitor logged — Use WA / Call / IVR if urgent!");
+        scheduleIvrFallbackCheck(vRecObj);
         form.reset();
       } else if (form.id === "form-add-poll") {
         await addRecord("polls", { question: fd.get("question").trim(), yes: 0, no: 0, votedFlats: [] });
@@ -3810,7 +3903,14 @@
           status: "At Gate",
           time: now
         });
-        showToast(`Parcel ${parcelCode} logged! Write ${parcelCode} on box.`);
+        state.lastLoggedParcel = {
+          parcelCode,
+          flatNo: fd.get("flatNo").trim().toUpperCase(),
+          courier: `${fd.get("courier").trim()} (${fd.get("location") || "Watchman Cabin"})`,
+          pickupOtp: otp
+        };
+        renderCurrentTab();
+        showToast(`Parcel ${parcelCode} logged! Tap WhatsApp OTP to notify resident.`);
         form.reset();
       } else if (form.id === "form-add-document") {
         await addRecord("documents", {
@@ -3960,12 +4060,18 @@
         showToast("Posted!");
         form.reset();
       } else if (form.id === "form-wa-api") {
-        const url = (fd.get("waWebhook") || "").trim();
-        if (state.society) state.society.waWebhookUrl = url;
+        const updates = {
+          waWebhookUrl: (fd.get("waWebhook") || "").trim(),
+          fcmVapidKey: (fd.get("fcmVapidKey") || "").trim(),
+          ivrWebhookUrl: (fd.get("ivrWebhookUrl") || "").trim(),
+          ivrTimeoutSec: Number(fd.get("ivrTimeoutSec")) || 30,
+          ivrEnabled: Boolean(fd.get("ivrEnabled"))
+        };
+        if (state.society) Object.assign(state.society, updates);
         if (!state.demoMode && db && state.societyId) {
-          await updateDoc(doc(db, "societies", state.societyId), { waWebhookUrl: url });
+          await updateDoc(doc(db, "societies", state.societyId), updates);
         }
-        showToast("WhatsApp Cloud Webhook saved!");
+        showToast("Alert, FCM Push & Auto-IVR settings saved ✓");
       } else if (form.id === "form-add-staff") {
         await addRecord("staff", {
           role: fd.get("role").trim(),
@@ -4502,22 +4608,80 @@
     // Ring when a new Pending visitor arrives for this flat owner
     const origRenderCurrentTab = renderCurrentTab;
     renderCurrentTab = function () {
-      if (state.role === "member") {
-        const pendingForMe = state.visitors.filter((v) => v.flatNo === state.flatNo && v.status === "Pending");
+      const isResident = state.role === "member" || state.role === "rented";
+      if (isResident && state.flatNo) {
+        const pendingForMe = (state.visitors || []).filter((v) => v.flatNo === state.flatNo && v.status === "Pending");
         if (!state.visitorListenerPrimed) {
           pendingForMe.forEach((v) => state.knownVisitorIds.add(v.id));
           state.visitorListenerPrimed = true;
         } else {
-          let newArrived = false;
+          let newV = null;
           pendingForMe.forEach((v) => {
             if (!state.knownVisitorIds.has(v.id)) {
               state.knownVisitorIds.add(v.id);
-              newArrived = true;
+              newV = v;
             }
           });
-          if (newArrived) playVisitorRingtone();
+          if (newV) {
+            playVisitorRingtone();
+            showLocalOsNotification(`🚪 Gate Visitor: ${newV.visitorName}`, `${newV.purpose} • Flat ${newV.flatNo} — Tap to Approve/Deny`, "visitors");
+            showToast(`🔔 Visitor at Gate: ${newV.visitorName} (${newV.purpose})`, "info");
+          }
+        }
+
+        const myParcels = (state.parcels || []).filter((p) => p.flatNo === state.flatNo && p.status === "At Gate");
+        if (!state.parcelListenerPrimed) {
+          myParcels.forEach((p) => state.knownParcelIds.add(p.id));
+          state.parcelListenerPrimed = true;
+        } else {
+          let newP = null;
+          myParcels.forEach((p) => {
+            if (!state.knownParcelIds.has(p.id)) {
+              state.knownParcelIds.add(p.id);
+              newP = p;
+            }
+          });
+          if (newP) {
+            playVisitorRingtone();
+            showLocalOsNotification(`📦 Parcel at Gate (${newP.parcelCode || ""})`, `${newP.courier} • Pickup OTP: ${newP.pickupOtp}`, "visitors");
+            showToast(`📦 Parcel arrived! OTP: ${newP.pickupOtp}`, "info");
+          }
         }
       }
+
+      if (state.role === "shop" && state.shopId) {
+        const newOrders = (state.shopOrders || []).filter((o) => o.shopId === state.shopId && o.status === "Placed");
+        if (!state.shopOrderListenerPrimed) {
+          newOrders.forEach((o) => state.knownShopOrderIds.add(o.id));
+          state.shopOrderListenerPrimed = true;
+        } else {
+          let newO = null;
+          newOrders.forEach((o) => {
+            if (!state.knownShopOrderIds.has(o.id)) {
+              state.knownShopOrderIds.add(o.id);
+              newO = o;
+            }
+          });
+          if (newO) {
+            playVisitorRingtone();
+            showLocalOsNotification(`🛒 New Order ${newO.orderCode || ""}`, `Flat ${newO.flatNo} • ${formatINR(newO.totalAmount)} (${newO.deliveryType})`, "shop-orders");
+            showToast(`🛒 New Order from Flat ${newO.flatNo}! ${formatINR(newO.totalAmount)}`);
+          }
+        }
+      }
+
+      if (state.role === "guard") {
+        (state.visitors || []).forEach((v) => {
+          const prev = state.knownVisitorStatusMap[v.id];
+          if (prev === "Pending" && v.status !== "Pending") {
+            playVisitorRingtone();
+            showLocalOsNotification(`Gate Update: Flat ${v.flatNo}`, `${v.visitorName} → ${v.status}`, "gate");
+            showToast(`${v.visitorName} (${v.flatNo}): ${v.status}`);
+          }
+          state.knownVisitorStatusMap[v.id] = v.status;
+        });
+      }
+
       origRenderCurrentTab();
     };
 
@@ -4545,7 +4709,7 @@
       origEnterApp();
     };
 
-    document.getElementById("logout-btn").addEventListener("click", () => { state.visitorListenerPrimed = false; state.knownVisitorIds.clear(); clearSession(); });
+    document.getElementById("logout-btn").addEventListener("click", () => { state.visitorListenerPrimed = false; state.parcelListenerPrimed = false; state.shopOrderListenerPrimed = false; state.knownVisitorIds.clear(); state.knownParcelIds.clear(); state.knownShopOrderIds.clear(); state.knownVisitorStatusMap = {}; state.ivrAutoSentIds.clear(); clearSession(); });
 
     // Auto-restore saved session on app open
     (async function restoreSession() {
@@ -5504,16 +5668,7 @@
       }
     });
 
-    appContent.addEventListener("click", async (e) => {
-      if (e.target.closest("#enable-push-btn")) {
-        if ("Notification" in window) {
-          const perm = await Notification.requestPermission();
-          showToast(perm === "granted" ? "Push Alerts Enabled ✓" : "Permission: " + perm, perm === "granted" ? "success" : "info");
-        } else {
-          showToast("Browser notifications not supported in this view", "info");
-        }
-      }
-    });
+
 
     appContent.addEventListener("change", async (e) => {
       if (e.target.id !== "bank-csv-input") return;
@@ -5696,6 +5851,11 @@
           ${tabsHtml}
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
             <h2 class="text-sm font-bold text-slate-900">Active Orders &amp; Delivery/Pickup OTP (${activeOrders.length})</h2>
+            ${state.lastPlacedShopOrder ? `
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-emerald-950">✅ Order Sent to ${escapeHtml(state.lastPlacedShopOrder.shopName)} (OTP: ${escapeHtml(state.lastPlacedShopOrder.otp)})</span>
+                <button type="button" data-wa-notify-shop="${escapeHtml(state.lastPlacedShopOrder.shopId)}" data-wa-sorder-amt="${escapeHtml(state.lastPlacedShopOrder.totalAmount)}" data-wa-sorder-type="${escapeHtml(state.lastPlacedShopOrder.deliveryType)}" data-wa-sorder-sum="${escapeHtml(state.lastPlacedShopOrder.summary)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">📲 WhatsApp Shop</button>
+              </div>` : ""}
             ${!activeOrders.length ? `<p class="text-xs text-slate-400 py-4 text-center">No active orders right now.</p>` : activeOrders.map((o) => `
               <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2 text-xs">
                 <div class="flex items-center justify-between gap-2">
@@ -5826,6 +5986,8 @@
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 ${o.status === "Placed" ? `<button type="button" data-shop-order-status="${escapeHtml(o.id)}" data-next-status="Accepted" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold">Accept Order</button>` : ""}
                 ${o.status === "Accepted" ? `<button type="button" data-shop-order-status="${escapeHtml(o.id)}" data-next-status="Ready" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">Mark Ready / Out</button>` : ""}
+                <button type="button" data-wa-shop-cust="${escapeHtml(o.id)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">📲 WA Customer</button>
+                ${o.customerPhone ? `<a href="tel:${escapeHtml(o.customerPhone)}" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white font-bold">📞 Call</a>` : ""}
                 <form class="form-verify-shop-order flex items-center gap-1.5 flex-1 min-w-[200px]" data-order-id="${escapeHtml(o.id)}">
                   <input name="otp" required maxlength="4" placeholder="Enter 4-digit OTP" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold tracking-widest" />
                   <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">Verify &amp; Complete</button>
@@ -6126,10 +6288,20 @@
             deliveredAtText: ""
           });
         }
+        const firstEntry = entries[0]?.product;
+        state.lastPlacedShopOrder = firstEntry ? {
+          shopId: firstEntry.shopId,
+          shopName: firstEntry.shopName || firstEntry.shopId,
+          flatNo: state.flatNo,
+          otp: lastOtp,
+          deliveryType,
+          totalAmount: entries.reduce((s, x) => s + (Number(x.product.price) || 0) * (x.qty || 0), 0),
+          summary: entries.map((x) => `${x.product.name} x${x.qty}`).join(", ")
+        } : null;
         state.shopCart = {};
         state.shopSubTab = "orders";
         renderCurrentTab();
-        showToast(`Order placed! Your OTP: ${lastOtp}`);
+        showToast(`Order placed! Tap WhatsApp Shop to alert immediately. OTP: ${lastOtp}`);
       } else if (form.classList.contains("form-verify-shop-order")) {
         e.preventDefault();
         const o = state.shopOrders.find((x) => x.id === form.dataset.orderId);
@@ -8010,6 +8182,349 @@
       showToast(`✓ Safe KYC Saved: ${maskedId} (Raw number deleted from memory)`);
     });
 
+
+    // =========================================================================
+    // 3-LEVEL DELIVERY & VISITOR ALERT ENGINE (L1 WA/RING + L2 FCM + L3 APK/IVR)
+    // =========================================================================
+    function getFlatContact(flatNo) {
+      const target = String(flatNo || "").trim().toUpperCase();
+      const flat = (state.flats || []).find((f) => String(f.flatNo || "").toUpperCase() === target || String(f.residentId || "").toUpperCase() === target);
+      const tenant = (state.tenants || []).find((t) => String(t.flatNo || "").toUpperCase() === target);
+      const phoneRaw = tenant?.phone || flat?.tenantPhone || flat?.phone || "";
+      const phone10 = String(phoneRaw).replace(/\D/g, "").slice(-10);
+      return { name: flat?.residentName || tenant?.tenantName || target, phone10, flat, tenant };
+    }
+
+    function showLocalOsNotification(title, body, tab = "") {
+      try {
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+        if (navigator.serviceWorker?.controller) {
+          navigator.serviceWorker.ready.then((reg) => {
+            reg.showNotification(title, {
+              body,
+              icon: "./icon-192.png",
+              badge: "./icon-192.png",
+              tag: `ss-${tab || "alert"}`,
+              renotify: true,
+              vibrate: [300, 150, 300],
+              data: { url: `/index.html?tab=${encodeURIComponent(tab)}`, tab }
+            }).catch(() => {});
+          }).catch(() => {});
+        } else {
+          new Notification(title, { body, icon: "./icon-192.png" });
+        }
+      } catch (_) {}
+    }
+
+    async function savePushTokenToFirestore(token, platformLabel) {
+      if (!token) return;
+      state.fcmToken = token;
+      try { localStorage.setItem("societysaas_fcm_token", token); } catch (_) {}
+      if (state.demoMode || !isConfigured || !db || !state.societyId) return;
+      try {
+        const cleanId = String(token).replace(/[^A-Za-z0-9]/g, "").slice(-28) || ("tok_" + Date.now());
+        await setDoc(doc(db, "societies", state.societyId, "fcmTokens", cleanId), {
+          token,
+          role: state.role || "member",
+          flatNo: state.flatNo || "",
+          shopId: state.shopId || "",
+          platform: platformLabel || "web-pwa",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("FCM token save warning:", err);
+      }
+    }
+
+    async function registerLevel2And3Push(interactive = true) {
+      // LEVEL 3: Capacitor Native Android APK Push Channel (Custom loud doorbell ringtone!)
+      try {
+        const CapPush = window.Capacitor?.Plugins?.PushNotifications;
+        if (window.Capacitor?.isNativePlatform?.() && CapPush) {
+          const perm = await CapPush.requestPermissions();
+          if (perm.receive === "granted") {
+            if (CapPush.createChannel) {
+              await CapPush.createChannel({
+                id: "societysaas_doorbell",
+                name: "Gate Visitor & Delivery Ring",
+                description: "Loud doorbell ringtone for visitors and deliveries",
+                importance: 5,
+                sound: "doorbell_ring",
+                vibration: true,
+                visibility: 1
+              }).catch(() => {});
+              await CapPush.createChannel({
+                id: "societysaas_sos",
+                name: "SOS Emergency Siren",
+                importance: 5,
+                sound: "sos_siren",
+                vibration: true,
+                visibility: 1
+              }).catch(() => {});
+            }
+            CapPush.addListener("registration", (t) => savePushTokenToFirestore(t.value, "capacitor-android"));
+            await CapPush.register();
+            if (interactive) showToast("Android APK High-Priority Push & Doorbell Channel Enabled ✓");
+            return { ok: true, mode: "capacitor-android" };
+          }
+        }
+      } catch (err) {
+        console.warn("Capacitor push setup skipped:", err);
+      }
+
+      // LEVEL 2: Web PWA + Firebase Cloud Messaging (FCM)
+      if (typeof Notification === "undefined") {
+        if (interactive) showToast("Browser does not support push notifications.", "info");
+        return { ok: false, mode: "unsupported" };
+      }
+      const perm = interactive ? await Notification.requestPermission() : Notification.permission;
+      if (perm !== "granted") {
+        if (interactive) showToast("Notifications blocked — Allow in browser site settings.", "info");
+        return { ok: false, mode: perm };
+      }
+
+      try {
+        const swReg = ("serviceWorker" in navigator)
+          ? await navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => navigator.serviceWorker.ready)
+          : null;
+        const vapidKey = (state.society?.fcmVapidKey || "").trim();
+        if (isConfigured && app && vapidKey && swReg) {
+          const msgMod = await import("https://www.gstatic.com/firebasejs/11.1.0/firebase-messaging.js");
+          const messaging = msgMod.getMessaging(app);
+          const token = await msgMod.getToken(messaging, { vapidKey, serviceWorkerRegistration: swReg });
+          if (token) {
+            await savePushTokenToFirestore(token, "web-fcm");
+            msgMod.onMessage(messaging, (payload) => {
+              const n = payload.notification || {};
+              playVisitorRingtone();
+              showToast(`🔔 ${n.title || "Alert"}: ${n.body || ""}`, "info");
+            });
+            if (interactive) showToast("FCM Background Push Enabled & Token Saved ✓");
+            return { ok: true, mode: "web-fcm" };
+          }
+        }
+      } catch (err) {
+        console.warn("FCM getToken error (add VAPID key in settings):", err);
+      }
+      if (interactive) showToast("Browser Alerts Enabled ✓ (Paste FCM VAPID key in Settings for background lock-screen push)");
+      return { ok: true, mode: "browser-only" };
+    }
+
+    async function triggerIvrCallFallback(visitorObj, manual = false) {
+      const contact = getFlatContact(visitorObj.flatNo);
+      if (contact.phone10.length !== 10) {
+        if (manual) showToast(`Flat ${visitorObj.flatNo} cha valid 10-digit mobile nahi.`, "error");
+        return;
+      }
+      const url = (state.society?.ivrWebhookUrl || "").trim();
+      if (!url) {
+        if (manual) showToast("Auto-IVR webhook set nahi — Direct Call / WhatsApp vapara (Super Admin / Settings madhe IVR URL taka).", "info");
+        return;
+      }
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            societyId: state.societyId,
+            societyName: state.society?.name || state.societyId,
+            flatNo: visitorObj.flatNo,
+            toPhone: "+91" + contact.phone10,
+            visitorName: visitorObj.visitorName,
+            purpose: visitorObj.purpose || "Delivery / Guest"
+          })
+        });
+        if (!state.demoMode && db && state.societyId) {
+          await addDoc(collection(db, "societies", state.societyId, "ivrLogs"), {
+            flatNo: visitorObj.flatNo,
+            toPhone: "+91" + contact.phone10,
+            visitorName: visitorObj.visitorName,
+            mode: manual ? "manual" : "auto-timeout",
+            createdAt: serverTimestamp(),
+            date: todayStr()
+          }).catch(() => {});
+        }
+        showToast(`☎️ IVR Voice Call initiated to ${visitorObj.flatNo} (+91 ${contact.phone10}) ✓`);
+      } catch (err) {
+        if (manual) showToast("IVR Webhook failed — Use direct Call button.", "error");
+      }
+    }
+
+    function scheduleIvrFallbackCheck(vObj) {
+      if (!state.society?.ivrEnabled || !state.society?.ivrWebhookUrl) return;
+      const waitMs = Math.max(10, Number(state.society?.ivrTimeoutSec || 30)) * 1000;
+      setTimeout(() => {
+        const latest = (state.visitors || []).find((x) =>
+          x.flatNo === vObj.flatNo && x.visitorName === vObj.visitorName && x.entryTime === vObj.entryTime
+        );
+        if (latest && latest.status === "Pending" && !state.ivrAutoSentIds.has(latest.id)) {
+          state.ivrAutoSentIds.add(latest.id);
+          triggerIvrCallFallback(latest, false);
+        }
+      }, waitMs);
+    }
+
+    function openAlertCenterModal() {
+      const perm = typeof Notification !== "undefined" ? Notification.permission : "unsupported";
+      const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+      const fcmEl = document.getElementById("ac-fcm-status");
+      const l3El = document.getElementById("ac-l3-status");
+      if (fcmEl) {
+        const vapidOk = Boolean((state.society?.fcmVapidKey || "").trim());
+        fcmEl.innerHTML = `Permission: <strong>${perm}</strong> • VAPID Key: <strong>${vapidOk ? "Linked ✓" : "Not Set"}</strong> • Token: <strong>${state.fcmToken ? "Saved ✓" : "Pending"}</strong>`;
+      }
+      if (l3El) {
+        const ivrOn = Boolean(state.society?.ivrEnabled && state.society?.ivrWebhookUrl);
+        l3El.innerHTML = `Mode: <strong>${isNative ? "Android APK (Custom Ring ✓)" : "Web PWA"}</strong> • Auto-IVR: <strong>${ivrOn ? `ON (${state.society?.ivrTimeoutSec || 30}s)` : "OFF (Direct Call Ready)"}</strong>`;
+      }
+      document.getElementById("alert-center-modal")?.classList.remove("hidden");
+    }
+
+    document.getElementById("header-alert-btn")?.addEventListener("click", openAlertCenterModal);
+    document.getElementById("close-alert-center-btn")?.addEventListener("click", () => {
+      document.getElementById("alert-center-modal")?.classList.add("hidden");
+    });
+    document.getElementById("ac-test-ring-btn")?.addEventListener("click", () => {
+      playVisitorRingtone();
+      showToast("Doorbell ringtone playing 🔔", "info");
+    });
+    document.getElementById("ac-enable-fcm-btn")?.addEventListener("click", async () => {
+      await registerLevel2And3Push(true);
+      openAlertCenterModal();
+    });
+
+    appContent.addEventListener("click", async (e) => {
+      if (e.target.closest("#test-ringtone-btn-ea")) {
+        playVisitorRingtone();
+        showToast("Doorbell ringtone playing 🔔", "info");
+        return;
+      }
+      if (e.target.closest("#enable-push-btn")) {
+        await registerLevel2And3Push(true);
+        const st = document.getElementById("fcm-status-line");
+        if (st) st.innerHTML = `Permission: <strong>${typeof Notification !== "undefined" ? Notification.permission : "unsupported"}</strong> • Token: <strong>${state.fcmToken ? "Saved ✓" : "Not Registered"}</strong>`;
+        return;
+      }
+      const copyOtpBtn = e.target.closest("[data-copy-otp]");
+      if (copyOtpBtn) {
+        const otp = copyOtpBtn.dataset.copyOtp;
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(otp).catch(() => {});
+        showToast(`OTP ${otp} copied ✓`);
+        return;
+      }
+      const callFlatBtn = e.target.closest("[data-call-flat]");
+      if (callFlatBtn) {
+        const c = getFlatContact(callFlatBtn.dataset.callFlat);
+        if (c.phone10.length === 10) window.location.href = `tel:+91${c.phone10}`;
+        else showToast(`Flat ${callFlatBtn.dataset.callFlat} cha mobile number sapadla nahi.`, "error");
+        return;
+      }
+      const waVisBtn = e.target.closest("[data-wa-visitor]");
+      if (waVisBtn) {
+        const flatNo = waVisBtn.dataset.waVflat;
+        const vName = waVisBtn.dataset.waVname;
+        const vPurpose = waVisBtn.dataset.waVpurpose || "Visitor";
+        const vTime = waVisBtn.dataset.waVtime || "";
+        const c = getFlatContact(flatNo);
+        const msg = `Namaskar ${c.name},\n🚪 *${state.society?.name || "Society"} Gate Alert*\nVisitor: *${vName}* (${vPurpose})\nFlat: *${flatNo}* ${vTime ? "• Time: " + vTime : ""}\nKrupaya SocietySaaS app madhun Approve / Deny / Leave at Cabin kara:\n${window.location.origin}/index.html`;
+        const waUrl = c.phone10.length === 10
+          ? `https://wa.me/91${c.phone10}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(waUrl, "_blank");
+        return;
+      }
+      const ivrBtn = e.target.closest("[data-ivr-visitor]");
+      if (ivrBtn) {
+        await triggerIvrCallFallback({
+          flatNo: ivrBtn.dataset.ivrVflat,
+          visitorName: ivrBtn.dataset.ivrVname,
+          purpose: ivrBtn.dataset.ivrVpurpose
+        }, true);
+        return;
+      }
+      const waParBtn = e.target.closest("[data-wa-parcel-flat]");
+      if (waParBtn) {
+        const flatNo = waParBtn.dataset.waParcelFlat;
+        const code = waParBtn.dataset.waParcelCode;
+        const courier = waParBtn.dataset.waParcelCourier;
+        const otp = waParBtn.dataset.waParcelOtp;
+        const c = getFlatContact(flatNo);
+        const msg = `Namaskar ${c.name},\n📦 *Parcel Gate var aala aahe!*\nFlat: *${flatNo}*\nParcel ID: *${code}* (${courier})\nPickup OTP: *${otp}*\nWatchman kade ha OTP sangun parcel gheun ja.`;
+        const waUrl = c.phone10.length === 10
+          ? `https://wa.me/91${c.phone10}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(waUrl, "_blank");
+        return;
+      }
+      const waCustBtn = e.target.closest("[data-wa-shop-cust]");
+      if (waCustBtn) {
+        const o = (state.shopOrders || []).find((x) => x.id === waCustBtn.dataset.waShopCust);
+        if (!o) return;
+        const ph10 = String(o.customerPhone || getFlatContact(o.flatNo).phone10 || "").replace(/\D/g, "").slice(-10);
+        const msg = `Namaskar ${o.customerName || o.flatNo},\n🏪 *${o.shopName || o.shopId}* Order Update\nOrder: *${o.orderCode}* (${o.status})\n${o.deliveryType} • Amount: ${formatINR(o.totalAmount)}\nKrupaya tumcha 4-digit Delivery/Pickup OTP app madhun dakhva.`;
+        window.open(ph10.length === 10 ? `https://wa.me/91${ph10}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        return;
+      }
+      const waNotifyShopBtn = e.target.closest("[data-wa-notify-shop]");
+      if (waNotifyShopBtn) {
+        const sid = waNotifyShopBtn.dataset.waNotifyShop;
+        const shopObj = (state.society?.shops || []).find((s) => s.shopId === sid);
+        const ph10 = String(shopObj?.phone || "").replace(/\D/g, "").slice(-10);
+        const msg = `Namaskar ${shopObj?.shopName || sid},\n🛒 *Navin Order (SocietySaaS)*\nFlat: *${state.flatNo}*\nItems: ${waNotifyShopBtn.dataset.waSorderSum}\nType: ${waNotifyShopBtn.dataset.waSorderType} • Total: ${formatINR(waNotifyShopBtn.dataset.waSorderAmt)}\nKrupaya App madhe check kara.`;
+        window.open(ph10.length === 10 ? `https://wa.me/91${ph10}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev.data?.type === "NAVIGATE_FROM_PUSH" && ev.data?.tab) {
+          state.activeTab = ev.data.tab;
+          updateNavActiveStyles();
+          renderCurrentTab();
+        }
+      });
+    }
+
+    try {
+      const pTab = new URLSearchParams(window.location.search).get("tab");
+      if (pTab) state.pendingDeepLinkTab = pTab;
+    } catch (_) {}
+
+    try {
+      state.fcmToken = localStorage.getItem("societysaas_fcm_token") || "";
+    } catch (_) {}
+
   </script>
+
+  <!-- ==================== 3-LEVEL ALERT & RINGTONE CENTER MODAL ==================== -->
+  <div id="alert-center-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold">🔔 Alerts, Ringtone &amp; IVR Center</h2>
+          <p class="text-[11px] text-slate-300">Level 1 (WhatsApp/Ring) • Level 2 (FCM Push) • Level 3 (APK / IVR)</p>
+        </div>
+        <button type="button" id="close-alert-center-btn" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <p class="font-bold text-emerald-950">1️⃣ Level 1: Instant Doorbell Ringtone &amp; WhatsApp</p>
+          <p class="text-[11px] text-emerald-800">App ughade aslyas Visitors, Parcels, Shop Orders aani Guard Updates sathi lagech ringtone + vibration vajel.</p>
+          <button type="button" id="ac-test-ring-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Test Doorbell Ringtone 🔔</button>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+          <p class="font-bold text-indigo-950">2️⃣ Level 2: Background Web Push (FCM)</p>
+          <p id="ac-fcm-status" class="text-[11px] text-indigo-800">Checking notification status...</p>
+          <button type="button" id="ac-enable-fcm-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Enable Background Push Alerts</button>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+          <p class="font-bold text-amber-950">3️⃣ Level 3: Android APK Ringtone &amp; Auto-IVR Call</p>
+          <p id="ac-l3-status" class="text-[11px] text-amber-900">Mode: Web PWA • Auto-IVR: Checking...</p>
+          <p class="text-[10px] text-amber-800">iPhone users sathi: Safari → Share → <strong>Add to Home Screen</strong> kara (iOS 16.4+ background push sathi).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "societysaas-pwa-v16";
+const CACHE_NAME = "societysaas-pwa-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,9 @@ self.addEventListener("fetch", (event) => {
     url.includes("firestore.googleapis.com") ||
     url.includes("identitytoolkit.googleapis.com") ||
     url.includes("securetoken.googleapis.com") ||
-    url.includes("checkout.razorpay.com")
+    url.includes("checkout.razorpay.com") ||
+    url.includes("firebase-messaging-sw.js") ||
+    url.includes("fcmregistrations.googleapis.com")
   ) {
     return;
   }
@@ -102,5 +104,47 @@ self.addEventListener("fetch", (event) => {
           return undefined;
         })
       )
+  );
+});
+
+// ==================== LEVEL 2: WEB PUSH & NOTIFICATION CLICK ====================
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { notification: { title: "SocietySaaS Alert", body: event.data ? event.data.text() : "New society update" } };
+  }
+  const n = payload.notification || payload.data || {};
+  const title = n.title || "SocietySaaS Alert";
+  const isUrgent = (n.tag || "").includes("sos") || (n.type || "") === "sos";
+  const targetUrl = n.url || (payload.data && payload.data.url) || "/index.html";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: n.body || "Open app to view details.",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: n.tag || (payload.data && payload.data.tag) || "societysaas-alert",
+      renotify: true,
+      requireInteraction: isUrgent || (n.type || "") === "visitor",
+      vibrate: isUrgent ? [500, 150, 500, 150, 500, 150, 500] : [300, 150, 300, 150, 300],
+      data: { url: targetUrl }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/index.html";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(self.location.origin) && "focus" in client) {
+          client.postMessage({ type: "NAVIGATE_FROM_PUSH", url: targetUrl });
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+    })
   );
 });

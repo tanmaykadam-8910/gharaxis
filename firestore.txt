@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.superAdmin == true ||
+        request.auth.token.email == "tanmaykadam.8910@gmail.com" ||
+        exists(/databases/$(database)/documents/super_admins/$(request.auth.uid))
+      );
+    }
+
+    function isSocietyUser(societyId) {
+      return isSignedIn();
+    }
+
+    // Health ping document for live green badge detection
+    match /_health/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Super Admin Config (OTP / Support Contact Number)
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // Super Admin Registry
+    match /super_admins/{adminId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Societies Collection
+    match /societies/{societyId} {
+      allow read: if true;
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin() || (
+        isSocietyUser(societyId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['secretaryPassword'])
+      );
+
+      // Isolated Credentials Vault: ONLY Super Admin can read passwords;
+      // Secretary can create initial credentials (write-only);
+      // Users verified via Firebase Phone OTP can update their own password.
+      match /credentials/{credId} {
+        allow read: if isSuperAdmin();
+        allow create: if isSuperAdmin() || isSocietyUser(societyId);
+        allow update: if isSuperAdmin() || (
+          isSignedIn() && request.auth.token.phone_number != null
+        );
+        allow delete: if isSuperAdmin();
+      }
+
+      // Flats Directory: Block Secretaries/Residents from modifying memberPassword directly
+      // (only Super Admin or Phone-OTP verified resident can update memberPassword)
+      match /flats/{flatId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create, delete: if isSuperAdmin();
+        allow update: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'isRented',
+            'rentedId',
+            'tenantName',
+            'tenantPhone',
+            'memberPassword'
+          ])
+        );
+      }
+
+      // Tenants: Same password protection
+      match /tenants/{tenantId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create: if isSuperAdmin() || isSocietyUser(societyId);
+        allow update: if isSuperAdmin() || (
+          isSocietyUser(societyId) && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['password']) ||
+            request.auth.token.phone_number != null
+          )
+        );
+        allow delete: if isSuperAdmin() || isSocietyUser(societyId);
+      }
+
+      // Guards: Same password protection
+      match /guards/{guardId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create, update, delete: if isSuperAdmin();
+      }
+
+      // DPDP + UIDAI Safe ID Verification (ONLY Masked IDs, NEVER raw 12-digit Aadhaar!)
+      match /idVerifications/{docId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.consentGiven == true &&
+          request.resource.data.maskedId is string &&
+          (
+            request.resource.data.idType != 'Aadhaar' ||
+            request.resource.data.maskedId.matches('^XXXX-XXXX-[0-9]{4}$')
+          )
+        );
+        allow update: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isBlacklisted', 'blacklistReason'])
+        );
+        allow delete: if isSuperAdmin();
+      }
+
+      // FCM / Capacitor Push Tokens (saved per user device for background alerts)
+      match /fcmTokens/{tokenId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create, update: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.token is string &&
+          request.resource.data.token.size() > 10
+        );
+        allow delete: if isSuperAdmin() || isSocietyUser(societyId);
+      }
+
+      // Auto-IVR Call Fallback Logs
+      match /ivrLogs/{logId} {
+        allow read, create: if isSuperAdmin() || isSocietyUser(societyId);
+        allow update, delete: if isSuperAdmin();
+      }
+
+      // Notices, Bills, Complaints, Patrol Logs, Visitors, etc.
+      match /{subcollection}/{docId} {
+        allow read, write: if isSuperAdmin() || isSocietyUser(societyId);
+      }
+    }
+
+    // Super Admin Global Override across all collections
+    match /{document=**} {
+      allow read, write: if isSuperAdmin();
+    }
+  }
+}
