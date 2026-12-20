@@ -2582,7 +2582,7 @@
       "festivalExpenses", "meetings", "polls", "amenities", "staff", "parking",
       "assetLogs", "classifieds", "documents", "gallery", "evMeters", "elections",
       "permits", "qrPasses", "carpool", "lostFound", "bloodCare", "sharing",
-      "dailyVendors", "smartInfra", "govCompliance", "communityExtras", "events", "credentials"
+      "dailyVendors", "smartInfra", "govCompliance", "communityExtras", "events", "credentials", "idVerifications"
     ];
     let svData = Object.fromEntries(SV_ALL_COLS.map((c) => [c, []]));
 
@@ -2711,6 +2711,7 @@
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🧹 Staff / Maids</span><strong>${svData.workerLogs.length} / ${svData.maidAttendance.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🛠️ Open Issues</span><strong class="${openComplaints ? "text-rose-600" : "text-emerald-600"}">${openComplaints} / ${svData.complaints.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🚨 SOS Alerts</span><strong class="${activeSos ? "text-rose-600" : "text-slate-700"}">${activeSos} / ${svData.sosAlerts.length}</strong></div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between sm:col-span-2"><span>🆔 Safe Aadhaar / ID KYC (Masked)</span><strong class="text-emerald-800">${(svData.idVerifications || []).length} (${(svData.idVerifications || []).filter((x) => x.isBlacklisted).length} Blacklisted)</strong></div>
           </div>
 
           <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
@@ -3004,6 +3005,7 @@
           { key: "govCompliance", label: "🏛️ FD, TDS & Form I/J" },
           { key: "communityExtras", label: "🚌 Bus, Thali & Clubs" },
           { key: "events", label: "🏆 Vargani & Sports" },
+          { key: "idVerifications", label: "🆔 Safe Aadhaar / ID KYC (Masked Only)" },
           { key: "credentials", label: "🔐 Credentials Vault" }
         ];
         body.innerHTML = extraCols.map((sec) => {

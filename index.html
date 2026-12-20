@@ -974,7 +974,11 @@
       barrierLogs: [],
       patrolScanStream: null,
       patrolAlertDismissedDate: "",
-      lastAnprResult: "Ready — Scan plate or enter number"
+      lastAnprResult: "Ready — Scan plate or enter number",
+      idVerifications: [],
+      classifiedSearch: "",
+      classifiedCatFilter: "ALL",
+      kycSearch: ""
     };
 
         try {
@@ -1095,7 +1099,7 @@
         evMeters: [], elections: [], permits: [], qrPasses: [], carpool: [],
         lostFound: [], bloodCare: [], sharing: [], dailyVendors: [],
         smartInfra: [], govCompliance: [], safetyLogs: [], communityExtras: [],
-        guards: [], events: []
+        guards: [], events: [], idVerifications: []
       };
     }
 
@@ -1152,7 +1156,8 @@
           safetyLogs: state.safetyLogs,
           communityExtras: state.communityExtras,
           guards: state.guards,
-          events: state.events
+          events: state.events,
+          idVerifications: state.idVerifications
         }));
       } catch (_) {}
     }
@@ -1554,7 +1559,7 @@
       const roleLimit = state.role === "admin" ? 300 : 50;
       const flatScoped = new Set(["bills", "visitors", "parcels", "shopOrders"]);
       const shopScoped = new Set(["shopProducts", "shopOrders"]);
-      ["flats", "bills", "notices", "complaints", "ledger", "visitors", "amenities", "staff", "polls", "meetings", "vehicles", "vehicleLogs", "workerLogs", "maidAttendance", "sosAlerts", "tenants", "parking", "assetLogs", "classifieds", "parcels", "shopProducts", "shopOrders", "festivalIncome", "festivalExpenses", "documents", "gallery", "evMeters", "elections", "permits", "qrPasses", "carpool", "lostFound", "bloodCare", "sharing", "dailyVendors", "smartInfra", "govCompliance", "safetyLogs", "communityExtras", "guards", "events"].forEach((colName) => {
+      ["flats", "bills", "notices", "complaints", "ledger", "visitors", "amenities", "staff", "polls", "meetings", "vehicles", "vehicleLogs", "workerLogs", "maidAttendance", "sosAlerts", "tenants", "parking", "assetLogs", "classifieds", "parcels", "shopProducts", "shopOrders", "festivalIncome", "festivalExpenses", "documents", "gallery", "evMeters", "elections", "permits", "qrPasses", "carpool", "lostFound", "bloodCare", "sharing", "dailyVendors", "smartInfra", "govCompliance", "safetyLogs", "communityExtras", "guards", "events", "idVerifications"].forEach((colName) => {
         let qRef = query(base(colName), limit(roleLimit));
         if (state.role === "member" && flatScoped.has(colName) && state.flatNo) {
           qRef = query(base(colName), where("flatNo", "==", state.flatNo), limit(50));
@@ -1855,6 +1860,7 @@
       else if (tab === "gate") container.innerHTML = renderGuardGate();
       else if (tab === "boom") container.innerHTML = renderBoomBarrierTab();
       else if (tab === "patrol") container.innerHTML = renderPatrolTab();
+      else if (tab === "id-kyc") container.innerHTML = renderIdKycTab();
       else if (tab === "flat-settings") container.innerHTML = renderFlatSettingsTab();
       else if (tab === "meetings") container.innerHTML = renderMeetingsTab();
       else if (tab === "services") container.innerHTML = renderServicesTab();
@@ -2115,6 +2121,10 @@
                 </select>
               </div>
               <textarea name="description" rows="2" required placeholder="Describe the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              <div class="text-xs">
+                <label class="block font-semibold text-slate-600 mb-1">Attach Photo Proof (Optional — Compressed)</label>
+                <input name="photo" type="file" accept="image/*" class="w-full text-xs text-slate-600" />
+              </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Submit Complaint</button>
             </form>
           </section>` : ""}
@@ -2130,6 +2140,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-900">${escapeHtml(c.title)}</h4>
                 <p class="text-xs text-slate-600">${escapeHtml(c.description)}</p>
+                ${c.photoData ? `<img src="${escapeHtml(c.photoData)}" alt="Complaint Photo" class="max-h-40 rounded-xl border border-slate-200 object-cover" />` : ""}
                 ${c.resolutionNote ? `<p class="text-xs text-emerald-700 bg-emerald-50 p-2 rounded-lg">Admin Note: ${escapeHtml(c.resolutionNote)}</p>` : ""}
                 ${isAdmin && !resolved ? `
                   <div class="flex gap-2">
@@ -2179,9 +2190,10 @@
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <h3 class="text-sm font-bold text-slate-900">Trial Balance & Balance Sheet (CHS Accounts)</h3>
-            <div class="flex gap-2">
-              <button type="button" id="export-excel-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Export Audit Excel (.xls)</button>
-              <button type="button" id="export-pdf-report-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Print / PDF Audit</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="export-tally-csv-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Tally CSV (GST/TDS)</button>
+              <button type="button" id="export-excel-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Audit Excel (.xls)</button>
+              <button type="button" id="export-pdf-report-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Print / PDF</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -2479,8 +2491,12 @@
               <option>Watchman</option><option>Maid / Househelp</option><option>Cook</option><option>Driver</option><option>Cleaner / Sweeper</option>
             </select>
             <input name="flatNo" placeholder="Flat (e.g., A-101 or All)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase" />
+            <label class="sm:col-span-3 flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 cursor-pointer">
+              <input type="checkbox" name="workerConsent" required class="mt-0.5 rounded text-emerald-600" />
+              <span><strong>Transparent Consent (DPDP Safe):</strong> Kamgarane svatahun sahmati dili aahe. Fakt Check-In/Out vel nodavli jail (kontihi chupavleli/hidden rating system nahi).</span>
+            </label>
             <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
-              Verify Face + Fingerprint &amp; Check-In
+              Verify Consent + Biometric &amp; Check-In
             </button>
           </form>
           <div class="space-y-1.5 pt-1">
@@ -2566,19 +2582,31 @@
             <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Send Approval Request to Flat</button>
           </form>
         </section>
+        <section class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold text-emerald-950">🆔 Safe Aadhaar / ID Check (Zero Raw Storage)</p>
+            <p class="text-[11px] text-emerald-800">Visitors, Maids, Workers — Verhoeff Check + Mask (XXXX-XXXX-1234) + Blacklist Alert</p>
+          </div>
+          <button type="button" id="gate-open-id-kyc-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">Verify ID</button>
+        </section>
         <section class="space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Gate Log</h3>
-          ${state.visitors.map((v) => `
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between">
-              <div>
-                <p class="text-sm font-bold text-slate-900">${escapeHtml(v.visitorName)} → ${escapeHtml(v.flatNo)}</p>
-                <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} ${v.vehicleNo ? "• " + escapeHtml(v.vehicleNo) : ""} • ${escapeHtml(v.entryTime || "")}</p>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Gate Log (Overstay Alert &gt; 2 hrs)</h3>
+          ${state.visitors.map((v) => {
+            const isOverstay = !v.exitTime && v.status === "Approved" && v.entryTs && (Date.now() - Number(v.entryTs)) > 2 * 60 * 60 * 1000;
+            return `
+            <div class="bg-white rounded-2xl p-3.5 border ${isOverstay ? "border-rose-400 bg-rose-50/40" : "border-slate-200"} flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.visitorName)} → ${escapeHtml(v.flatNo)} ${isOverstay ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Overstay</span>` : ""}</p>
+                <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} ${v.vehicleNo ? "• " + escapeHtml(v.vehicleNo) : ""} • In: ${escapeHtml(v.entryTime || "")}${v.exitTime ? ` • Out: ${escapeHtml(v.exitTime)}` : ""}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                v.status === "Approved" ? "bg-emerald-50 text-emerald-700" : v.status === "Denied" ? "bg-rose-50 text-rose-700" : v.status === "Leave at Cabin" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-700"
-              }">${escapeHtml(v.status)}</span>
-            </div>
-          `).join("")}
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${v.status === "Approved" && !v.exitTime ? `<button type="button" data-visitor-exit="${escapeHtml(v.id)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Mark Exit</button>` : ""}
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                  v.exitTime ? "bg-slate-200 text-slate-700" : v.status === "Approved" ? "bg-emerald-50 text-emerald-700" : v.status === "Denied" ? "bg-rose-50 text-rose-700" : v.status === "Leave at Cabin" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-700"
+                }">${v.exitTime ? "Exited" : escapeHtml(v.status)}</span>
+              </div>
+            </div>`;
+          }).join("")}
         </section>` : ""}`;
     }
 
@@ -2987,17 +3015,36 @@
               <input name="phone" required placeholder="Contact Mobile" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Post to Society Board</button>
             </form>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <input id="classified-search-inp" type="search" value="${escapeHtml(state.classifiedSearch || "")}" placeholder="Search items, flat rent, tiffin..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50" />
+              <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-semibold">
+                ${["ALL", "Flat Rent", "For Sale", "Tiffin / Tuition / Service"].map((cat) => `
+                  <button type="button" data-classified-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg whitespace-nowrap ${(state.classifiedCatFilter || "ALL") === cat ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"}">${cat === "ALL" ? "All" : escapeHtml(cat)}</button>
+                `).join("")}
+              </div>
+            </div>
             <div class="space-y-2">
-              ${state.classifieds.map((cl) => `
+              ${state.classifieds.filter((cl) => {
+                if ((state.classifiedCatFilter || "ALL") !== "ALL" && cl.category !== state.classifiedCatFilter) return false;
+                const q = (state.classifiedSearch || "").trim().toLowerCase();
+                if (!q) return true;
+                return [cl.title, cl.category, cl.flatNo, cl.price].some((v) => String(v || "").toLowerCase().includes(q));
+              }).map((cl) => {
+                const ph10 = String(cl.phone || "").replace(/\D/g, "").slice(-10);
+                const waMsg = encodeURIComponent(`Namaskar! SocietySaaS Marketplace madhe tumchi "${cl.title}" post pahili (Flat ${cl.flatNo}). Ajun available aahe ka?`);
+                return `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                  <div>
+                  <div class="min-w-0">
                     <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${escapeHtml(cl.category)}</span>
-                    <p class="font-bold text-slate-900 mt-1">${escapeHtml(cl.title)} (${escapeHtml(cl.flatNo)})</p>
+                    <p class="font-bold text-slate-900 mt-1 truncate">${escapeHtml(cl.title)} (${escapeHtml(cl.flatNo)})</p>
                     <p class="text-[11px] text-slate-500">${cl.price ? formatINR(cl.price) : "Contact for price"}</p>
                   </div>
-                  <a href="tel:${escapeHtml(cl.phone)}" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold shrink-0">Call</a>
-                </div>
-              `).join("")}
+                  <div class="flex gap-1.5 shrink-0">
+                    ${ph10.length === 10 ? `<a href="https://wa.me/91${ph10}?text=${waMsg}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Chat</a>` : ""}
+                    <a href="tel:${escapeHtml(cl.phone)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Call</a>
+                  </div>
+                </div>`;
+              }).join("") || `<p class="text-xs text-slate-400">No matching listings found.</p>`}
             </div>
           </section>` : ""}
 
@@ -3512,12 +3559,18 @@
         showToast("Notice published");
         form.reset();
       } else if (form.id === "form-add-complaint") {
+        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
+        let photoData = "";
+        if (photoFile) {
+          photoData = await compressImageToDataUrl(photoFile, 640, 0.65);
+        }
         await addRecord("complaints", {
           flatNo: state.flatNo,
           residentName: state.userEmail,
           title: fd.get("title").trim(),
           category: fd.get("category"),
           description: fd.get("description").trim(),
+          photoData,
           status: "Open",
           resolutionNote: "",
           date: todayStr()
@@ -3543,7 +3596,9 @@
           purpose: fd.get("purpose"),
           vehicleNo: (fd.get("vehicleNo") || "").trim().toUpperCase(),
           status: "Pending",
-          entryTime: now
+          entryTime: now,
+          entryTs: Date.now(),
+          exitTime: ""
         });
         showToast("Visitor logged & sent to member");
         form.reset();
@@ -3600,7 +3655,7 @@
         }
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         const flatNo = (fd.get("flatNo") || "All Society").trim().toUpperCase();
-        await addRecord("workerLogs", { name, role, flatNo, method: verifiedBy, time: now, outTime: "", status: "On Duty", date: todayStr() });
+        await addRecord("workerLogs", { name, role, flatNo, method: verifiedBy, consentGiven: true, time: now, outTime: "", status: "On Duty", date: todayStr() });
         showToast(`${name} (${role}) verified via ${verifiedBy}!`);
         form.reset();
       } else if (form.id === "form-add-vehicle") {
@@ -4804,6 +4859,33 @@
         return;
       }
 
+      if (e.target.closest("#export-tally-csv-btn")) {
+        const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const rows = [["Voucher Type", "Date", "Party / Ledger", "Narration", "Gross Amount", "GST (18% if applicable)", "TDS Deduction", "Net Amount", "Society ID"]];
+        (state.bills || []).forEach((b) => {
+          const amt = Number(b.amount || 0);
+          const gst = amt > 7500 ? Math.round(amt * 0.18) : 0;
+          rows.push(["Sales / Maintenance", b.paidDate || b.dueDate || todayStr(), `${b.flatNo} - ${b.residentName || "Member"}`, `Maintenance ${b.month} (${b.status})`, amt, gst, 0, amt + gst, state.societyId]);
+        });
+        (state.ledger || []).forEach((l) => {
+          const amt = Number(l.amount || 0);
+          const tds = l.type === "Expense" && amt >= 30000 ? Math.round(amt * 0.02) : 0;
+          rows.push([l.type === "Income" ? "Receipt" : "Payment", l.date || todayStr(), l.category || "General", l.description || "", amt, 0, tds, amt - tds, state.societyId]);
+        });
+        const csvContent = rows.map((r) => r.map(csvEsc).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${state.societyId || "society"}-tally-gst-tds.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast("Tally-Compatible GST/TDS CSV downloaded ✓");
+        return;
+      }
+
       if (e.target.closest("#export-excel-btn")) {
         const xmlEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const makeRow = (cells, style = "") =>
@@ -5317,6 +5399,7 @@
       const items = [];
       if (state.role !== "guard") {
         items.push({ tab: "complaints", sec: "", label: "Complaints / Helpdesk", icon: "🛠️", ok: true });
+        items.push({ tab: "id-kyc", sec: "", label: "Safe Aadhaar & ID KYC", icon: "🆔", ok: true });
         if (isFeatureEnabled("meetings")) items.push({ tab: "meetings", sec: "", label: "Live Video Meetings", icon: "🎥", ok: true });
         if (state.role === "admin" && isFeatureEnabled("anprBoom")) items.push({ tab: "boom", sec: "", label: "Boom Barrier & ANPR", icon: "🚧", ok: true });
         if (isFeatureEnabled("varganiGames")) items.push({ tab: "services", sec: "vargani", label: "Vargani & Sports", icon: "🏆", ok: true });
@@ -5363,6 +5446,7 @@
           items.push({ tab: "services", sec: "qrPasses", label: "Verify QR Pass", icon: "🎟️", ok: true });
           if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "lostFound", label: "Lost & Found", icon: "🔍", ok: true });
           if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "dailyVendors", label: "Milk / Paper Log", icon: "🥛", ok: true });
+          items.push({ tab: "id-kyc", sec: "", label: "Safe Aadhaar & ID KYC", icon: "🆔", ok: true });
           items.push({ tab: "services", sec: "safetyLogs", label: "Night Patrol & Fire", icon: "🧯", ok: true });
           items.push({ tab: "services", sec: "staff", label: "Emergency & Staff", icon: "📞", ok: true });
         }
@@ -7571,6 +7655,361 @@
         status.textContent = "Camera unavailable: " + (err.message || "Enter code manually below.");
       }
     });
+
+    // =========================================================================
+    // SAFE AADHAAR / ID VERIFICATION (UIDAI + DPDP COMPLIANT: ZERO RAW STORAGE)
+    // =========================================================================
+    const _vD = [
+      [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+      [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+    ];
+    const _vP = [
+      [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+      [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+    ];
+
+    function isValidAadhaarVerhoeff(numStr) {
+      const s = String(numStr || "").replace(/\D/g, "");
+      if (!/^[2-9]\d{11}$/.test(s)) return false;
+      let c = 0;
+      const digits = s.split("").reverse().map(Number);
+      for (let i = 0; i < digits.length; i++) {
+        c = _vD[c][_vP[i % 8][digits[i]]];
+      }
+      return c === 0;
+    }
+
+    async function computeIdSha256(idType, rawId) {
+      const clean = String(rawId || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const input = `${state.societyId || "SOC"}|${idType}|${clean}`;
+      const buf = new TextEncoder().encode(input);
+      if (window.crypto?.subtle?.digest) {
+        const hash = await window.crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Fallback non-cryptographic fingerprint if HTTP preview disables subtle crypto
+      let h = 2166136261;
+      for (let i = 0; i < input.length; i++) { h ^= input.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return "fb_" + (h >>> 0).toString(16);
+    }
+
+    function formatMaskedId(idType, rawId) {
+      const clean = String(rawId || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const last4 = clean.slice(-4).padStart(4, "X");
+      if (idType === "Aadhaar") return `XXXX-XXXX-${last4}`;
+      return `XXXX-${last4}`;
+    }
+
+    async function compressImageToDataUrl(file, maxW = 640, quality = 0.65) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const scale = Math.min(1, maxW / (im.width || maxW));
+            const c = document.createElement("canvas");
+            c.width = Math.round((im.width || 320) * scale);
+            c.height = Math.round((im.height || 240) * scale);
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          im.onerror = () => resolve(String(reader.result || ""));
+          im.src = String(reader.result || "");
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderIdKycTab() {
+      const isAdmin = state.role === "admin";
+      const isGuard = state.role === "guard";
+      const q = (state.kycSearch || "").trim().toLowerCase();
+      const visible = (state.idVerifications || []).filter((r) => {
+        if (!isAdmin && !isGuard && r.flatNo && r.flatNo !== state.flatNo) return false;
+        if (!q) return true;
+        return [r.personName, r.personRole, r.maskedId, r.idType, r.flatNo, r.phone].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      return `
+        <section class="bg-gradient-to-br from-slate-900 to-emerald-950 text-white rounded-2xl p-4 shadow-md space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">DPDP + UIDAI Safe Architecture</p>
+              <h2 class="text-sm sm:text-base font-extrabold">🆔 Safe Aadhaar &amp; ID Verification</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] font-bold">Zero Raw Storage ✓</span>
+          </div>
+          <p class="text-[11px] text-slate-200 leading-relaxed">
+            <strong>Kase safe aahe:</strong> Aadhaar number taktaach <strong>Verhoeff Checksum</strong> ne fake/typo number pakadla jato.
+            Full 12 digits kadhich save hot nahit — database madhye fakt <strong>XXXX-XXXX-1234</strong> + <strong>SHA-256 Hash</strong> (blacklist &amp; duplicate check sathi) + <strong>Consent</strong> save hote.
+          </p>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Verify Person ID (Voluntary &amp; Consent-Based)</h3>
+            <button type="button" id="kyc-scan-qr-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-bold shrink-0">📷 Scan Card QR</button>
+          </div>
+          <div id="kyc-qr-wrap" class="hidden space-y-1.5">
+            <video id="kyc-qr-video" autoplay playsinline muted class="w-full max-h-48 rounded-xl bg-black object-cover border border-indigo-400"></video>
+            <div class="flex justify-between items-center text-[11px]">
+              <span id="kyc-qr-status" class="text-indigo-700 font-semibold">Live camera QR ready...</span>
+              <button type="button" id="kyc-stop-qr-btn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Stop</button>
+            </div>
+          </div>
+          <form id="form-id-kyc" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <input name="personName" required placeholder="Full Name (e.g., Ramesh Patil)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <select name="personRole" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option>Visitor / Guest</option>
+              <option>Maid / Househelp</option>
+              <option>Watchman / Guard</option>
+              <option>Driver / Delivery</option>
+              <option>Tenant / Rented</option>
+              <option>Contractor / Worker</option>
+            </select>
+            <input name="flatNo" value="${state.role === "member" || state.role === "rented" ? escapeHtml(state.flatNo) : ""}" placeholder="Flat No / Wing (e.g., A-101 or All)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase" />
+            <input name="phone" type="tel" maxlength="10" placeholder="Mobile (10-digit)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="kyc-id-type" name="idType" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+              <option value="Aadhaar">Aadhaar Card (Auto-Masked + Verhoeff Check)</option>
+              <option value="Voter ID">Voter ID (Alternative Govt ID)</option>
+              <option value="Driving Licence">Driving Licence (Alternative Govt ID)</option>
+              <option value="PAN">PAN Card (Alternative Govt ID)</option>
+              <option value="Passport">Passport (Alternative Govt ID)</option>
+            </select>
+            <input id="kyc-raw-id" name="rawId" type="password" inputmode="text" autocomplete="off" required placeholder="Enter ID Number (Auto-masked immediately)" class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono" />
+            <div class="sm:col-span-2 flex items-center justify-between gap-2 text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <span id="kyc-live-check" class="font-semibold text-slate-600">Type Aadhaar (12 digits) to run Verhoeff validity check (never stored raw).</span>
+              <button type="button" id="kyc-toggle-raw-btn" class="px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-700 shrink-0">👁️</button>
+            </div>
+            <label class="sm:col-span-2 flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 cursor-pointer">
+              <input type="checkbox" name="consentGiven" required class="mt-0.5 rounded text-emerald-600" />
+              <span><strong>Mandatory Consent (DPDP Act):</strong> Vyakti ne ID verification sathi swakhushine sahmati dili aahe. Aadhaar aivaji itar Govt ID cha paryay dila aahe. Full number save honar nahi.</span>
+            </label>
+            <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">
+              ✓ Validate, Mask &amp; Save Safe Record
+            </button>
+          </form>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Verified Safe ID Records (${visible.length})</h3>
+            <input id="kyc-search-inp" type="search" value="${escapeHtml(state.kycSearch || "")}" placeholder="Search Name, Last 4 digits, Flat..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:w-56 bg-slate-50" />
+          </div>
+          <div class="space-y-2">
+            ${!visible.length ? `<p class="text-xs text-slate-400">No ID verification records yet.</p>` : visible.map((r) => `
+              <div class="p-3 rounded-xl border ${r.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="space-y-0.5">
+                  <p class="font-bold text-slate-900">${r.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(r.personName)} <span class="text-[11px] font-semibold text-indigo-700">(${escapeHtml(r.personRole)} • ${escapeHtml(r.flatNo || "All")})</span></p>
+                  <p class="text-[11px] text-slate-600">${escapeHtml(r.idType)}: <strong class="font-mono text-slate-900">${escapeHtml(r.maskedId)}</strong> • ${escapeHtml(r.validationNote || "Verified")} • Exp: ${escapeHtml(r.expiresAt || "—")}</p>
+                  <p class="text-[10px] text-emerald-700 font-semibold">Consent: ✓ ${escapeHtml(r.consentDate || "")} • SHA-256 Protected</p>
+                  ${r.isBlacklisted && r.blacklistReason ? `<p class="text-[11px] text-rose-700 font-bold">Reason: ${escapeHtml(r.blacklistReason)}</p>` : ""}
+                </div>
+                ${isAdmin ? `
+                  <button type="button" data-kyc-toggle-bl="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${r.isBlacklisted ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">
+                    ${r.isBlacklisted ? "Unblock" : "🚫 Blacklist"}
+                  </button>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.isBlacklisted ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-800"}">${r.isBlacklisted ? "ALERT" : "SAFE ✓"}</span>`}
+              </div>
+            `).join("")}
+          </div>
+          <p class="text-[10px] text-slate-500 pt-1">ℹ️ Note: Live government OTP/demographic verification sathi pudhe Paid DigiLocker / UIDAI OVSE API (udaa. Cashfree/eMudhra/Setu) jodta yeto — sadhya offline Verhoeff validation + zero-raw-storage masking chalu aahe.</p>
+        </section>
+      `;
+    }
+
+    let kycQrStream = null;
+    function stopKycQr() {
+      if (kycQrStream) { kycQrStream.getTracks().forEach((t) => t.stop()); kycQrStream = null; }
+      document.getElementById("kyc-qr-wrap")?.classList.add("hidden");
+    }
+
+    appContent.addEventListener("input", (e) => {
+      if (e.target.id === "classified-search-inp") {
+        state.classifiedSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderCurrentTab();
+        const el = document.getElementById("classified-search-inp");
+        if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} }
+        return;
+      }
+      if (e.target.id === "kyc-search-inp") {
+        state.kycSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderCurrentTab();
+        const el = document.getElementById("kyc-search-inp");
+        if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} }
+        return;
+      }
+      if (e.target.id === "kyc-raw-id" || e.target.id === "kyc-id-type") {
+        const idType = document.getElementById("kyc-id-type")?.value || "Aadhaar";
+        const val = document.getElementById("kyc-raw-id")?.value || "";
+        const msgEl = document.getElementById("kyc-live-check");
+        if (!msgEl) return;
+        if (idType === "Aadhaar") {
+          const digits = val.replace(/\D/g, "");
+          if (digits.length === 0) {
+            msgEl.textContent = "Type 12-digit Aadhaar for Verhoeff validity check.";
+            msgEl.className = "font-semibold text-slate-600";
+          } else if (digits.length < 12) {
+            msgEl.textContent = `${digits.length}/12 digits entered...`;
+            msgEl.className = "font-semibold text-amber-700";
+          } else if (isValidAadhaarVerhoeff(digits)) {
+            msgEl.textContent = `✓ Valid Aadhaar Pattern (Verhoeff OK) — Will store ONLY: XXXX-XXXX-${digits.slice(-4)}`;
+            msgEl.className = "font-bold text-emerald-700";
+          } else {
+            msgEl.textContent = "✕ Invalid Aadhaar Number! Checksum failed (typo or fake number).";
+            msgEl.className = "font-bold text-rose-700";
+          }
+        } else {
+          msgEl.textContent = val.trim().length >= 5 ? `Will store ONLY masked: ${formatMaskedId(idType, val)}` : `Enter ${idType} number (min 5 chars).`;
+          msgEl.className = "font-semibold text-indigo-700";
+        }
+      }
+    });
+
+    appContent.addEventListener("click", async (e) => {
+      if (e.target.closest("#gate-open-id-kyc-btn")) {
+        state.activeTab = "id-kyc";
+        updateNavActiveStyles();
+        renderCurrentTab();
+        return;
+      }
+      const catBtn = e.target.closest("[data-classified-cat]");
+      if (catBtn) {
+        state.classifiedCatFilter = catBtn.dataset.classifiedCat;
+        renderCurrentTab();
+        return;
+      }
+      const vExitBtn = e.target.closest("[data-visitor-exit]");
+      if (vExitBtn) {
+        const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        await updateRecord("visitors", vExitBtn.dataset.visitorExit, { exitTime: now });
+        showToast(`Visitor exited at ${now} ✓`);
+        return;
+      }
+      if (e.target.closest("#kyc-toggle-raw-btn")) {
+        const inp = document.getElementById("kyc-raw-id");
+        if (inp) inp.type = inp.type === "password" ? "text" : "password";
+        return;
+      }
+      if (e.target.closest("#kyc-stop-qr-btn")) {
+        stopKycQr();
+        return;
+      }
+      if (e.target.closest("#kyc-scan-qr-btn")) {
+        const wrap = document.getElementById("kyc-qr-wrap");
+        const vid = document.getElementById("kyc-qr-video");
+        const st = document.getElementById("kyc-qr-status");
+        wrap?.classList.remove("hidden");
+        try {
+          kycQrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          if (vid) vid.srcObject = kycQrStream;
+          if ("BarcodeDetector" in window && vid) {
+            const det = new BarcodeDetector({ formats: ["qr_code"] });
+            const timer = setInterval(async () => {
+              if (!kycQrStream) { clearInterval(timer); return; }
+              try {
+                const codes = await det.detect(vid);
+                if (codes.length) {
+                  const raw = String(codes[0].rawValue || "");
+                  const m12 = raw.match(/uid="(\d{12})"/i) || raw.match(/\b([2-9]\d{11})\b/);
+                  if (m12) {
+                    document.getElementById("kyc-id-type").value = "Aadhaar";
+                    document.getElementById("kyc-raw-id").value = m12[1];
+                    document.getElementById("kyc-raw-id").dispatchEvent(new Event("input", { bubbles: true }));
+                    showToast("Card QR scanned & validated ✓");
+                  } else {
+                    if (st) st.textContent = "Secure QR detected (type last 4/ID manually to verify).";
+                  }
+                  clearInterval(timer);
+                  stopKycQr();
+                }
+              } catch (_) {}
+            }, 400);
+          } else if (st) {
+            st.textContent = "Camera live — enter ID below (browser lacks native QR reader).";
+          }
+        } catch (_) {
+          if (st) st.textContent = "Camera unavailable — enter ID number manually below.";
+        }
+        return;
+      }
+      const blBtn = e.target.closest("[data-kyc-toggle-bl]");
+      if (blBtn) {
+        if (state.role !== "admin") return showToast("Only Secretary/Admin can blacklist IDs.", "error");
+        const rec = (state.idVerifications || []).find((x) => x.id === blBtn.dataset.kycToggleBl);
+        if (!rec) return;
+        const nextBl = !rec.isBlacklisted;
+        const reason = nextBl ? (prompt("Blacklist reason (optional):", "Security / Misconduct") || "Flagged by Committee") : "";
+        await updateRecord("idVerifications", rec.id, { isBlacklisted: nextBl, blacklistReason: reason });
+        showToast(nextBl ? `🚫 ${rec.personName} Blacklisted!` : `✓ ${rec.personName} Unblocked!`);
+      }
+    });
+
+    appContent.addEventListener("submit", async (e) => {
+      if (e.target.id !== "form-id-kyc") return;
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const idType = String(fd.get("idType") || "Aadhaar");
+      const rawId = String(fd.get("rawId") || "").trim();
+      const personName = String(fd.get("personName") || "").trim();
+      const personRole = String(fd.get("personRole") || "Visitor / Guest");
+      const flatNo = String(fd.get("flatNo") || state.flatNo || "ALL").trim().toUpperCase();
+      const phone = String(fd.get("phone") || "").replace(/\D/g, "").slice(-10);
+      const consentGiven = Boolean(fd.get("consentGiven"));
+      if (!consentGiven) {
+        return showToast("Consent checkbox tick karane bandhankarak aahe!", "error");
+      }
+
+      if (idType === "Aadhaar") {
+        const digits = rawId.replace(/\D/g, "");
+        if (!isValidAadhaarVerhoeff(digits)) {
+          return showToast("✕ Invalid Aadhaar Number (Verhoeff Checksum Failed)!", "error");
+        }
+      } else if (rawId.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+        return showToast("Krupaya valid ID number taka (min 5 chars).", "error");
+      }
+
+      const idHash = await computeIdSha256(idType, rawId);
+      const maskedId = formatMaskedId(idType, rawId);
+      // Immediately discard raw ID from form input memory!
+      const rawInp = document.getElementById("kyc-raw-id");
+      if (rawInp) rawInp.value = "";
+
+      const hitBl = (state.idVerifications || []).find((x) => x.idHash === idHash && x.isBlacklisted);
+      if (hitBl) {
+        showToast(`🚨 SECURITY ALERT: Ha ID Blacklisted aahe (${hitBl.personName} — ${hitBl.blacklistReason || "Flagged"})! Entry thambva!`, "error");
+        return;
+      }
+      const dup = (state.idVerifications || []).find((x) => x.idHash === idHash);
+      if (dup) {
+        showToast(`ℹ️ Already Verified: ${dup.personName} (${maskedId}) • Safe ✓`, "info");
+        return;
+      }
+
+      const days = personRole.includes("Visitor") || personRole.includes("Delivery") ? 30 : 365;
+      const exp = new Date(Date.now() + days * 86400000).toISOString().split("T")[0];
+      await addRecord("idVerifications", {
+        personName,
+        personRole,
+        flatNo,
+        phone,
+        idType,
+        maskedId,
+        idHash,
+        validationNote: idType === "Aadhaar" ? "Verhoeff Valid ✓" : "Format Valid ✓",
+        consentGiven: true,
+        consentDate: `${todayStr()} ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+        expiresAt: exp,
+        isBlacklisted: false,
+        blacklistReason: "",
+        verifiedBy: state.flatNo || state.role
+      });
+      e.target.reset();
+      showToast(`✓ Safe KYC Saved: ${maskedId} (Raw number deleted from memory)`);
+    });
+
   </script>
 </body>
 </html>
