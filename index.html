@@ -1035,10 +1035,139 @@
       { key: "referEarn", label: "Refer-a-Society & Partner Code", tier: "Growth", defaultPrice: 0 }
     ];
 
+    const TAB_FEATURE_MAP = {
+      bills: "billing",
+      "my-bills": "billing",
+      ledger: "billing",
+      visitors: "visitors",
+      meetings: "meetings",
+      boom: "anprBoom",
+      patrol: "safetyLogs",
+      shops: "shops",
+      "shop-orders": "shops",
+      "shop-products": "shops",
+      "shop-history": "shops"
+    };
+
+    const SERVICE_SECTION_FEATURE_MAP = {
+      vargani: "varganiGames",
+      amenities: "services",
+      staff: "services",
+      vehicles: "anprBoom",
+      maid: "biometric",
+      tenants: "tenants",
+      parking: "parking",
+      assets: "assets",
+      marketplace: "marketplace",
+      documents: "documents",
+      gallery: "documents",
+      evMeters: "evMeters",
+      elections: "elections",
+      permits: "communityExtras",
+      qrPasses: "communityExtras",
+      carpool: "communityExtras",
+      lostFound: "communityExtras",
+      bloodCare: "communityExtras",
+      sharing: "communityExtras",
+      dailyVendors: "communityExtras",
+      smartInfra: "smartInfra",
+      govCompliance: "govCompliance",
+      safetyLogs: "safetyLogs",
+      communityExtras: "communityExtras",
+      bankRecon: "bankRecon",
+      enterpriseAlerts: ["whatsappAuto", "pushAlerts"],
+      mcsLegal: "mcsLegal",
+      stpWtp: "stpWtp",
+      referEarn: "referEarn"
+    };
+
+    const FORM_FEATURE_MAP = {
+      "form-auto-bill-schedule": "billing",
+      "form-gen-bills": "billing",
+      "form-add-ledger": "billing",
+      "form-add-visitor": "visitors",
+      "form-add-parcel": "visitors",
+      "form-add-meeting": "meetings",
+      "form-save-mom": "meetings",
+      "form-worker-biometric": "biometric",
+      "form-add-maid": "biometric",
+      "form-add-vehicle": "anprBoom",
+      "form-anpr-scan": "anprBoom",
+      "form-add-event": "varganiGames",
+      "form-book-amenity": "services",
+      "form-add-staff": "services",
+      "form-add-poll": "services",
+      "form-add-tenant": "tenants",
+      "form-add-parking": "parking",
+      "form-add-assetlog": "assets",
+      "form-add-classified": "marketplace",
+      "form-add-document": "documents",
+      "form-add-gallery": "documents",
+      "form-add-evmeter": "evMeters",
+      "form-add-election": "elections",
+      "form-add-permit": "communityExtras",
+      "form-add-qrpass": "communityExtras",
+      "form-add-carpool": "communityExtras",
+      "form-add-lostfound": "communityExtras",
+      "form-add-blood": "communityExtras",
+      "form-add-sharing": "communityExtras",
+      "form-add-dailyvendor": "communityExtras",
+      "form-add-comm": "communityExtras",
+      "form-add-smartinfra": "smartInfra",
+      "form-add-gov": "govCompliance",
+      "form-add-safety": "safetyLogs"
+    };
+
     function isFeatureEnabled(key) {
+      if (!key) return true;
       const f = state.society?.features;
       if (!f || typeof f[key] === "undefined") return true;
       return Boolean(f[key]);
+    }
+
+    function isTabEnabled(tabId) {
+      const req = TAB_FEATURE_MAP[tabId];
+      return !req || isFeatureEnabled(req);
+    }
+
+    function isServiceSectionEnabled(secKey) {
+      if (!secKey || secKey === "password") return true;
+      const req = SERVICE_SECTION_FEATURE_MAP[secKey];
+      if (!req) return true;
+      if (Array.isArray(req)) return req.some((k) => isFeatureEnabled(k));
+      return isFeatureEnabled(req);
+    }
+
+    function renderFeatureDisabledCard(label) {
+      return `
+        <section class="bg-slate-50 border border-slate-300 rounded-2xl p-6 text-center space-y-2.5">
+          <p class="text-2xl">🔒</p>
+          <h3 class="text-sm font-bold text-slate-900">${escapeHtml(label || "Feature")} Band (OFF) Aahe</h3>
+          <p class="text-xs text-slate-600">Ha feature sadhya Super Admin kadun ya society sathi disable kela aahe.</p>
+          <button type="button" id="open-more-from-sec" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Other Features Paha</button>
+        </section>`;
+    }
+
+    function syncDemoSocietyFromSuperAdmin(targetSoc) {
+      if (!targetSoc) return targetSoc;
+      try {
+        const raw = localStorage.getItem("societysaas_demo_societies_v1");
+        if (!raw) return targetSoc;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list)) return targetSoc;
+        const sid = String(targetSoc.society_id || targetSoc.id || state.societyId || "").toUpperCase();
+        const hit = list.find((s) =>
+          (sid && String(s.society_id || "").toUpperCase() === sid) ||
+          (sid && String(s.id || "").toUpperCase() === sid)
+        );
+        if (hit && hit.features) {
+          targetSoc.features = { ...(targetSoc.features || {}), ...hit.features };
+          if (hit.featurePrices) targetSoc.featurePrices = hit.featurePrices;
+          if (typeof hit.perFlatRate !== "undefined") targetSoc.perFlatRate = hit.perFlatRate;
+          if (typeof hit.monthlyFee !== "undefined") targetSoc.monthlyFee = hit.monthlyFee;
+        }
+      } catch (_) {}
+      return targetSoc;
     }
 
     function getEffectiveBill(b) {
@@ -1120,7 +1249,11 @@
     function loadDemoStore() {
       try {
         const raw = localStorage.getItem(DEMO_DATA_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.society) syncDemoSocietyFromSuperAdmin(parsed.society);
+          return parsed;
+        }
       } catch (_) {}
       return defaultDemoStore();
     }
@@ -1593,11 +1726,15 @@
       });
       const socUnsub = onSnapshot(doc(db, "societies", state.societyId), (socSnap) => {
         if (socSnap.exists()) {
+          const prevFeatJson = JSON.stringify(state.society?.features || {});
           state.society = socSnap.data();
+          const nextFeatJson = JSON.stringify(state.society?.features || {});
+          const featChanged = prevFeatJson !== nextFeatJson;
+          if (featChanged) renderBottomNav(true);
           renderTopShopsBar();
-      renderHeroSummary();
-      renderPatrolAlertBanner();
-          if (state.activeTab === "shops") renderCurrentTab();
+          renderHeroSummary();
+          renderPatrolAlertBanner();
+          if (featChanged || state.activeTab === "shops") renderCurrentTab();
         }
       });
       unsubscribers.push(socUnsub);
@@ -1647,20 +1784,7 @@
       });
     }
 
-    function enterApp() {
-      document.getElementById("header-society-name").textContent = state.society?.name || state.societyId;
-      const badge = document.getElementById("header-mode-badge");
-      badge.textContent = state.demoMode ? "DEMO" : "LIVE";
-      const shopObj = (state.society?.shops || []).find((x) => x.shopId === state.shopId);
-      const roleLabels = {
-        admin: `Society Admin / Secretary (${state.society?.secretaryId || "secretary-" + state.societyId.replace(/^SOC-/i, "")})`,
-        member: `Flat Member • ${state.flatNo}`,
-        rented: `Rented Tenant • ${state.flatNo} (${state.rentedId || "RENTED-1"})`,
-        guard: "Security Guard • Main Gate",
-        shop: `Shopkeeper • ${shopObj?.shopName || state.shopId} (${state.shopId})`
-      };
-      document.getElementById("header-role-label").textContent = roleLabels[state.role];
-
+    function getRoleTabs() {
       const tabsByRole = {
         admin: [
           { id: "flats", label: "Flats", icon: "building" },
@@ -1696,33 +1820,58 @@
           { id: "notices", label: "Notices", icon: "megaphone" }
         ]
       };
-
-      const featureMap = {
-        bills: "billing",
-        "my-bills": "billing",
-        ledger: "billing",
-        visitors: "visitors",
-        meetings: "meetings",
-        boom: "anprBoom"
-      };
-      const tabs = tabsByRole[state.role].filter((t) => {
-        if (t.id === "services" && state.role === "guard") return isFeatureEnabled("services");
-        if (t.id === "services" && state.role === "admin") {
-          return isFeatureEnabled("services") || isFeatureEnabled("varganiGames") || isFeatureEnabled("anprBoom") || isFeatureEnabled("biometric");
-        }
-        return !featureMap[t.id] || isFeatureEnabled(featureMap[t.id]);
+      const base = tabsByRole[state.role] || [];
+      return base.filter((t) => {
+        if (t.id === "more-menu") return true;
+        return isTabEnabled(t.id);
       });
-      state.activeTab = (state.pendingDeepLinkTab && tabs.some((t) => t.id === state.pendingDeepLinkTab)) ? state.pendingDeepLinkTab : tabs[0].id;
-      state.pendingDeepLinkTab = "";
-      const navEl = document.getElementById("bottom-nav-items");
-      navEl.innerHTML = tabs.map((t) => `
-        <button type="button" data-tab="${t.id}" class="nav-tab-btn shrink-0 min-w-[60px] flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition">
-          <i data-lucide="${t.icon}" class="w-5 h-5"></i>
-          <span>${t.label}</span>
-        </button>
-      `).join("");
+    }
 
+    function renderBottomNav(preserveTab = true) {
+      const tabs = getRoleTabs();
+      const navEl = document.getElementById("bottom-nav-items");
+      if (navEl) {
+        navEl.innerHTML = tabs.map((t) => `
+          <button type="button" data-tab="${t.id}" class="nav-tab-btn shrink-0 min-w-[60px] flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition">
+            <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+            <span>${t.label}</span>
+          </button>
+        `).join("");
+      }
+      const allowedNonNav = new Set(["complaints", "id-kyc", "services", "flat-settings", "festival", "meetings", "boom", "patrol", "shops"]);
+      const currentStillValid = preserveTab && (
+        tabs.some((t) => t.id === state.activeTab) ||
+        (allowedNonNav.has(state.activeTab) && isTabEnabled(state.activeTab))
+      );
+      if (!currentStillValid) {
+        const firstReal = tabs.find((t) => t.id !== "more-menu") || tabs[0];
+        if (firstReal) state.activeTab = firstReal.id;
+      }
       updateNavActiveStyles();
+      if (window.lucide) window.lucide.createIcons();
+      return tabs;
+    }
+
+    function enterApp() {
+      document.getElementById("header-society-name").textContent = state.society?.name || state.societyId;
+      const badge = document.getElementById("header-mode-badge");
+      badge.textContent = state.demoMode ? "DEMO" : "LIVE";
+      const shopObj = (state.society?.shops || []).find((x) => x.shopId === state.shopId);
+      const roleLabels = {
+        admin: `Society Admin / Secretary (${state.society?.secretaryId || "secretary-" + state.societyId.replace(/^SOC-/i, "")})`,
+        member: `Flat Member • ${state.flatNo}`,
+        rented: `Rented Tenant • ${state.flatNo} (${state.rentedId || "RENTED-1"})`,
+        guard: "Security Guard • Main Gate",
+        shop: `Shopkeeper • ${shopObj?.shopName || state.shopId} (${state.shopId})`
+      };
+      document.getElementById("header-role-label").textContent = roleLabels[state.role];
+
+      const tabs = renderBottomNav(false);
+      if (state.pendingDeepLinkTab && tabs.some((t) => t.id === state.pendingDeepLinkTab)) {
+        state.activeTab = state.pendingDeepLinkTab;
+        updateNavActiveStyles();
+      }
+      state.pendingDeepLinkTab = "";
       document.getElementById("header-sos-btn").classList.toggle("hidden", state.role !== "member" && state.role !== "rented");
       showView("app-view");
       renderTopShopsBar();
@@ -1731,7 +1880,7 @@
     }
 
     async function checkAutoGenerateMonthlyBills() {
-      if (state.role !== "admin") return;
+      if (state.role !== "admin" || !isFeatureEnabled("billing")) return;
       const dayOfMonth = new Date().getDate();
       const billDay = Number(state.society?.autoBillDay ?? state.autoBillDay ?? 1);
       const dueDay = Number(state.society?.autoDueDay ?? state.autoDueDay ?? 10);
@@ -1865,7 +2014,9 @@
       const container = document.getElementById("app-content");
       const tab = state.activeTab;
 
-      if (tab === "flats") container.innerHTML = renderAdminFlats();
+      if (!isTabEnabled(tab)) {
+        container.innerHTML = renderFeatureDisabledCard(tab);
+      } else if (tab === "flats") container.innerHTML = renderAdminFlats();
       else if (tab === "bills") container.innerHTML = renderAdminBills();
       else if (tab === "notices") container.innerHTML = renderNotices();
       else if (tab === "complaints") container.innerHTML = renderComplaints();
@@ -1926,11 +2077,24 @@
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Added by Super Admin</span>
           </div>
           ${state.guards.length ? `
-            <div class="space-y-1.5">
+            <div class="space-y-2">
               ${state.guards.map((g) => `
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                  <span><strong class="font-mono text-slate-900">${escapeHtml(g.guardId)}</strong>${g.phone ? ` • 📱 ${escapeHtml(g.phone)}` : ""}</span>
-                  <button type="button" data-send-info-role="guard" data-send-info-id="${escapeHtml(g.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px]">📲 Send All Info</button>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Watchman Photo" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-12 h-12 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-base shrink-0">🛡️</div>`}
+                    <div class="space-y-0.5 min-w-0">
+                      <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
+                      <p class="text-[11px] text-slate-600">${g.phone ? `📱 ${escapeHtml(g.phone)}` : "No Phone"}${g.assignedGate ? ` • Gate: ${escapeHtml(g.assignedGate)}` : ""}${g.shift ? ` • Shift: ${escapeHtml(g.shift)}` : ""}${g.bloodGroup ? ` • Blood: <strong>${escapeHtml(g.bloodGroup)}</strong>` : ""}${g.dobOrAge ? ` • Age/DOB: ${escapeHtml(g.dobOrAge)}` : ""}${g.gender ? ` • ${escapeHtml(g.gender)}` : ""}</p>
+                      ${g.emergencyName || g.emergencyPhone ? `<p class="text-[11px] text-rose-700">Emergency: ${escapeHtml(g.emergencyName || "—")} ${g.emergencyPhone ? `(${escapeHtml(g.emergencyPhone)})` : ""}</p>` : ""}
+                      ${g.currentAddress ? `<p class="text-[11px] text-slate-500">Current Addr: ${escapeHtml(g.currentAddress)}</p>` : ""}
+                      ${g.permanentAddress ? `<p class="text-[11px] text-slate-500">Native Addr: ${escapeHtml(g.permanentAddress)}</p>` : ""}
+                      <p class="text-[11px] text-slate-600">${g.agencyName ? `Agency: ${escapeHtml(g.agencyName)} • ` : ""}${g.joiningDate ? `Joined: ${escapeHtml(g.joiningDate)} • ` : ""}${g.maskedId ? `ID (${escapeHtml(g.idType || "ID")}): <strong class="font-mono text-emerald-800">${escapeHtml(g.maskedId)}</strong>` : `<span class="text-amber-700">ID Proof Pending (Super Admin)</span>`}</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-1.5 shrink-0 flex-wrap">
+                    ${g.phone ? `<a href="tel:${escapeHtml(g.phone)}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-semibold text-[11px]">Call</a>` : ""}
+                    <button type="button" data-send-info-role="guard" data-send-info-id="${escapeHtml(g.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px]">📲 Send Info</button>
+                  </div>
                 </div>
               `).join("")}
             </div>` : `<p class="text-xs text-slate-400">No watchmen added yet (Super Admin can add).</p>`}
@@ -2251,7 +2415,7 @@
       const activeTenantName = myTenant?.tenantName || myFlatObj?.tenantName || "";
       const activeTenantPhone = myTenant?.phone || myFlatObj?.tenantPhone || "";
       const activeTenantPass = myTenant?.password || "";
-      const ownerRentCard = state.role === "member" ? `
+      const ownerRentCard = (state.role === "member" && isFeatureEnabled("tenants")) ? `
         <section class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -2500,6 +2664,9 @@
     }
 
     function renderGuardGate() {
+      if (!isFeatureEnabled("biometric") && !isFeatureEnabled("visitors")) {
+        return renderFeatureDisabledCard("Gate Entry & Biometric");
+      }
       return `
         <!-- 1. Watchman & Worker Biometric Entry (Face + Fingerprint) -->
         ${isFeatureEnabled("biometric") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
@@ -2519,6 +2686,13 @@
               Verify Consent + Biometric &amp; Check-In
             </button>
           </form>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <p class="font-bold text-emerald-950">🆔 Worker &amp; Staff ID KYC Only (Visitors Sathi Nahi)</p>
+              <p class="text-[11px] text-emerald-800">Watchman, Maid, Driver, Cook, Cleaner — purna mahiti + Safe Masked ID &amp; Blacklist alert</p>
+            </div>
+            <button type="button" id="gate-open-id-kyc-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">Worker KYC</button>
+          </div>
           <div class="space-y-1.5 pt-1">
             ${state.workerLogs.slice(0, 6).map((w) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
@@ -2623,13 +2797,7 @@
               </div>
             </div>` : ""}
         </section>
-        <section class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
-          <div>
-            <p class="font-bold text-emerald-950">🆔 Safe Aadhaar / ID Check (Zero Raw Storage)</p>
-            <p class="text-[11px] text-emerald-800">Visitors, Maids, Workers — Verhoeff Check + Mask (XXXX-XXXX-1234) + Blacklist Alert</p>
-          </div>
-          <button type="button" id="gate-open-id-kyc-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">Verify ID</button>
-        </section>
+
         <section class="space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Gate Log (30s Fallback + Overstay Alert &gt; 2 hrs)</h3>
           ${state.visitors.map((v) => {
@@ -2776,6 +2944,9 @@
           </button>
           <span class="text-[11px] font-bold uppercase text-slate-400">${escapeHtml(sec)}</span>
         </div>`;
+      if (!isServiceSectionEnabled(sec)) {
+        return backBar + renderFeatureDisabledCard(sec);
+      }
       return backBar + `
         ${!isGuard && showSec("vargani") && isFeatureEnabled("varganiGames") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
@@ -2937,7 +3108,7 @@
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <div>
               <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-600">Domestic Staff &amp; Workers</p>
-              <h2 class="text-sm font-bold text-slate-900">Maid &amp; Worker Attendance &amp; Salary</h2>
+              <h2 class="text-sm font-bold text-slate-900">Maid, Driver &amp; Worker Attendance &amp; Salary</h2><p class="text-[11px] text-slate-500">Full info + Safe ID Proof sathi More → 🆔 Worker &amp; Staff KYC vapra</p>
             </div>
             <form id="form-add-maid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input name="name" required placeholder="Maid / Worker Name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
@@ -2975,7 +3146,7 @@
             </div>
           </section>` : ""}
 
-                ${!isGuard && showSec("tenants") && isFeatureEnabled("services") ? `
+                ${!isGuard && showSec("tenants") && isFeatureEnabled("tenants") ? `
           <!-- 1. Tenant --> & Move-In / Move-Out NOC -->
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -3006,7 +3177,7 @@
 
           </section>` : ""}
 
-          ${!isGuard && showSec("parking") && isFeatureEnabled("services") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          ${!isGuard && showSec("parking") && isFeatureEnabled("parking") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Parking Slot &amp; Sticker Manager</h2>
             ${isAdmin ? `
               <form id="form-add-parking" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -3028,7 +3199,7 @@
 
           ` : ""}
 
-          ${!isGuard && showSec("assets") && isFeatureEnabled("services") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          ${!isGuard && showSec("assets") && isFeatureEnabled("assets") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Water Tanker, Diesel &amp; AMC Tracker</h2>
             ${isAdmin ? `
               <form id="form-add-assetlog" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3055,7 +3226,7 @@
 
           ` : ""}
 
-          ${!isGuard && showSec("marketplace") && isFeatureEnabled("services") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          ${!isGuard && showSec("marketplace") && isFeatureEnabled("marketplace") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Society Buy-Sell &amp; Rent Board</h2>
             <form id="form-add-classified" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input name="title" required placeholder="Title (e.g., 2 BHK on Rent / Sofa Sale)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
@@ -3099,7 +3270,7 @@
             </div>
           </section>` : ""}
 
-                ${!isGuard && showSec("documents") && isFeatureEnabled("services") ? `
+                ${!isGuard && showSec("documents") && isFeatureEnabled("documents") ? `
           <!-- 5. Society Documents & Bye-Laws Vault -->
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Society Documents &amp; Bye-Laws Vault</h2>
@@ -3123,7 +3294,7 @@
             </div>
           </section>
 
-          ` : ""}${!isGuard && showSec("gallery") && isFeatureEnabled("services") ? `<!-- 6. Gallery -->
+          ` : ""}${!isGuard && showSec("gallery") && isFeatureEnabled("documents") ? `<!-- 6. Gallery -->
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Society Event Photo Gallery</h2>
             <form id="form-add-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3146,7 +3317,7 @@
           </section>` : ""}
 
         
-        ${!isGuard && showSec("evMeters") ? `
+        ${!isGuard && showSec("evMeters") && isFeatureEnabled("evMeters") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">EV Charging &amp; Water/DG Sub-Meter Billing</h2>
             ${isAdmin ? `
@@ -3170,7 +3341,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("elections") ? `
+        ${!isGuard && showSec("elections") && isFeatureEnabled("elections") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Managing Committee E-Voting (Secret Ballot)</h2>
             ${isAdmin ? `
@@ -3210,7 +3381,7 @@
             </div>
           </section>` : ""}
 
-        ${showSec("permits") ? `
+        ${showSec("permits") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Contractor &amp; Work Permit Pass</h2>
             ${!isGuard ? `
@@ -3230,7 +3401,7 @@
             </div>
           </section>` : ""}
 
-        ${showSec("qrPasses") ? `
+        ${showSec("qrPasses") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Festival / Guest QR Gate Pass</h2>
             ${!isGuard ? `
@@ -3252,7 +3423,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("carpool") ? `
+        ${!isGuard && showSec("carpool") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Society Office Carpool (Ride Share)</h2>
             <form id="form-add-carpool" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3275,7 +3446,7 @@
             </div>
           </section>` : ""}
 
-        ${showSec("lostFound") ? `
+        ${showSec("lostFound") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Lost &amp; Found Board</h2>
             <form id="form-add-lostfound" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3294,7 +3465,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("bloodCare") ? `
+        ${!isGuard && showSec("bloodCare") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Blood Donor &amp; Senior Citizen Care</h2>
             <form id="form-add-blood" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3316,7 +3487,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("sharing") ? `
+        ${!isGuard && showSec("sharing") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Society Tool, Wheelchair &amp; Book Sharing</h2>
             <form id="form-add-sharing" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3337,7 +3508,7 @@
             </div>
           </section>` : ""}
 
-        ${showSec("dailyVendors") ? `
+        ${showSec("dailyVendors") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Daily Milk / Newspaper / Tiffin Vendor Log</h2>
             <form id="form-add-dailyvendor" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3356,7 +3527,7 @@
           </section>` : ""}
 
         
-        ${!isGuard && showSec("smartInfra") ? `
+        ${!isGuard && showSec("smartInfra") && isFeatureEnabled("smartInfra") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Smart Tank, Solar Net-Meter &amp; AI Alerts</h2>
             ${isAdmin ? `
@@ -3370,7 +3541,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("govCompliance") ? `
+        ${!isGuard && showSec("govCompliance") && isFeatureEnabled("govCompliance") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">FD, TDS, GST, Share Cert (Form I/J) &amp; Builder Snags</h2>
             <form id="form-add-gov" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3384,7 +3555,7 @@
             </div>
           </section>` : ""}
 
-        ${showSec("safetyLogs") ? `
+        ${showSec("safetyLogs") && isFeatureEnabled("safetyLogs") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">Night Patrol QR, Fire Safety, Pets &amp; Blacklist</h2>
             <form id="form-add-safety" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3397,7 +3568,7 @@
             </div>
           </section>` : ""}
 
-        ${!isGuard && showSec("communityExtras") ? `
+        ${!isGuard && showSec("communityExtras") && isFeatureEnabled("communityExtras") ? `
           <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
             <h2 class="text-sm font-bold text-slate-900">School Bus, Prasad/Thali, Renovation &amp; Hobby Clubs</h2>
             <form id="form-add-comm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3441,14 +3612,14 @@
             ${isAdmin ? `
               <form id="form-wa-api" class="space-y-2 text-xs pt-2 border-t border-slate-100">
                 <p class="font-bold text-slate-800">Level 2 &amp; 3 Settings (VAPID, WhatsApp API &amp; Auto-IVR Call)</p>
-                <div>
+                ${isFeatureEnabled("pushAlerts") ? `<div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Firebase Web Push VAPID Public Key (Optional)</label>
                   <input name="fcmVapidKey" type="text" value="${escapeHtml(state.society?.fcmVapidKey || "")}" placeholder="Paste from Firebase Console → Cloud Messaging → Web Push" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-                </div>
-                <div>
+                </div>` : ""}
+                ${isFeatureEnabled("whatsappAuto") ? `<div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">WhatsApp Business Cloud Webhook URL</label>
                   <input name="waWebhook" type="url" value="${escapeHtml(state.society?.waWebhookUrl || "")}" placeholder="https://your-cloud-function/send-whatsapp" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-                </div>
+                </div>` : ""}
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div class="sm:col-span-2">
                     <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Level 3: Auto-IVR Call Webhook (Exotel / Knowlarity / Twilio / Function)</label>
@@ -3522,6 +3693,12 @@
     appContent.addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = e.target;
+      const reqFeat = FORM_FEATURE_MAP[form.id] ||
+        (form.classList.contains("form-verify-parcel") ? "visitors" : "") ||
+        (form.classList.contains("form-join-game") ? "varganiGames" : "");
+      if (reqFeat && !isFeatureEnabled(reqFeat)) {
+        return showToast("Ha feature Super Admin ne band (OFF) kela aahe.", "error");
+      }
       const fd = new FormData(form);
 
 
@@ -3761,7 +3938,7 @@
         showToast("Vehicle registered for Auto Boom Barrier!");
         form.reset();
       } else if (form.id === "form-change-password") {
-        if (state.role === "guard") {
+        if (state.role === "guard" && isFeatureEnabled("visitors")) {
           showToast("Guard password edit is disabled.", "error");
           return;
         }
@@ -4060,13 +4237,16 @@
         showToast("Posted!");
         form.reset();
       } else if (form.id === "form-wa-api") {
+        if (!isFeatureEnabled("whatsappAuto") && !isFeatureEnabled("pushAlerts")) {
+          return showToast("WhatsApp/Push alerts feature is disabled by Super Admin.", "error");
+        }
         const updates = {
-          waWebhookUrl: (fd.get("waWebhook") || "").trim(),
-          fcmVapidKey: (fd.get("fcmVapidKey") || "").trim(),
           ivrWebhookUrl: (fd.get("ivrWebhookUrl") || "").trim(),
           ivrTimeoutSec: Number(fd.get("ivrTimeoutSec")) || 30,
           ivrEnabled: Boolean(fd.get("ivrEnabled"))
         };
+        if (fd.has("waWebhook") && isFeatureEnabled("whatsappAuto")) updates.waWebhookUrl = (fd.get("waWebhook") || "").trim();
+        if (fd.has("fcmVapidKey") && isFeatureEnabled("pushAlerts")) updates.fcmVapidKey = (fd.get("fcmVapidKey") || "").trim();
         if (state.society) Object.assign(state.society, updates);
         if (!state.demoMode && db && state.societyId) {
           await updateDoc(doc(db, "societies", state.societyId), updates);
@@ -4179,6 +4359,9 @@
 
       const lateBtn = e.target.closest("[data-add-late-fee]");
       if (lateBtn) {
+        if (!isFeatureEnabled("billing") || !isFeatureEnabled("lateFee")) {
+          return showToast("Late Fee feature Super Admin ne band (OFF) kela aahe.", "error");
+        }
         const bill = state.bills.find((b) => b.id === lateBtn.dataset.addLateFee);
         if (!bill) return;
         const feeInput = document.getElementById("admin-late-fee-input");
@@ -4359,6 +4542,9 @@
     appContent.addEventListener("click", (e) => {
       const payBtn = e.target.closest("[data-pay-bill]");
       if (!payBtn) return;
+      if (!isFeatureEnabled("billing") || !isFeatureEnabled("razorpay")) {
+        return showToast("Online Payment (Razorpay) feature Super Admin ne band (OFF) kela aahe.", "error");
+      }
       const bill = state.bills.find((b) => b.id === payBtn.dataset.payBill);
       if (!bill) return;
 
@@ -4609,7 +4795,7 @@
     const origRenderCurrentTab = renderCurrentTab;
     renderCurrentTab = function () {
       const isResident = state.role === "member" || state.role === "rented";
-      if (isResident && state.flatNo) {
+      if (isResident && state.flatNo && isFeatureEnabled("visitors")) {
         const pendingForMe = (state.visitors || []).filter((v) => v.flatNo === state.flatNo && v.status === "Pending");
         if (!state.visitorListenerPrimed) {
           pendingForMe.forEach((v) => state.knownVisitorIds.add(v.id));
@@ -4649,7 +4835,7 @@
         }
       }
 
-      if (state.role === "shop" && state.shopId) {
+      if (state.role === "shop" && state.shopId && isFeatureEnabled("shops")) {
         const newOrders = (state.shopOrders || []).filter((o) => o.shopId === state.shopId && o.status === "Placed");
         if (!state.shopOrderListenerPrimed) {
           newOrders.forEach((o) => state.knownShopOrderIds.add(o.id));
@@ -5563,57 +5749,51 @@
       const items = [];
       if (state.role !== "guard") {
         items.push({ tab: "complaints", sec: "", label: "Complaints / Helpdesk", icon: "🛠️", ok: true });
-        items.push({ tab: "id-kyc", sec: "", label: "Safe Aadhaar & ID KYC", icon: "🆔", ok: true });
+        items.push({ tab: "id-kyc", sec: "", label: "Worker & Staff KYC (ID)", icon: "🆔", ok: true });
         if (isFeatureEnabled("meetings")) items.push({ tab: "meetings", sec: "", label: "Live Video Meetings", icon: "🎥", ok: true });
         if (state.role === "admin" && isFeatureEnabled("anprBoom")) items.push({ tab: "boom", sec: "", label: "Boom Barrier & ANPR", icon: "🚧", ok: true });
         if (isFeatureEnabled("varganiGames")) items.push({ tab: "services", sec: "vargani", label: "Vargani & Sports", icon: "🏆", ok: true });
-      if (state.role === "admin" || state.society?.festivalActive) items.push({ tab: "festival", sec: "", label: "Festival / Utsav Fund", icon: "🪔", ok: true });
-        if (isFeatureEnabled("services")) {
-          items.push({ tab: "services", sec: "amenities", label: "Amenity Booking", icon: "🏢", ok: true });
-          if (isFeatureEnabled("tenants")) items.push({ tab: "services", sec: "tenants", label: "Tenant & NOC", icon: "📄", ok: true });
-          if (isFeatureEnabled("parking")) items.push({ tab: "services", sec: "parking", label: "Parking Slots", icon: "🅿️", ok: true });
-          if (isFeatureEnabled("assets")) items.push({ tab: "services", sec: "assets", label: "Water Tanker & AMC", icon: "💧", ok: true });
-          if (isFeatureEnabled("shops")) items.push({ tab: "shops", sec: "", label: "General Store / Shops", icon: "🏪", ok: true });
-          if (isFeatureEnabled("marketplace")) items.push({ tab: "services", sec: "marketplace", label: "Buy-Sell & Rent", icon: "🛒", ok: true });
-          if (isFeatureEnabled("documents")) items.push({ tab: "services", sec: "documents", label: "Bye-Laws & Docs", icon: "📂", ok: true });
-          if (isFeatureEnabled("documents")) items.push({ tab: "services", sec: "gallery", label: "Photo Gallery", icon: "📸", ok: true });
-          items.push({ tab: "services", sec: "staff", label: "Emergency & Staff", icon: "📞", ok: true });
-        }
+        if (state.role === "admin" || state.society?.festivalActive) items.push({ tab: "festival", sec: "", label: "Festival / Utsav Fund", icon: "🪔", ok: true });
+        if (isFeatureEnabled("services")) items.push({ tab: "services", sec: "amenities", label: "Amenity Booking", icon: "🏢", ok: true });
+        if (isFeatureEnabled("tenants")) items.push({ tab: "services", sec: "tenants", label: "Tenant & NOC", icon: "📄", ok: true });
+        if (isFeatureEnabled("parking")) items.push({ tab: "services", sec: "parking", label: "Parking Slots", icon: "🅿️", ok: true });
+        if (isFeatureEnabled("assets")) items.push({ tab: "services", sec: "assets", label: "Water Tanker & AMC", icon: "💧", ok: true });
+        if (isFeatureEnabled("shops")) items.push({ tab: "shops", sec: "", label: "General Store / Shops", icon: "🏪", ok: true });
+        if (isFeatureEnabled("marketplace")) items.push({ tab: "services", sec: "marketplace", label: "Buy-Sell & Rent", icon: "🛒", ok: true });
+        if (isFeatureEnabled("documents")) items.push({ tab: "services", sec: "documents", label: "Bye-Laws & Docs", icon: "📂", ok: true });
+        if (isFeatureEnabled("documents")) items.push({ tab: "services", sec: "gallery", label: "Photo Gallery", icon: "📸", ok: true });
+        if (isFeatureEnabled("services")) items.push({ tab: "services", sec: "staff", label: "Emergency & Staff", icon: "📞", ok: true });
         if (isFeatureEnabled("biometric")) items.push({ tab: "services", sec: "maid", label: "Maid & Worker Log", icon: "🧹", ok: true });
         if (isFeatureEnabled("anprBoom")) items.push({ tab: "services", sec: "vehicles", label: "My Vehicles (ANPR)", icon: "🚗", ok: true });
-        if (state.role !== "guard") items.push({ tab: "services", sec: "password", label: "Change Password", icon: "🔑", ok: true });
+        items.push({ tab: "services", sec: "password", label: "Change Password", icon: "🔑", ok: true });
         if (isFeatureEnabled("evMeters")) items.push({ tab: "services", sec: "evMeters", label: "EV & Sub-Meter", icon: "⚡", ok: true });
         if (isFeatureEnabled("smartInfra")) items.push({ tab: "services", sec: "smartInfra", label: "Solar & Water Tank", icon: "☀️", ok: true });
         if (isFeatureEnabled("govCompliance")) items.push({ tab: "services", sec: "govCompliance", label: "FD, TDS & Form I/J", icon: "🏛️", ok: true });
         if (state.role === "admin") items.push({ tab: "flat-settings", sec: "", label: "Flat Edit & Settings", icon: "⚙️", ok: true });
-      if (isFeatureEnabled("safetyLogs")) items.push({ tab: "patrol", sec: "", label: "Patrol Schedule & Alerts", icon: "🛡️", ok: true });
-      if (isFeatureEnabled("safetyLogs")) items.push({ tab: "services", sec: "safetyLogs", label: "Patrol, Fire & Pets", icon: "🧯", ok: true });
+        if (isFeatureEnabled("safetyLogs")) items.push({ tab: "patrol", sec: "", label: "Patrol Schedule & Alerts", icon: "🛡️", ok: true });
+        if (isFeatureEnabled("safetyLogs")) items.push({ tab: "services", sec: "safetyLogs", label: "Patrol, Fire & Pets", icon: "🧯", ok: true });
         if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "communityExtras", label: "Bus, Thali & Clubs", icon: "🚌", ok: true });
         if (state.role === "admin" && isFeatureEnabled("bankRecon")) items.push({ tab: "services", sec: "bankRecon", label: "Bank CSV Auto-Match", icon: "🏦", ok: true });
         if (isFeatureEnabled("whatsappAuto") || isFeatureEnabled("pushAlerts")) items.push({ tab: "services", sec: "enterpriseAlerts", label: "Push & WhatsApp API", icon: "📲", ok: true });
         if (isFeatureEnabled("mcsLegal")) items.push({ tab: "services", sec: "mcsLegal", label: "MCS Legal & Share Cert", icon: "⚖️", ok: true });
         if (isFeatureEnabled("stpWtp")) items.push({ tab: "services", sec: "stpWtp", label: "STP / WTP & Maint", icon: "🧪", ok: true });
         if (isFeatureEnabled("referEarn")) items.push({ tab: "services", sec: "referEarn", label: "Refer & Earn Free", icon: "🎁", ok: true });
-        if (isFeatureEnabled("services")) {
-          if (isFeatureEnabled("elections")) items.push({ tab: "services", sec: "elections", label: "Committee E-Vote", icon: "🗳️", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "permits", label: "Work Permits", icon: "🪪", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "qrPasses", label: "Guest QR Pass", icon: "🎟️", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "carpool", label: "Office Carpool", icon: "🚘", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "lostFound", label: "Lost & Found", icon: "🔍", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "bloodCare", label: "Blood & Senior Care", icon: "🩸", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "sharing", label: "Tool & Book Share", icon: "🧰", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "dailyVendors", label: "Milk / Paper Log", icon: "🥛", ok: true });
-        }
+        if (isFeatureEnabled("elections")) items.push({ tab: "services", sec: "elections", label: "Committee E-Vote", icon: "🗳️", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "permits", label: "Work Permits", icon: "🪪", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "qrPasses", label: "Guest QR Pass", icon: "🎟️", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "carpool", label: "Office Carpool", icon: "🚘", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "lostFound", label: "Lost & Found", icon: "🔍", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "bloodCare", label: "Blood & Senior Care", icon: "🩸", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "sharing", label: "Tool & Book Share", icon: "🧰", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "dailyVendors", label: "Milk / Paper Log", icon: "🥛", ok: true });
       } else {
-        if (isFeatureEnabled("services")) {
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "permits", label: "Work Permits", icon: "🪪", ok: true });
-          items.push({ tab: "services", sec: "qrPasses", label: "Verify QR Pass", icon: "🎟️", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "lostFound", label: "Lost & Found", icon: "🔍", ok: true });
-          if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "dailyVendors", label: "Milk / Paper Log", icon: "🥛", ok: true });
-          items.push({ tab: "id-kyc", sec: "", label: "Safe Aadhaar & ID KYC", icon: "🆔", ok: true });
-          items.push({ tab: "services", sec: "safetyLogs", label: "Night Patrol & Fire", icon: "🧯", ok: true });
-          items.push({ tab: "services", sec: "staff", label: "Emergency & Staff", icon: "📞", ok: true });
-        }
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "permits", label: "Work Permits", icon: "🪪", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "qrPasses", label: "Verify QR Pass", icon: "🎟️", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "lostFound", label: "Lost & Found", icon: "🔍", ok: true });
+        if (isFeatureEnabled("communityExtras")) items.push({ tab: "services", sec: "dailyVendors", label: "Milk / Paper Log", icon: "🥛", ok: true });
+        items.push({ tab: "id-kyc", sec: "", label: "Worker & Staff KYC (ID)", icon: "🆔", ok: true });
+        if (isFeatureEnabled("safetyLogs")) items.push({ tab: "services", sec: "safetyLogs", label: "Night Patrol & Fire", icon: "🧯", ok: true });
+        if (isFeatureEnabled("services")) items.push({ tab: "services", sec: "staff", label: "Emergency & Staff", icon: "📞", ok: true });
       }
 
       const badges = getUpdateBadges();
@@ -5672,6 +5852,7 @@
 
     appContent.addEventListener("change", async (e) => {
       if (e.target.id !== "bank-csv-input") return;
+      if (!isFeatureEnabled("bankRecon")) return showToast("Bank CSV Auto-Match feature Super Admin ne band (OFF) kela aahe.", "error");
       const file = e.target.files?.[0];
       if (!file) return;
       const text = await file.text();
@@ -5719,6 +5900,7 @@
     };
 
     document.getElementById("header-voice-btn").addEventListener("click", () => {
+      if (!isFeatureEnabled("voiceCmd")) return showToast("Voice Assistant feature Super Admin ne band (OFF) kela aahe.", "info");
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         showToast("Voice command works in Chrome on mobile/desktop", "info");
@@ -5742,6 +5924,7 @@
 
     appContent.addEventListener("change", async (e) => {
       if (e.target.id !== "bulk-flats-csv") return;
+      if (!isFeatureEnabled("bulkImport")) return showToast("Bulk CSV Import feature Super Admin ne band (OFF) kela aahe.", "error");
       showToast("Only Super Admin can add Flats.", "error");
       return;
       const file = e.target.files?.[0];
@@ -5766,6 +5949,7 @@
     appContent.addEventListener("click", (e) => {
       const s101 = e.target.closest("[data-sec101-wa]");
       if (s101) {
+        if (!isFeatureEnabled("mcsLegal")) return showToast("MCS Legal feature Super Admin ne band (OFF) kela aahe.", "error");
         const b = state.bills.find((x) => x.id === s101.dataset.sec101Wa);
         if (!b) return;
         const msg = encodeURIComponent(`MCS Act Sec 101 Notice: ${b.residentName} (${b.flatNo}), your society dues of ${formatINR(b.amount)} are overdue. Please pay immediately.`);
@@ -5773,6 +5957,7 @@
         return;
       }
       if (e.target.closest("#share-ref-wa-btn")) {
+        if (!isFeatureEnabled("referEarn")) return showToast("Refer & Earn feature Super Admin ne band (OFF) kela aahe.", "error");
         const msg = encodeURIComponent(`Use our GharAxis app! Referral Code: ${state.societyId || "0001"}-REF (1 Month Free).`);
         window.open(`https://wa.me/?text=${msg}`, "_blank");
       }
@@ -6216,6 +6401,12 @@
 
     appContent.addEventListener("submit", async (e) => {
       const form = e.target;
+      if (["form-add-shop-product", "form-paste-shop-list", "form-place-shop-order"].includes(form.id) || form.classList.contains("form-verify-shop-order")) {
+        if (!isFeatureEnabled("shops")) {
+          e.preventDefault();
+          return showToast("Society Shops feature Super Admin ne band (OFF) kela aahe.", "error");
+        }
+      }
       if (form.id === "form-add-shop-product") {
         e.preventDefault();
         const fd = new FormData(form);
@@ -6365,6 +6556,7 @@
           state.demoMode = Boolean(h.demoMode);
           state.societyId = h.societyId;
           state.society = h.society || loadDemoStore().society;
+          if (state.demoMode) syncDemoSocietyFromSuperAdmin(state.society);
           state.role = "admin";
           state.flatNo = state.society?.secretaryId || "SECRETARY-1";
           state.userEmail = "superadmin@handoff";
@@ -6733,37 +6925,56 @@
       if (!box || !state.role) return;
       box.classList.remove("hidden");
       if (state.role === "admin") {
-        const collected = (state.bills || []).filter((b) => b.status === "Paid").reduce((s, b) => s + Number(b.amount || 0), 0);
-        const pending = (state.bills || []).filter((b) => b.status !== "Paid").reduce((s, b) => s + Number(b.amount || 0), 0);
+        const billingOn = isFeatureEnabled("billing");
+        const collected = billingOn ? (state.bills || []).filter((b) => b.status === "Paid").reduce((s, b) => s + Number(b.amount || 0), 0) : 0;
+        const pending = billingOn ? (state.bills || []).filter((b) => b.status !== "Paid").reduce((s, b) => s + Number(b.amount || 0), 0) : 0;
         const openIssues = (state.complaints || []).filter((c) => c.status !== "Resolved").length;
         box.innerHTML = `
           <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-3.5 shadow-md border border-slate-700/60">
-            <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="grid ${billingOn ? "grid-cols-4" : "grid-cols-2"} gap-2 text-center">
               <div class="p-2 rounded-xl bg-white/10"><span class="block text-[10px] text-slate-300">Flats</span><strong class="text-sm">${state.flats.length}</strong></div>
-              <div class="p-2 rounded-xl bg-emerald-500/20"><span class="block text-[10px] text-emerald-200">Collected</span><strong class="text-sm text-emerald-300">${formatINR(collected)}</strong></div>
-              <div class="p-2 rounded-xl bg-amber-500/20"><span class="block text-[10px] text-amber-200">Pending</span><strong class="text-sm text-amber-300">${formatINR(pending)}</strong></div>
+              ${billingOn ? `<div class="p-2 rounded-xl bg-emerald-500/20"><span class="block text-[10px] text-emerald-200">Collected</span><strong class="text-sm text-emerald-300">${formatINR(collected)}</strong></div>
+              <div class="p-2 rounded-xl bg-amber-500/20"><span class="block text-[10px] text-amber-200">Pending</span><strong class="text-sm text-amber-300">${formatINR(pending)}</strong></div>` : ""}
               <div class="p-2 rounded-xl bg-rose-500/20"><span class="block text-[10px] text-rose-200">Issues</span><strong class="text-sm text-rose-300">${openIssues}</strong></div>
             </div>
           </div>`;
       } else if (state.role === "member" || state.role === "rented") {
-        const myDues = (state.bills || []).filter((b) => (b.flatNo === state.flatNo || b.residentId === state.flatNo) && b.status !== "Paid").reduce((s, b) => s + Number(b.amount || 0), 0);
-        const atGate = (state.parcels || []).filter((p) => p.flatNo === state.flatNo && p.status === "At Gate").length;
-        const myOrd = (state.shopOrders || []).filter((o) => o.flatNo === state.flatNo && !["Delivered", "Picked Up", "Cancelled"].includes(o.status)).length;
-        box.innerHTML = `
-          <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-md grid grid-cols-3 gap-2 text-center">
-            <div class="p-2 rounded-xl ${myDues > 0 ? "bg-amber-500/20" : "bg-emerald-500/20"}"><span class="block text-[10px] text-slate-200">My Dues</span><strong class="text-xs sm:text-sm ${myDues > 0 ? "text-amber-300" : "text-emerald-300"}">${myDues > 0 ? formatINR(myDues) : "All Clear ✓"}</strong></div>
-            <div class="p-2 rounded-xl bg-white/10"><span class="block text-[10px] text-slate-300">Gate Parcels</span><strong class="text-xs sm:text-sm">${atGate}</strong></div>
-            <div class="p-2 rounded-xl bg-white/10"><span class="block text-[10px] text-slate-300">Shop Orders</span><strong class="text-xs sm:text-sm">${myOrd}</strong></div>
-          </div>`;
+        const memCards = [];
+        if (isFeatureEnabled("billing")) {
+          const myDues = (state.bills || []).filter((b) => (b.flatNo === state.flatNo || b.residentId === state.flatNo) && b.status !== "Paid").reduce((s, b) => s + Number(b.amount || 0), 0);
+          memCards.push(`<div class="p-2 rounded-xl ${myDues > 0 ? "bg-amber-500/20" : "bg-emerald-500/20"}"><span class="block text-[10px] text-slate-200">My Dues</span><strong class="text-xs sm:text-sm ${myDues > 0 ? "text-amber-300" : "text-emerald-300"}">${myDues > 0 ? formatINR(myDues) : "All Clear ✓"}</strong></div>`);
+        }
+        if (isFeatureEnabled("visitors")) {
+          const atGate = (state.parcels || []).filter((p) => p.flatNo === state.flatNo && p.status === "At Gate").length;
+          memCards.push(`<div class="p-2 rounded-xl bg-white/10"><span class="block text-[10px] text-slate-300">Gate Parcels</span><strong class="text-xs sm:text-sm">${atGate}</strong></div>`);
+        }
+        if (isFeatureEnabled("shops")) {
+          const myOrd = (state.shopOrders || []).filter((o) => o.flatNo === state.flatNo && !["Delivered", "Picked Up", "Cancelled"].includes(o.status)).length;
+          memCards.push(`<div class="p-2 rounded-xl bg-white/10"><span class="block text-[10px] text-slate-300">Shop Orders</span><strong class="text-xs sm:text-sm">${myOrd}</strong></div>`);
+        }
+        if (!memCards.length) {
+          box.classList.add("hidden");
+          box.innerHTML = "";
+        } else {
+          box.innerHTML = `<div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-3 shadow-md grid ${memCards.length === 1 ? "grid-cols-1" : memCards.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2 text-center">${memCards.join("")}</div>`;
+        }
       } else if (state.role === "guard") {
-        const pendV = (state.visitors || []).filter((v) => v.status === "Pending").length;
-        const gateP = (state.parcels || []).filter((p) => p.status === "At Gate").length;
-        box.innerHTML = `
-          <div class="bg-slate-900 text-white rounded-2xl p-3 shadow-md grid grid-cols-3 gap-2 text-center">
-            <div class="p-2 rounded-xl bg-amber-500/20"><span class="block text-[10px] text-amber-200">Pending Visitors</span><strong class="text-sm text-amber-300">${pendV}</strong></div>
-            <div class="p-2 rounded-xl bg-indigo-500/20"><span class="block text-[10px] text-indigo-200">Gate Parcels</span><strong class="text-sm text-indigo-300">${gateP}</strong></div>
-            <div class="p-2 rounded-xl bg-emerald-500/20"><span class="block text-[10px] text-emerald-200">Boom Barrier</span><strong class="text-sm text-emerald-300">${escapeHtml(state.boomStatus)}</strong></div>
-          </div>`;
+        const gCards = [];
+        if (isFeatureEnabled("visitors")) {
+          const pendV = (state.visitors || []).filter((v) => v.status === "Pending").length;
+          const gateP = (state.parcels || []).filter((p) => p.status === "At Gate").length;
+          gCards.push(`<div class="p-2 rounded-xl bg-amber-500/20"><span class="block text-[10px] text-amber-200">Pending Visitors</span><strong class="text-sm text-amber-300">${pendV}</strong></div>`);
+          gCards.push(`<div class="p-2 rounded-xl bg-indigo-500/20"><span class="block text-[10px] text-indigo-200">Gate Parcels</span><strong class="text-sm text-indigo-300">${gateP}</strong></div>`);
+        }
+        if (isFeatureEnabled("anprBoom")) {
+          gCards.push(`<div class="p-2 rounded-xl bg-emerald-500/20"><span class="block text-[10px] text-emerald-200">Boom Barrier</span><strong class="text-sm text-emerald-300">${escapeHtml(state.boomStatus)}</strong></div>`);
+        }
+        if (!gCards.length) {
+          box.classList.add("hidden");
+          box.innerHTML = "";
+        } else {
+          box.innerHTML = `<div class="bg-slate-900 text-white rounded-2xl p-3 shadow-md grid ${gCards.length === 1 ? "grid-cols-1" : gCards.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2 text-center">${gCards.join("")}</div>`;
+        }
       } else if (state.role === "shop") {
         const actOrd = (state.shopOrders || []).filter((o) => o.shopId === state.shopId && !["Delivered", "Picked Up", "Cancelled"].includes(o.status)).length;
         const prods = (state.shopProducts || []).filter((p) => p.shopId === state.shopId).length;
@@ -6808,7 +7019,7 @@
     function renderPatrolAlertBanner() {
       const banner = document.getElementById("patrol-alert-banner");
       if (!banner) return;
-      if (state.role !== "admin" || state.patrolAlertDismissedDate === todayStr()) {
+      if (state.role !== "admin" || !isFeatureEnabled("safetyLogs") || state.patrolAlertDismissedDate === todayStr()) {
         banner.classList.add("hidden");
         banner.innerHTML = "";
         return;
@@ -7068,6 +7279,7 @@
     appContent.addEventListener("submit", async (e) => {
       if (e.target.id !== "form-add-patrol-schedule") return;
       e.preventDefault();
+      if (!isFeatureEnabled("safetyLogs")) return showToast("Night Patrol feature Super Admin ne band (OFF) kela aahe.", "error");
       const fd = new FormData(e.target);
       const item = {
         id: "PS-" + Date.now().toString().slice(-6),
@@ -7093,6 +7305,7 @@
     });
     document.getElementById("form-patrol-verify").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!isFeatureEnabled("safetyLogs")) return showToast("Night Patrol feature Super Admin ne band (OFF) kela aahe.", "error");
       const sid = document.getElementById("pv-sch-id").value;
       const code = document.getElementById("pv-code-inp").value.trim().toUpperCase();
       const sch = (state.society?.patrolSchedules || []).find((x) => x.id === sid);
@@ -7253,6 +7466,7 @@
     appContent.addEventListener("submit", async (e) => {
       if (e.target.id !== "form-owner-generate-rented") return;
       e.preventDefault();
+      if (!isFeatureEnabled("tenants")) return showToast("Tenant feature Super Admin ne band (OFF) kela aahe.", "error");
       if (state.role !== "member") {
         showToast("Fakt Flat Owner ch Rented login banavu shaktat.", "error");
         return;
@@ -7304,6 +7518,7 @@
     appContent.addEventListener("submit", async (e) => {
       if (e.target.id !== "form-owner-edit-rented") return;
       e.preventDefault();
+      if (!isFeatureEnabled("tenants")) return showToast("Tenant feature Super Admin ne band (OFF) kela aahe.", "error");
       if (state.role !== "member") {
         showToast("Fakt Flat Owner ch Rented edit karu shaktat.", "error");
         return;
@@ -7896,31 +8111,84 @@
     function renderIdKycTab() {
       const isAdmin = state.role === "admin";
       const isGuard = state.role === "guard";
+      const isOwner = state.role === "member" || state.role === "rented";
       const q = (state.kycSearch || "").trim().toLowerCase();
+      const nonWorkerSet = new Set(["visitor / guest", "visitor", "guest", "delivery", "tenant / rented"]);
       const visible = (state.idVerifications || []).filter((r) => {
-        if (!isAdmin && !isGuard && r.flatNo && r.flatNo !== state.flatNo) return false;
+        if (nonWorkerSet.has(String(r.personRole || "").trim().toLowerCase())) return false;
+        if (!isAdmin && !isGuard && r.flatNo && r.flatNo !== "ALL" && r.flatNo !== state.flatNo) return false;
         if (!q) return true;
-        return [r.personName, r.personRole, r.maskedId, r.idType, r.flatNo, r.phone].some((v) => String(v || "").toLowerCase().includes(q));
+        return [
+          r.personName, r.personRole, r.maskedId, r.idType, r.flatNo, r.phone,
+          r.emergencyName, r.emergencyPhone, r.currentAddress, r.permanentAddress,
+          r.agencyName, r.bloodGroup, r.policeStatus, r.shift
+        ].some((v) => String(v || "").toLowerCase().includes(q));
       });
+      const guardProfiles = (state.guards || []).filter((g) => {
+        if (!q) return true;
+        return [
+          g.guardId, g.fullName, g.phone, g.emergencyName, g.emergencyPhone,
+          g.currentAddress, g.permanentAddress, g.agencyName, g.bloodGroup,
+          g.policeStatus, g.shift, g.assignedGate, g.maskedId
+        ].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      const workerRoleOptions = isOwner
+        ? ["Maid / Househelp", "Cook", "Driver", "Cleaner / Sweeper", "Gardener / Mali", "Other Worker / Staff"]
+        : ["Maid / Househelp", "Cook", "Driver", "Cleaner / Sweeper", "Gardener / Mali", "Electrician / Plumber / Maintenance", "Liftman / Caretaker", "Contractor / Technician", "Watchman / Guard", "Other Worker / Staff"];
 
       return `
         <section class="bg-gradient-to-br from-slate-900 to-emerald-950 text-white rounded-2xl p-4 shadow-md space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">DPDP + UIDAI Safe Architecture</p>
-              <h2 class="text-sm sm:text-base font-extrabold">🆔 Safe Aadhaar &amp; ID Verification</h2>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Workers &amp; Staff Only • Visitors Sathi Nahi</p>
+              <h2 class="text-sm sm:text-base font-extrabold">🆔 Worker &amp; Staff Full Profile + Safe ID KYC</h2>
             </div>
             <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[10px] font-bold">Zero Raw Storage ✓</span>
           </div>
           <p class="text-[11px] text-slate-200 leading-relaxed">
-            <strong>Kase safe aahe:</strong> Aadhaar number taktaach <strong>Verhoeff Checksum</strong> ne fake/typo number pakadla jato.
-            Full 12 digits kadhich save hot nahit — database madhye fakt <strong>XXXX-XXXX-1234</strong> + <strong>SHA-256 Hash</strong> (blacklist &amp; duplicate check sathi) + <strong>Consent</strong> save hote.
+            <strong>Fakt Workers Sathi:</strong> Watchman, Maid, Driver, Cook, Cleaner, Gardener, Plumber/Electrician aani Contractors yanchi purna mahiti + Safe Masked ID Proof.
+            <strong>Guests / Visitors / Delivery</strong> yanna Aadhaar kinva ID proof lagat nahi. Full ID number kadhich save hot nahi — fakt Verhoeff validation, masked ID, SHA-256 hash (blacklist check) aani consent save hote.
           </p>
         </section>
 
+        ${(isAdmin || isGuard) && guardProfiles.length ? `
+          <section class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">🛡️ Watchmen Full Profiles (${guardProfiles.length})</h3>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">Add / Edit: Super Admin Only</span>
+            </div>
+            <div class="space-y-2">
+              ${guardProfiles.map((g) => `
+                <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Watchman Photo" class="w-14 h-14 rounded-xl object-cover border border-indigo-200 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
+                    <div class="space-y-0.5 min-w-0">
+                      <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police Verified ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
+                      <p class="text-[11px] text-slate-700">📱 ${escapeHtml(g.phone || "—")} ${g.assignedGate ? `• Gate: <strong>${escapeHtml(g.assignedGate)}</strong>` : ""} ${g.shift ? `• Shift: <strong>${escapeHtml(g.shift)}</strong>` : ""}</p>
+                      <p class="text-[11px] text-slate-600">${g.dobOrAge ? `Age/DOB: ${escapeHtml(g.dobOrAge)} • ` : ""}${g.gender ? `${escapeHtml(g.gender)} • ` : ""}${g.bloodGroup ? `Blood: <strong>${escapeHtml(g.bloodGroup)}</strong> • ` : ""}${g.joiningDate ? `Joined: ${escapeHtml(g.joiningDate)}` : ""}</p>
+                      ${g.emergencyName || g.emergencyPhone ? `<p class="text-[11px] text-rose-700">Emergency: <strong>${escapeHtml(g.emergencyName || "—")}</strong> ${g.emergencyPhone ? `(${escapeHtml(g.emergencyPhone)})` : ""}</p>` : ""}
+                      ${g.currentAddress ? `<p class="text-[11px] text-slate-600">Current Addr: ${escapeHtml(g.currentAddress)}</p>` : ""}
+                      ${g.permanentAddress ? `<p class="text-[11px] text-slate-600">Permanent / Native: ${escapeHtml(g.permanentAddress)}</p>` : ""}
+                      <p class="text-[11px] text-slate-600">${g.agencyName ? `Agency: <strong>${escapeHtml(g.agencyName)}</strong> • ` : ""}${g.maskedId ? `${escapeHtml(g.idType || "ID")}: <strong class="font-mono text-emerald-800">${escapeHtml(g.maskedId)}</strong>` : `<span class="text-amber-700">ID Proof Not Uploaded</span>`}</p>
+                      ${g.policeRef ? `<p class="text-[10px] text-slate-500">Police Ref: ${escapeHtml(g.policeRef)}</p>` : ""}
+                    </div>
+                  </div>
+                  <div class="flex gap-1.5 shrink-0 flex-wrap">
+                    ${g.phone ? `<a href="tel:${escapeHtml(g.phone)}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold text-[11px]">Call</a>` : ""}
+                    ${g.emergencyPhone ? `<a href="tel:${escapeHtml(g.emergencyPhone)}" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-semibold text-[11px]">Emergency</a>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </section>` : ""}
+
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900">Verify Person ID (Voluntary &amp; Consent-Based)</h3>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Add Worker / Staff Full Profile &amp; ID Proof</h3>
+              <p class="text-[11px] text-slate-500">Maid, Driver, Cook, Cleaner, Gardener, Maintenance Staff — Visitors sathi nahi</p>
+            </div>
             <button type="button" id="kyc-scan-qr-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-bold shrink-0">📷 Scan Card QR</button>
           </div>
           <div id="kyc-qr-wrap" class="hidden space-y-1.5">
@@ -7931,17 +8199,49 @@
             </div>
           </div>
           <form id="form-id-kyc" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            <input name="personName" required placeholder="Full Name (e.g., Ramesh Patil)" class="px-3 py-2 rounded-xl border border-slate-300" />
-            <select name="personRole" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              <option>Visitor / Guest</option>
-              <option>Maid / Househelp</option>
-              <option>Watchman / Guard</option>
-              <option>Driver / Delivery</option>
-              <option>Tenant / Rented</option>
-              <option>Contractor / Worker</option>
+            <input name="personName" required placeholder="Full Name * (e.g., Ramesh Patil)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <select name="personRole" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+              ${workerRoleOptions.map((ro) => `<option value="${escapeHtml(ro)}">${escapeHtml(ro)}</option>`).join("")}
             </select>
-            <input name="flatNo" value="${state.role === "member" || state.role === "rented" ? escapeHtml(state.flatNo) : ""}" placeholder="Flat No / Wing (e.g., A-101 or All)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase" />
-            <input name="phone" type="tel" maxlength="10" placeholder="Mobile (10-digit)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="phone" type="tel" required maxlength="10" placeholder="Worker Mobile (10-digit) *" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="flatNo" value="${isOwner ? escapeHtml(state.flatNo) : ""}" placeholder="Assigned Flat / Gate (e.g., A-101, Main Gate, ALL)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase" />
+
+            <input name="emergencyName" placeholder="Emergency Contact Name (Family/Relative)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="emergencyPhone" type="tel" maxlength="10" placeholder="Emergency Contact Mobile (10-digit)" class="px-3 py-2 rounded-xl border border-slate-300" />
+
+            <input name="currentAddress" placeholder="Current Address (Pune / Local Area)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="permanentAddress" placeholder="Permanent / Native Village Address" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+
+            <div class="grid grid-cols-3 gap-2 sm:col-span-2">
+              <select name="gender" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option>
+              </select>
+              <input name="dobOrAge" placeholder="Age / DOB" class="px-2.5 py-2 rounded-xl border border-slate-300" />
+              <select name="bloodGroup" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">Blood Group</option>
+                <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+              </select>
+            </div>
+
+            <input name="shift" placeholder="Shift / Timing (e.g., Day / Night / 8am-12pm)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="agencyName" placeholder="Agency / Contractor / Reference Name" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="joiningDate" type="date" placeholder="Joining Date" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input name="monthlySalary" type="number" min="0" placeholder="Monthly Salary / Wage ₹ (Optional)" class="px-3 py-2 rounded-xl border border-slate-300" />
+
+            <select name="policeStatus" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="Pending">Police Verification: Pending</option>
+              <option value="Applied">Police Verification: Applied</option>
+              <option value="Verified">Police Verification: Verified ✓</option>
+            </select>
+            <input name="policeRef" placeholder="Police Verif Ref No / Date (Optional)" class="px-3 py-2 rounded-xl border border-slate-300" />
+
+            <input name="licenceExpiry" placeholder="Driver Licence Expiry Date (If Driver)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Worker Photo (Optional — Auto Compressed)</label>
+              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] text-slate-600" />
+            </div>
+
             <select id="kyc-id-type" name="idType" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
               <option value="Aadhaar">Aadhaar Card (Auto-Masked + Verhoeff Check)</option>
               <option value="Voter ID">Voter ID (Alternative Govt ID)</option>
@@ -7949,43 +8249,55 @@
               <option value="PAN">PAN Card (Alternative Govt ID)</option>
               <option value="Passport">Passport (Alternative Govt ID)</option>
             </select>
-            <input id="kyc-raw-id" name="rawId" type="password" inputmode="text" autocomplete="off" required placeholder="Enter ID Number (Auto-masked immediately)" class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono" />
+            <input id="kyc-raw-id" name="rawId" type="password" inputmode="text" autocomplete="off" required placeholder="Enter Worker ID Number (Auto-masked) *" class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono" />
             <div class="sm:col-span-2 flex items-center justify-between gap-2 text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200">
-              <span id="kyc-live-check" class="font-semibold text-slate-600">Type Aadhaar (12 digits) to run Verhoeff validity check (never stored raw).</span>
+              <span id="kyc-live-check" class="font-semibold text-slate-600">Type 12-digit Aadhaar to run Verhoeff validity check (full number is never stored raw).</span>
               <button type="button" id="kyc-toggle-raw-btn" class="px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-700 shrink-0">👁️</button>
             </div>
             <label class="sm:col-span-2 flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 cursor-pointer">
               <input type="checkbox" name="consentGiven" required class="mt-0.5 rounded text-emerald-600" />
-              <span><strong>Mandatory Consent (DPDP Act):</strong> Vyakti ne ID verification sathi swakhushine sahmati dili aahe. Aadhaar aivaji itar Govt ID cha paryay dila aahe. Full number save honar nahi.</span>
+              <span><strong>Mandatory Consent (DPDP Act):</strong> Worker ne purna mahiti aani ID verification sathi swakhushine sahmati dili aahe. Aadhaar aivaji itar Govt ID cha paryay dila aahe. Full ID number database madhye save honar nahi.</span>
             </label>
             <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">
-              ✓ Validate, Mask &amp; Save Safe Record
+              ✓ Validate, Mask &amp; Save Worker Record
             </button>
           </form>
         </section>
 
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900">Verified Safe ID Records (${visible.length})</h3>
-            <input id="kyc-search-inp" type="search" value="${escapeHtml(state.kycSearch || "")}" placeholder="Search Name, Last 4 digits, Flat..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:w-56 bg-slate-50" />
+            <h3 class="text-sm font-bold text-slate-900">Verified Worker &amp; Staff Records (${visible.length})</h3>
+            <input id="kyc-search-inp" type="search" value="${escapeHtml(state.kycSearch || "")}" placeholder="Search Name, Role, Phone, Address, Last 4..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:w-64 bg-slate-50" />
           </div>
           <div class="space-y-2">
-            ${!visible.length ? `<p class="text-xs text-slate-400">No ID verification records yet.</p>` : visible.map((r) => `
-              <div class="p-3 rounded-xl border ${r.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div class="space-y-0.5">
-                  <p class="font-bold text-slate-900">${r.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(r.personName)} <span class="text-[11px] font-semibold text-indigo-700">(${escapeHtml(r.personRole)} • ${escapeHtml(r.flatNo || "All")})</span></p>
-                  <p class="text-[11px] text-slate-600">${escapeHtml(r.idType)}: <strong class="font-mono text-slate-900">${escapeHtml(r.maskedId)}</strong> • ${escapeHtml(r.validationNote || "Verified")} • Exp: ${escapeHtml(r.expiresAt || "—")}</p>
-                  <p class="text-[10px] text-emerald-700 font-semibold">Consent: ✓ ${escapeHtml(r.consentDate || "")} • SHA-256 Protected</p>
-                  ${r.isBlacklisted && r.blacklistReason ? `<p class="text-[11px] text-rose-700 font-bold">Reason: ${escapeHtml(r.blacklistReason)}</p>` : ""}
+            ${!visible.length ? `<p class="text-xs text-slate-400">No worker records yet.</p>` : visible.map((r) => `
+              <div class="p-3 rounded-xl border ${r.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  ${r.photoData ? `<img src="${escapeHtml(r.photoData)}" alt="Worker Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-bold text-slate-900">${r.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(r.personName)} <span class="text-[11px] font-semibold text-indigo-700">(${escapeHtml(r.personRole)} • ${escapeHtml(r.flatNo || "ALL")})</span> ${r.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : r.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(r.policeStatus)}</span>` : ""}</p>
+                    <p class="text-[11px] text-slate-700">${r.phone ? `📱 ${escapeHtml(r.phone)}` : "No Phone"}${r.shift ? ` • Shift: ${escapeHtml(r.shift)}` : ""}${r.dobOrAge ? ` • Age/DOB: ${escapeHtml(r.dobOrAge)}` : ""}${r.gender ? ` • ${escapeHtml(r.gender)}` : ""}${r.bloodGroup ? ` • Blood: <strong>${escapeHtml(r.bloodGroup)}</strong>` : ""}</p>
+                    ${r.emergencyName || r.emergencyPhone ? `<p class="text-[11px] text-rose-700">Emergency: ${escapeHtml(r.emergencyName || "—")} ${r.emergencyPhone ? `(${escapeHtml(r.emergencyPhone)})` : ""}</p>` : ""}
+                    ${r.currentAddress ? `<p class="text-[11px] text-slate-600">Current Addr: ${escapeHtml(r.currentAddress)}</p>` : ""}
+                    ${r.permanentAddress ? `<p class="text-[11px] text-slate-600">Permanent / Native: ${escapeHtml(r.permanentAddress)}</p>` : ""}
+                    <p class="text-[11px] text-slate-600">${r.agencyName ? `Agency/Ref: ${escapeHtml(r.agencyName)} • ` : ""}${r.joiningDate ? `Joined: ${escapeHtml(r.joiningDate)} • ` : ""}${r.monthlySalary ? `Salary: ${formatINR(r.monthlySalary)}/mo • ` : ""}${r.licenceExpiry ? `DL Exp: ${escapeHtml(r.licenceExpiry)} • ` : ""}${r.policeRef ? `Police Ref: ${escapeHtml(r.policeRef)}` : ""}</p>
+                    <p class="text-[11px] text-slate-600">${escapeHtml(r.idType)}: <strong class="font-mono text-slate-900">${escapeHtml(r.maskedId)}</strong> • ${escapeHtml(r.validationNote || "Verified")} • Exp: ${escapeHtml(r.expiresAt || "—")}</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold">Consent: ✓ ${escapeHtml(r.consentDate || "")} • SHA-256 Protected</p>
+                    ${r.isBlacklisted && r.blacklistReason ? `<p class="text-[11px] text-rose-700 font-bold">Reason: ${escapeHtml(r.blacklistReason)}</p>` : ""}
+                  </div>
                 </div>
-                ${isAdmin ? `
-                  <button type="button" data-kyc-toggle-bl="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${r.isBlacklisted ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">
-                    ${r.isBlacklisted ? "Unblock" : "🚫 Blacklist"}
-                  </button>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.isBlacklisted ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-800"}">${r.isBlacklisted ? "ALERT" : "SAFE ✓"}</span>`}
+                <div class="flex sm:flex-col gap-1.5 shrink-0 flex-wrap">
+                  ${r.phone ? `<a href="tel:${escapeHtml(r.phone)}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold text-center">Call</a>` : ""}
+                  ${r.emergencyPhone ? `<a href="tel:${escapeHtml(r.emergencyPhone)}" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[11px] font-semibold text-center">SOS No</a>` : ""}
+                  ${isAdmin ? `
+                    <button type="button" data-kyc-toggle-bl="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${r.isBlacklisted ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">
+                      ${r.isBlacklisted ? "Unblock" : "🚫 Blacklist"}
+                    </button>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-center ${r.isBlacklisted ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-800"}">${r.isBlacklisted ? "ALERT" : "SAFE ✓"}</span>`}
+                </div>
               </div>
             `).join("")}
           </div>
-          <p class="text-[10px] text-slate-500 pt-1">ℹ️ Note: Live government OTP/demographic verification sathi pudhe Paid DigiLocker / UIDAI OVSE API (udaa. Cashfree/eMudhra/Setu) jodta yeto — sadhya offline Verhoeff validation + zero-raw-storage masking chalu aahe.</p>
+          <p class="text-[10px] text-slate-500 pt-1">ℹ️ Note: Live government OTP/demographic verification sathi pudhe Paid DigiLocker / UIDAI OVSE API jodta yeto — sadhya offline Verhoeff validation + zero-raw-storage masking chalu aahe.</p>
         </section>
       `;
     }
@@ -8126,7 +8438,11 @@
       const idType = String(fd.get("idType") || "Aadhaar");
       const rawId = String(fd.get("rawId") || "").trim();
       const personName = String(fd.get("personName") || "").trim();
-      const personRole = String(fd.get("personRole") || "Visitor / Guest");
+      const personRole = String(fd.get("personRole") || "Maid / Househelp").trim();
+      const blockedRoles = ["Visitor / Guest", "Visitor", "Guest", "Delivery", "Tenant / Rented"];
+      if (blockedRoles.some((br) => personRole.toLowerCase() === br.toLowerCase())) {
+        return showToast("ID proof fakt Workers / Staff sathi aahe — Visitors sathi nahi!", "error");
+      }
       const flatNo = String(fd.get("flatNo") || state.flatNo || "ALL").trim().toUpperCase();
       const phone = String(fd.get("phone") || "").replace(/\D/g, "").slice(-10);
       const consentGiven = Boolean(fd.get("consentGiven"));
@@ -8145,28 +8461,43 @@
 
       const idHash = await computeIdSha256(idType, rawId);
       const maskedId = formatMaskedId(idType, rawId);
-      // Immediately discard raw ID from form input memory!
       const rawInp = document.getElementById("kyc-raw-id");
       if (rawInp) rawInp.value = "";
 
       const hitBl = (state.idVerifications || []).find((x) => x.idHash === idHash && x.isBlacklisted);
       if (hitBl) {
-        showToast(`🚨 SECURITY ALERT: Ha ID Blacklisted aahe (${hitBl.personName} — ${hitBl.blacklistReason || "Flagged"})! Entry thambva!`, "error");
+        showToast(`🚨 SECURITY ALERT: Ha Worker ID Blacklisted aahe (${hitBl.personName} — ${hitBl.blacklistReason || "Flagged"})!`, "error");
         return;
       }
       const dup = (state.idVerifications || []).find((x) => x.idHash === idHash);
       if (dup) {
-        showToast(`ℹ️ Already Verified: ${dup.personName} (${maskedId}) • Safe ✓`, "info");
+        showToast(`ℹ️ Already Verified Worker: ${dup.personName} (${dup.personRole} • ${maskedId})`, "info");
         return;
       }
 
-      const days = personRole.includes("Visitor") || personRole.includes("Delivery") ? 30 : 365;
-      const exp = new Date(Date.now() + days * 86400000).toISOString().split("T")[0];
+      const photoFile = e.target.querySelector('input[name="photo"]')?.files?.[0];
+      const photoData = photoFile ? await compressImageToDataUrl(photoFile, 320, 0.65) : "";
+      const exp = new Date(Date.now() + 365 * 86400000).toISOString().split("T")[0];
       await addRecord("idVerifications", {
         personName,
         personRole,
         flatNo,
         phone,
+        emergencyName: String(fd.get("emergencyName") || "").trim(),
+        emergencyPhone: String(fd.get("emergencyPhone") || "").replace(/\D/g, "").slice(-10),
+        currentAddress: String(fd.get("currentAddress") || "").trim(),
+        permanentAddress: String(fd.get("permanentAddress") || "").trim(),
+        gender: String(fd.get("gender") || "").trim(),
+        dobOrAge: String(fd.get("dobOrAge") || "").trim(),
+        bloodGroup: String(fd.get("bloodGroup") || "").trim(),
+        shift: String(fd.get("shift") || "").trim(),
+        agencyName: String(fd.get("agencyName") || "").trim(),
+        joiningDate: String(fd.get("joiningDate") || "").trim(),
+        monthlySalary: Number(fd.get("monthlySalary")) || 0,
+        policeStatus: String(fd.get("policeStatus") || "Pending").trim(),
+        policeRef: String(fd.get("policeRef") || "").trim(),
+        licenceExpiry: String(fd.get("licenceExpiry") || "").trim(),
+        photoData,
         idType,
         maskedId,
         idHash,
@@ -8179,9 +8510,8 @@
         verifiedBy: state.flatNo || state.role
       });
       e.target.reset();
-      showToast(`✓ Safe KYC Saved: ${maskedId} (Raw number deleted from memory)`);
+      showToast(`✓ Worker Saved Safely: ${personName} (${maskedId})`);
     });
-
 
     // =========================================================================
     // 3-LEVEL DELIVERY & VISITOR ALERT ENGINE (L1 WA/RING + L2 FCM + L3 APK/IVR)
@@ -8237,6 +8567,10 @@
     }
 
     async function registerLevel2And3Push(interactive = true) {
+      if (!isFeatureEnabled("pushAlerts")) {
+        if (interactive) showToast("Background Push (FCM) feature Admin ne band (OFF) kela aahe.", "error");
+        return { ok: false, mode: "disabled" };
+      }
       // LEVEL 3: Capacitor Native Android APK Push Channel (Custom loud doorbell ringtone!)
       try {
         const CapPush = window.Capacitor?.Plugins?.PushNotifications;
@@ -8369,9 +8703,16 @@
       const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
       const fcmEl = document.getElementById("ac-fcm-status");
       const l3El = document.getElementById("ac-l3-status");
+      const pushOn = isFeatureEnabled("pushAlerts");
+      const acBtn = document.getElementById("ac-enable-fcm-btn");
+      if (acBtn) acBtn.classList.toggle("hidden", !pushOn);
       if (fcmEl) {
-        const vapidOk = Boolean((state.society?.fcmVapidKey || "").trim());
-        fcmEl.innerHTML = `Permission: <strong>${perm}</strong> • VAPID Key: <strong>${vapidOk ? "Linked ✓" : "Not Set"}</strong> • Token: <strong>${state.fcmToken ? "Saved ✓" : "Pending"}</strong>`;
+        if (!pushOn) {
+          fcmEl.innerHTML = `<strong class="text-rose-700">Background Push (FCM) Super Admin kadun OFF kela aahe.</strong>`;
+        } else {
+          const vapidOk = Boolean((state.society?.fcmVapidKey || "").trim());
+          fcmEl.innerHTML = `Permission: <strong>${perm}</strong> • VAPID Key: <strong>${vapidOk ? "Linked ✓" : "Not Set"}</strong> • Token: <strong>${state.fcmToken ? "Saved ✓" : "Pending"}</strong>`;
+        }
       }
       if (l3El) {
         const ivrOn = Boolean(state.society?.ivrEnabled && state.society?.ivrWebhookUrl);
@@ -8493,6 +8834,32 @@
     try {
       state.fcmToken = localStorage.getItem("societysaas_fcm_token") || "";
     } catch (_) {}
+
+
+    // ==================== REAL-TIME DEMO MODE FEATURE SYNC ====================
+    window.addEventListener("storage", (ev) => {
+      if (!state.demoMode || !state.role) return;
+      if (ev.key !== "societysaas_demo_societies_v1" && ev.key !== DEMO_DATA_KEY) return;
+      if (!state.society) state.society = {};
+      const prevFeat = JSON.stringify(state.society.features || {});
+      syncDemoSocietyFromSuperAdmin(state.society);
+      if (ev.key === DEMO_DATA_KEY && ev.newValue) {
+        try {
+          const d = JSON.parse(ev.newValue);
+          if (d?.society?.features) {
+            state.society.features = { ...(state.society.features || {}), ...d.society.features };
+          }
+        } catch (_) {}
+      }
+      if (prevFeat !== JSON.stringify(state.society.features || {})) {
+        renderBottomNav(true);
+        renderTopShopsBar();
+        renderHeroSummary();
+        renderPatrolAlertBanner();
+        renderCurrentTab();
+        showToast("Feature settings updated ✓", "info");
+      }
+    });
 
   </script>
 

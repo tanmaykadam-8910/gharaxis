@@ -92,13 +92,14 @@ service cloud.firestore {
         allow create, update, delete: if isSuperAdmin();
       }
 
-      // DPDP + UIDAI Safe ID Verification (ONLY Masked IDs, NEVER raw 12-digit Aadhaar!)
+      // DPDP + UIDAI Safe Worker/Staff ID Verification ONLY (NOT for Visitors!)
       match /idVerifications/{docId} {
         allow read: if isSuperAdmin() || isSocietyUser(societyId);
         allow create: if isSuperAdmin() || (
           isSocietyUser(societyId) &&
           request.resource.data.consentGiven == true &&
           request.resource.data.maskedId is string &&
+          !(request.resource.data.personRole in ['Visitor / Guest', 'Visitor', 'Guest', 'Delivery', 'Tenant / Rented']) &&
           (
             request.resource.data.idType != 'Aadhaar' ||
             request.resource.data.maskedId.matches('^XXXX-XXXX-[0-9]{4}$')

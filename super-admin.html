@@ -957,32 +957,110 @@
 
   <!-- ==================== SUPER ADMIN EDIT WATCHMAN / GUARD MODAL ==================== -->
   <div id="sa-edit-guard-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-3 text-xs">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-sm font-bold text-slate-900">✏️ Edit Watchman / Guard (Super Admin Only)</h3>
-          <p class="text-[11px] text-slate-500">Update Watchman ID, Mobile &amp; Password</p>
+          <h3 class="text-sm font-bold text-slate-900">✏️ Edit Watchman Full Profile (Super Admin)</h3>
+          <p class="text-[11px] text-slate-500">Update Watchman details, addresses, emergency info, police status &amp; masked ID</p>
         </div>
         <button type="button" id="close-sa-edit-guard-btn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
       </div>
-      <form id="sa-edit-guard-form" class="space-y-2.5">
+      <form id="sa-edit-guard-form" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
         <input id="sa-eguard-soc-id" type="hidden" />
         <input id="sa-eguard-id" type="hidden" />
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Watchman ID *</label>
-            <input id="sa-eguard-gid" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Mobile (10-digit)</label>
-            <input id="sa-eguard-phone" type="tel" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
-          </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">Watchman ID *</label>
+          <input id="sa-eguard-gid" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Watchman Password (min 6 chars) *</label>
+          <label class="block font-semibold text-slate-700 mb-0.5">Full Name *</label>
+          <input id="sa-eguard-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">Mobile (10-digit)</label>
+          <input id="sa-eguard-phone" type="tel" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">Password (min 6) *</label>
           <input id="sa-eguard-pass" type="text" required minlength="6" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Save Watchman Changes ✓</button>
+        <input id="sa-eguard-em-name" placeholder="Emergency Contact Name" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eguard-em-phone" type="tel" maxlength="10" placeholder="Emergency Mobile" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eguard-cur-addr" placeholder="Current Address" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eguard-perm-addr" placeholder="Permanent / Native Address" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+        <div class="grid grid-cols-3 gap-1.5 sm:col-span-2">
+          <select id="sa-eguard-gender" class="px-2 py-2 rounded-xl border border-slate-300 bg-white"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+          <input id="sa-eguard-age" placeholder="Age / DOB" class="px-2 py-2 rounded-xl border border-slate-300" />
+          <select id="sa-eguard-blood" class="px-2 py-2 rounded-xl border border-slate-300 bg-white"><option value="">Blood</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+        <input id="sa-eguard-gate" placeholder="Assigned Gate" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <select id="sa-eguard-shift" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"><option>Day Shift</option><option>Night Shift</option><option>Rotating Shift</option><option>12-Hr Shift</option></select>
+        <input id="sa-eguard-agency" placeholder="Agency / Contractor" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eguard-joining" type="date" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eguard-salary" type="number" min="0" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <select id="sa-eguard-police" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"><option value="Pending">Police: Pending</option><option value="Applied">Police: Applied</option><option value="Verified">Police: Verified ✓</option></select>
+        <input id="sa-eguard-police-ref" placeholder="Police Ref / Date" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600">Replace Photo (Optional)</label>
+          <input id="sa-eguard-photo" type="file" accept="image/*" class="w-full text-[11px]" />
+        </div>
+        <select id="sa-eguard-idtype" class="px-3 py-2 rounded-xl border border-indigo-300 bg-white font-semibold">
+          <option value="Aadhaar">Aadhaar (Auto-Masked)</option><option value="Voter ID">Voter ID</option><option value="Driving Licence">Driving Licence</option><option value="PAN">PAN Card</option><option value="Passport">Passport</option>
+        </select>
+        <input id="sa-eguard-rawid" type="password" autocomplete="off" placeholder="New ID (Blank = Keep Existing)" class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono" />
+        <p id="sa-eguard-masked-info" class="sm:col-span-2 text-[11px] text-emerald-800 font-semibold"></p>
+        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Save Watchman Full Profile ✓</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SUPER ADMIN EDIT WORKER / STAFF MODAL ==================== -->
+  <div id="sa-edit-worker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">✏️ Edit Worker / Staff Profile (Super Admin)</h3>
+          <p class="text-[11px] text-slate-500">Maid, Driver, Cook, Cleaner, Maintenance — Zero raw Aadhaar storage</p>
+        </div>
+        <button type="button" id="close-sa-edit-worker-btn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <form id="sa-edit-worker-form" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <input id="sa-eworker-soc-id" type="hidden" />
+        <input id="sa-eworker-id" type="hidden" />
+        <input id="sa-eworker-name" required placeholder="Full Name *" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <select id="sa-eworker-role" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+          <option>Maid / Househelp</option><option>Cook</option><option>Driver</option><option>Cleaner / Sweeper</option>
+          <option>Gardener / Mali</option><option>Electrician / Plumber / Maintenance</option><option>Liftman / Caretaker</option>
+          <option>Contractor / Technician</option><option>Watchman / Guard</option><option>Other Worker / Staff</option>
+        </select>
+        <input id="sa-eworker-phone" type="tel" maxlength="10" placeholder="Mobile (10-digit)" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-flat" placeholder="Flat / Gate / ALL" class="px-3 py-2 rounded-xl border border-slate-300 uppercase" />
+        <input id="sa-eworker-em-name" placeholder="Emergency Contact Name" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-em-phone" type="tel" maxlength="10" placeholder="Emergency Mobile" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-cur-addr" placeholder="Current Address" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-perm-addr" placeholder="Permanent / Native Address" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+        <div class="grid grid-cols-3 gap-1.5 sm:col-span-2">
+          <select id="sa-eworker-gender" class="px-2 py-2 rounded-xl border border-slate-300 bg-white"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+          <input id="sa-eworker-age" placeholder="Age / DOB" class="px-2 py-2 rounded-xl border border-slate-300" />
+          <select id="sa-eworker-blood" class="px-2 py-2 rounded-xl border border-slate-300 bg-white"><option value="">Blood</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+        <input id="sa-eworker-shift" placeholder="Shift / Timing" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-agency" placeholder="Agency / Reference" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-joining" type="date" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-salary" type="number" min="0" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <select id="sa-eworker-police" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"><option value="Pending">Police: Pending</option><option value="Applied">Police: Applied</option><option value="Verified">Police: Verified ✓</option></select>
+        <input id="sa-eworker-police-ref" placeholder="Police Ref / Date" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="sa-eworker-licence" placeholder="Driver Licence Expiry" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600">Replace Photo (Optional)</label>
+          <input id="sa-eworker-photo" type="file" accept="image/*" class="w-full text-[11px]" />
+        </div>
+        <select id="sa-eworker-idtype" class="px-3 py-2 rounded-xl border border-indigo-300 bg-white font-semibold">
+          <option value="Aadhaar">Aadhaar (Auto-Masked)</option><option value="Voter ID">Voter ID</option><option value="Driving Licence">Driving Licence</option><option value="PAN">PAN Card</option><option value="Passport">Passport</option>
+        </select>
+        <input id="sa-eworker-rawid" type="password" autocomplete="off" placeholder="New ID (Blank = Keep Existing)" class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono" />
+        <p id="sa-eworker-masked-info" class="sm:col-span-2 text-[11px] text-emerald-800 font-semibold"></p>
+        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save Worker Changes ✓</button>
       </form>
     </div>
   </div>
@@ -1100,6 +1178,7 @@
           <button type="button" data-sv-tab="residents" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🏠 Residents</button>
           <button type="button" data-sv-tab="tenants" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🔑 Rented</button>
           <button type="button" data-sv-tab="guards" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🛡️ Watchmen</button>
+          <button type="button" data-sv-tab="workers" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🆔 Workers KYC</button>
           <button type="button" data-sv-tab="shops" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🏪 Shops &amp; Orders</button>
           <button type="button" data-sv-tab="finance" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">💰 Bills &amp; Ledger</button>
           <button type="button" data-sv-tab="security" class="sv-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-nowrap">🎥 Gate, Patrol &amp; SOS</button>
@@ -2437,6 +2516,18 @@
         soc.perFlatRate = perFlatRate;
         soc.monthlyFee = monthlyFee;
         saveDemoSocieties();
+        try {
+          const uRaw = localStorage.getItem("societysaas_userapp_demo_v1");
+          if (uRaw) {
+            const uData = JSON.parse(uRaw);
+            const uSid = String(uData?.society?.society_id || "").toUpperCase();
+            const sSid = String(soc.society_id || soc.id || "").toUpperCase();
+            if (!uSid || uSid === sSid) {
+              uData.society = { ...(uData.society || {}), features, featurePrices, perFlatRate, monthlyFee };
+              localStorage.setItem("societysaas_userapp_demo_v1", JSON.stringify(uData));
+            }
+          }
+        } catch (_) {}
         renderAll();
         closeFeaturesModal();
         showToast(`Updated ${soc.name}: ₹${perFlatRate}/flat (${formatINR(monthlyFee)}/mo)`);
@@ -2444,6 +2535,11 @@
       }
       try {
         await updateDoc(doc(db, "societies", activeFeaturesId), { features, featurePrices, perFlatRate, monthlyFee });
+        soc.features = features;
+        soc.featurePrices = featurePrices;
+        soc.perFlatRate = perFlatRate;
+        soc.monthlyFee = monthlyFee;
+        renderAll();
         closeFeaturesModal();
         showToast(`Updated features for ${soc.name}`);
       } catch (err) {
@@ -2743,7 +2839,7 @@
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🧹 Staff / Maids</span><strong>${svData.workerLogs.length} / ${svData.maidAttendance.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🛠️ Open Issues</span><strong class="${openComplaints ? "text-rose-600" : "text-emerald-600"}">${openComplaints} / ${svData.complaints.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🚨 SOS Alerts</span><strong class="${activeSos ? "text-rose-600" : "text-slate-700"}">${activeSos} / ${svData.sosAlerts.length}</strong></div>
-            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between sm:col-span-2"><span>🆔 Safe Aadhaar / ID KYC (Masked)</span><strong class="text-emerald-800">${(svData.idVerifications || []).length} (${(svData.idVerifications || []).filter((x) => x.isBlacklisted).length} Blacklisted)</strong></div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between sm:col-span-2"><span>🆔 Workers &amp; Staff KYC Only (No Visitors)</span><strong class="text-emerald-800">${(svData.idVerifications || []).length} (${(svData.idVerifications || []).filter((x) => x.isBlacklisted).length} Blacklisted)</strong></div>
           </div>
 
           <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
@@ -2802,22 +2898,153 @@
         `;
       } else if (svTab === "guards") {
         const nextWatchId = getNextAutoId("WATCHMAN", svData.guards, "guardId");
+        const guardsFiltered = (svData.guards || []).filter(svMatch);
         body.innerHTML = `
-          <form id="sv-add-guard-form" class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <p class="sm:col-span-3 font-bold text-slate-900">Add Watchman (Auto ID: ${nextWatchId})</p>
-            <input name="guardId" required value="${escapeHtml(nextWatchId)}" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono uppercase" />
-            <input name="phone" type="tel" maxlength="10" placeholder="Mobile (10-digit)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <input name="password" type="text" required minlength="6" placeholder="Password (min 6)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-slate-900 text-white font-bold">+ Add Watchman</button>
+          <form id="sv-add-guard-form" class="p-3.5 rounded-xl bg-slate-100 border border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="sm:col-span-2">
+              <p class="font-bold text-slate-900">🛡️ Add Watchman — All Information + Safe ID Proof (Auto ID: ${nextWatchId})</p>
+              <p class="text-[11px] text-slate-500">Fakt Super Admin Watchman login + full profile add/edit karu shaktat (Zero raw Aadhaar storage).</p>
+            </div>
+            <input name="guardId" required value="${escapeHtml(nextWatchId)}" placeholder="Watchman ID *" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono uppercase" />
+            <input name="fullName" required placeholder="Full Name * (e.g., Suresh Shinde)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="phone" type="tel" required maxlength="10" placeholder="Mobile (10-digit) *" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="password" type="text" required minlength="6" placeholder="Login Password (min 6) *" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono" />
+            <input name="emergencyName" placeholder="Emergency Contact Name" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="emergencyPhone" type="tel" maxlength="10" placeholder="Emergency Mobile (10-digit)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="currentAddress" placeholder="Current Address" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="permanentAddress" placeholder="Permanent / Native Village Address" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <div class="grid grid-cols-3 gap-1.5 sm:col-span-2">
+              <select name="gender" class="px-2 py-2 rounded-lg border border-slate-300 bg-white"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+              <input name="dobOrAge" placeholder="Age / DOB" class="px-2 py-2 rounded-lg border border-slate-300 bg-white" />
+              <select name="bloodGroup" class="px-2 py-2 rounded-lg border border-slate-300 bg-white"><option value="">Blood</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+            </div>
+            <input name="assignedGate" placeholder="Assigned Gate (e.g., Main Gate)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <select name="shift" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Day Shift">Day Shift</option><option value="Night Shift">Night Shift</option><option value="Rotating Shift">Rotating Shift</option><option value="12-Hr Shift">12-Hr Shift</option>
+            </select>
+            <input name="agencyName" placeholder="Security Agency / Contractor Name" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="joiningDate" type="date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="monthlySalary" type="number" min="0" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <select name="policeStatus" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Pending">Police Verif: Pending</option><option value="Applied">Police Verif: Applied</option><option value="Verified">Police Verif: Verified ✓</option>
+            </select>
+            <input name="policeRef" placeholder="Police Verif Ref / Date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600">Photo (Optional)</label>
+              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] bg-white border border-slate-300 rounded-lg p-1" />
+            </div>
+            <select name="idType" class="px-3 py-2 rounded-lg border border-indigo-300 bg-white font-semibold">
+              <option value="Aadhaar">Aadhaar (Masked + Verhoeff)</option>
+              <option value="Voter ID">Voter ID</option>
+              <option value="Driving Licence">Driving Licence</option>
+              <option value="PAN">PAN Card</option>
+              <option value="Passport">Passport</option>
+            </select>
+            <input name="rawId" type="password" autocomplete="off" placeholder="ID Number (Auto-masked, Optional)" class="px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50/40 font-mono" />
+            <label class="sm:col-span-2 flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-950 cursor-pointer">
+              <input type="checkbox" name="consentGiven" class="mt-0.5 rounded text-emerald-600" />
+              <span><strong>DPDP Consent:</strong> Watchman ID taklyas consent mandatory aahe (full ID number save hot nahi, fakt masked ID + SHA-256 hash save hote).</span>
+            </label>
+            <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-slate-900 text-white font-bold">+ Add Watchman (Full Profile)</button>
           </form>
           <div class="space-y-2">
-            ${!svData.guards.length ? `<p class="text-slate-400 italic">No watchmen yet.</p>` : svData.guards.map((g) => `
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                <span><strong class="font-mono text-slate-900">${escapeHtml(g.guardId)}</strong> ${g.phone ? `• 📱 ${escapeHtml(g.phone)} ` : ""}• Pass: <strong class="text-indigo-700 font-mono" data-pw-mask data-pw-shown="1" data-pw-val="${escapeHtml(g.password || "—")}">${escapeHtml(g.password || "—")}</strong> <button type="button" data-pw-eye class="ml-0.5 text-slate-600 hover:text-indigo-700" title="Show/Hide Password">👁️</button></span>
+            ${!guardsFiltered.length ? `<p class="text-slate-400 italic">No watchmen yet.</p>` : guardsFiltered.map((g) => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
+                    <p class="text-[11px] text-slate-700">${g.phone ? `📱 ${escapeHtml(g.phone)} • ` : ""}Pass: <strong class="text-indigo-700 font-mono" data-pw-mask data-pw-shown="1" data-pw-val="${escapeHtml(g.password || "—")}">${escapeHtml(g.password || "—")}</strong> <button type="button" data-pw-eye class="ml-0.5 text-slate-600 hover:text-indigo-700" title="Show/Hide Password">👁️</button></p>
+                    <p class="text-[11px] text-slate-600">${g.assignedGate ? `Gate: <strong>${escapeHtml(g.assignedGate)}</strong> • ` : ""}${g.shift ? `Shift: <strong>${escapeHtml(g.shift)}</strong> • ` : ""}${g.dobOrAge ? `Age/DOB: ${escapeHtml(g.dobOrAge)} • ` : ""}${g.gender ? `${escapeHtml(g.gender)} • ` : ""}${g.bloodGroup ? `Blood: <strong>${escapeHtml(g.bloodGroup)}</strong>` : ""}</p>
+                    ${g.emergencyName || g.emergencyPhone ? `<p class="text-[11px] text-rose-700">Emergency: ${escapeHtml(g.emergencyName || "—")} ${g.emergencyPhone ? `(${escapeHtml(g.emergencyPhone)})` : ""}</p>` : ""}
+                    ${g.currentAddress ? `<p class="text-[11px] text-slate-500">Current Addr: ${escapeHtml(g.currentAddress)}</p>` : ""}
+                    ${g.permanentAddress ? `<p class="text-[11px] text-slate-500">Native Addr: ${escapeHtml(g.permanentAddress)}</p>` : ""}
+                    <p class="text-[11px] text-slate-600">${g.agencyName ? `Agency: ${escapeHtml(g.agencyName)} • ` : ""}${g.joiningDate ? `Joined: ${escapeHtml(g.joiningDate)} • ` : ""}${g.monthlySalary ? `Salary: ${formatINR(g.monthlySalary)}/mo • ` : ""}${g.policeRef ? `Ref: ${escapeHtml(g.policeRef)}` : ""}</p>
+                    <p class="text-[11px] text-emerald-800">${g.maskedId ? `🆔 ${escapeHtml(g.idType || "ID")}: <strong class="font-mono">${escapeHtml(g.maskedId)}</strong> ${g.consentDate ? `• Consent ✓ ${escapeHtml(g.consentDate)}` : ""}` : `<span class="text-amber-700">ID Proof Not Added Yet</span>`}</p>
+                  </div>
+                </div>
                 <div class="flex gap-1.5 shrink-0 flex-wrap justify-end">
-                  <button type="button" data-sa-send-role="guard" data-sa-send-id="${escapeHtml(g.id)}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold">📲 Send All Info</button>
+                  <button type="button" data-sa-send-role="guard" data-sa-send-id="${escapeHtml(g.id)}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold">📲 Send Info</button>
                   <button type="button" data-sv-edit-guard="${escapeHtml(g.id)}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white font-semibold">✏️ Edit</button>
                   <button type="button" data-sv-del="guards" data-sv-id="${escapeHtml(g.id)}" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-semibold">Remove</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (svTab === "workers") {
+        const nonWorkerSet = new Set(["visitor / guest", "visitor", "guest", "delivery", "tenant / rented"]);
+        const workersFiltered = (svData.idVerifications || []).filter((w) => !nonWorkerSet.has(String(w.personRole || "").toLowerCase())).filter(svMatch);
+        body.innerHTML = `
+          <form id="sv-add-worker-form" class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="sm:col-span-2">
+              <p class="font-bold text-emerald-950">🆔 Add Worker / Staff KYC (Maid, Driver, Cook, Cleaner, Watchman — Visitors Sathi Nahi)</p>
+              <p class="text-[11px] text-emerald-800">Full info + Verhoeff check + auto-masked ID + SHA-256 blacklist protection.</p>
+            </div>
+            <input name="personName" required placeholder="Full Name *" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <select name="personRole" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option>Maid / Househelp</option><option>Cook</option><option>Driver</option><option>Cleaner / Sweeper</option>
+              <option>Gardener / Mali</option><option>Electrician / Plumber / Maintenance</option><option>Liftman / Caretaker</option>
+              <option>Contractor / Technician</option><option>Watchman / Guard</option><option>Other Worker / Staff</option>
+            </select>
+            <input name="phone" type="tel" required maxlength="10" placeholder="Mobile (10-digit) *" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="flatNo" placeholder="Flat / Gate / ALL (e.g., A-101)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white uppercase" />
+            <input name="emergencyName" placeholder="Emergency Contact Name" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="emergencyPhone" type="tel" maxlength="10" placeholder="Emergency Mobile (10-digit)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="currentAddress" placeholder="Current Address" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="permanentAddress" placeholder="Permanent / Native Village Address" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <div class="grid grid-cols-3 gap-1.5 sm:col-span-2">
+              <select name="gender" class="px-2 py-2 rounded-lg border border-slate-300 bg-white"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+              <input name="dobOrAge" placeholder="Age / DOB" class="px-2 py-2 rounded-lg border border-slate-300 bg-white" />
+              <select name="bloodGroup" class="px-2 py-2 rounded-lg border border-slate-300 bg-white"><option value="">Blood</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+            </div>
+            <input name="shift" placeholder="Shift / Timing" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="agencyName" placeholder="Agency / Reference Name" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="joiningDate" type="date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="monthlySalary" type="number" min="0" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <select name="policeStatus" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Pending">Police Verif: Pending</option><option value="Applied">Police Verif: Applied</option><option value="Verified">Police Verif: Verified ✓</option>
+            </select>
+            <input name="policeRef" placeholder="Police Verif Ref / Date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input name="licenceExpiry" placeholder="Driver Licence Expiry (If Driver)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600">Photo (Optional)</label>
+              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] bg-white border border-slate-300 rounded-lg p-1" />
+            </div>
+            <select name="idType" class="px-3 py-2 rounded-lg border border-indigo-300 bg-white font-semibold">
+              <option value="Aadhaar">Aadhaar (Masked + Verhoeff)</option>
+              <option value="Voter ID">Voter ID</option>
+              <option value="Driving Licence">Driving Licence</option>
+              <option value="PAN">PAN Card</option>
+              <option value="Passport">Passport</option>
+            </select>
+            <input name="rawId" type="password" required autocomplete="off" placeholder="Worker ID Number (Auto-masked) *" class="px-3 py-2 rounded-lg border border-indigo-300 bg-white font-mono" />
+            <label class="sm:col-span-2 flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-950 cursor-pointer">
+              <input type="checkbox" name="consentGiven" required class="mt-0.5 rounded text-emerald-600" />
+              <span><strong>DPDP Consent:</strong> Worker ne swakhushine mahiti aani ID verification chi sahmati dili aahe. Full ID save hot nahi.</span>
+            </label>
+            <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">+ Save Worker Full Profile &amp; Safe ID</button>
+          </form>
+          <div class="space-y-2">
+            ${!workersFiltered.length ? `<p class="text-slate-400 italic">No worker records yet.</p>` : workersFiltered.map((w) => `
+              <div class="p-3 rounded-xl border ${w.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  ${w.photoData ? `<img src="${escapeHtml(w.photoData)}" alt="Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-bold text-slate-900">${w.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(w.personName)} <span class="text-indigo-700">(${escapeHtml(w.personRole)} • ${escapeHtml(w.flatNo || "ALL")})</span> ${w.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : w.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(w.policeStatus)}</span>` : ""}</p>
+                    <p class="text-[11px] text-slate-700">${w.phone ? `📱 ${escapeHtml(w.phone)}` : "No Phone"}${w.shift ? ` • Shift: ${escapeHtml(w.shift)}` : ""}${w.dobOrAge ? ` • Age/DOB: ${escapeHtml(w.dobOrAge)}` : ""}${w.gender ? ` • ${escapeHtml(w.gender)}` : ""}${w.bloodGroup ? ` • Blood: <strong>${escapeHtml(w.bloodGroup)}</strong>` : ""}</p>
+                    ${w.emergencyName || w.emergencyPhone ? `<p class="text-[11px] text-rose-700">Emergency: ${escapeHtml(w.emergencyName || "—")} ${w.emergencyPhone ? `(${escapeHtml(w.emergencyPhone)})` : ""}</p>` : ""}
+                    ${w.currentAddress ? `<p class="text-[11px] text-slate-500">Current Addr: ${escapeHtml(w.currentAddress)}</p>` : ""}
+                    ${w.permanentAddress ? `<p class="text-[11px] text-slate-500">Native Addr: ${escapeHtml(w.permanentAddress)}</p>` : ""}
+                    <p class="text-[11px] text-slate-600">${w.agencyName ? `Agency: ${escapeHtml(w.agencyName)} • ` : ""}${w.joiningDate ? `Joined: ${escapeHtml(w.joiningDate)} • ` : ""}${w.monthlySalary ? `Salary: ${formatINR(w.monthlySalary)}/mo • ` : ""}${w.licenceExpiry ? `DL Exp: ${escapeHtml(w.licenceExpiry)} • ` : ""}${w.policeRef ? `Ref: ${escapeHtml(w.policeRef)}` : ""}</p>
+                    <p class="text-[11px] text-emerald-800">🆔 ${escapeHtml(w.idType)}: <strong class="font-mono">${escapeHtml(w.maskedId)}</strong> • Exp: ${escapeHtml(w.expiresAt || "—")} • Consent ✓ ${escapeHtml(w.consentDate || "")}</p>
+                    ${w.isBlacklisted && w.blacklistReason ? `<p class="text-[11px] text-rose-700 font-bold">Reason: ${escapeHtml(w.blacklistReason)}</p>` : ""}
+                  </div>
+                </div>
+                <div class="flex gap-1.5 shrink-0 flex-wrap justify-end">
+                  <button type="button" data-sv-edit-worker="${escapeHtml(w.id)}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white font-semibold">✏️ Edit</button>
+                  <button type="button" data-sv-bl-worker="${escapeHtml(w.id)}" class="px-2 py-1 rounded-lg ${w.isBlacklisted ? "bg-emerald-600" : "bg-amber-600"} text-white font-semibold">${w.isBlacklisted ? "Unblock" : "Blacklist"}</button>
+                  <button type="button" data-sv-del="idVerifications" data-sv-id="${escapeHtml(w.id)}" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-semibold">Remove</button>
                 </div>
               </div>
             `).join("")}
@@ -3037,7 +3264,7 @@
           { key: "govCompliance", label: "🏛️ FD, TDS & Form I/J" },
           { key: "communityExtras", label: "🚌 Bus, Thali & Clubs" },
           { key: "events", label: "🏆 Vargani & Sports" },
-          { key: "idVerifications", label: "🆔 Safe Aadhaar / ID KYC (Masked Only)" },
+          { key: "idVerifications", label: "🆔 Worker & Staff KYC (Masked — No Visitors)" },
           { key: "fcmTokens", label: "🔔 FCM / APK Push Devices" },
           { key: "ivrLogs", label: "☎️ Auto-IVR Call Logs" },
           { key: "credentials", label: "🔐 Credentials Vault" }
@@ -3223,15 +3450,51 @@
       const socId = document.getElementById("sa-eguard-soc-id").value;
       const gidDoc = document.getElementById("sa-eguard-id").value;
       const guardId = document.getElementById("sa-eguard-gid").value.trim().toUpperCase();
-      const phone = document.getElementById("sa-eguard-phone").value.trim();
       const password = document.getElementById("sa-eguard-pass").value.trim();
-      const updates = { guardId, phone, password };
+      const updates = {
+        guardId,
+        fullName: document.getElementById("sa-eguard-name").value.trim(),
+        phone: document.getElementById("sa-eguard-phone").value.replace(/\D/g, "").slice(-10),
+        password,
+        emergencyName: document.getElementById("sa-eguard-em-name").value.trim(),
+        emergencyPhone: document.getElementById("sa-eguard-em-phone").value.replace(/\D/g, "").slice(-10),
+        currentAddress: document.getElementById("sa-eguard-cur-addr").value.trim(),
+        permanentAddress: document.getElementById("sa-eguard-perm-addr").value.trim(),
+        gender: document.getElementById("sa-eguard-gender").value,
+        dobOrAge: document.getElementById("sa-eguard-age").value.trim(),
+        bloodGroup: document.getElementById("sa-eguard-blood").value,
+        assignedGate: document.getElementById("sa-eguard-gate").value.trim(),
+        shift: document.getElementById("sa-eguard-shift").value,
+        agencyName: document.getElementById("sa-eguard-agency").value.trim(),
+        joiningDate: document.getElementById("sa-eguard-joining").value,
+        monthlySalary: Number(document.getElementById("sa-eguard-salary").value) || 0,
+        policeStatus: document.getElementById("sa-eguard-police").value,
+        policeRef: document.getElementById("sa-eguard-police-ref").value.trim()
+      };
+      const photoFile = document.getElementById("sa-eguard-photo")?.files?.[0];
+      if (photoFile) updates.photoData = await saCompressImage(photoFile, 320, 0.65);
+      const rawId = document.getElementById("sa-eguard-rawid").value.trim();
+      if (rawId) {
+        const idType = document.getElementById("sa-eguard-idtype").value || "Aadhaar";
+        if (idType === "Aadhaar" && !saIsValidAadhaarVerhoeff(rawId)) {
+          return showToast("✕ Invalid Aadhaar Number (Verhoeff Checksum Failed)!", "error");
+        } else if (idType !== "Aadhaar" && rawId.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+          return showToast("Valid ID number taka (min 5 chars).", "error");
+        }
+        updates.idType = idType;
+        updates.maskedId = saFormatMaskedId(idType, rawId);
+        updates.idHash = await saComputeIdSha256(socId, idType, rawId);
+        updates.validationNote = idType === "Aadhaar" ? "Verhoeff Valid ✓" : "Format Valid ✓";
+        updates.consentGiven = true;
+        updates.consentDate = `${todayStr()} ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+        document.getElementById("sa-eguard-rawid").value = "";
+      }
       if (demoMode) {
         svData.guards = (svData.guards || []).map((g) => g.id === gidDoc ? { ...g, ...updates } : g);
         saveSvDemoStore();
         renderSvBody();
         document.getElementById("sa-edit-guard-modal").classList.add("hidden");
-        showToast(`Updated Watchman ${guardId}!`);
+        showToast(`Updated Watchman ${updates.fullName || guardId}!`);
         return;
       }
       try {
@@ -3242,9 +3505,73 @@
         svData.guards = (svData.guards || []).map((g) => g.id === gidDoc ? { ...g, ...updates } : g);
         renderSvBody();
         document.getElementById("sa-edit-guard-modal").classList.add("hidden");
-        showToast(`Updated Watchman ${guardId}!`);
+        showToast(`Updated Watchman ${updates.fullName || guardId}!`);
       } catch (err) {
         showToast("Watchman edit failed: " + err.message, "error");
+      }
+    });
+
+    document.getElementById("close-sa-edit-worker-btn")?.addEventListener("click", () => {
+      document.getElementById("sa-edit-worker-modal").classList.add("hidden");
+    });
+    document.getElementById("sa-edit-worker-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const socId = document.getElementById("sa-eworker-soc-id").value;
+      const wid = document.getElementById("sa-eworker-id").value;
+      const updates = {
+        personName: document.getElementById("sa-eworker-name").value.trim(),
+        personRole: document.getElementById("sa-eworker-role").value,
+        phone: document.getElementById("sa-eworker-phone").value.replace(/\D/g, "").slice(-10),
+        flatNo: (document.getElementById("sa-eworker-flat").value || "ALL").trim().toUpperCase(),
+        emergencyName: document.getElementById("sa-eworker-em-name").value.trim(),
+        emergencyPhone: document.getElementById("sa-eworker-em-phone").value.replace(/\D/g, "").slice(-10),
+        currentAddress: document.getElementById("sa-eworker-cur-addr").value.trim(),
+        permanentAddress: document.getElementById("sa-eworker-perm-addr").value.trim(),
+        gender: document.getElementById("sa-eworker-gender").value,
+        dobOrAge: document.getElementById("sa-eworker-age").value.trim(),
+        bloodGroup: document.getElementById("sa-eworker-blood").value,
+        shift: document.getElementById("sa-eworker-shift").value.trim(),
+        agencyName: document.getElementById("sa-eworker-agency").value.trim(),
+        joiningDate: document.getElementById("sa-eworker-joining").value,
+        monthlySalary: Number(document.getElementById("sa-eworker-salary").value) || 0,
+        policeStatus: document.getElementById("sa-eworker-police").value,
+        policeRef: document.getElementById("sa-eworker-police-ref").value.trim(),
+        licenceExpiry: document.getElementById("sa-eworker-licence").value.trim()
+      };
+      const photoFile = document.getElementById("sa-eworker-photo")?.files?.[0];
+      if (photoFile) updates.photoData = await saCompressImage(photoFile, 320, 0.65);
+      const rawId = document.getElementById("sa-eworker-rawid").value.trim();
+      if (rawId) {
+        const idType = document.getElementById("sa-eworker-idtype").value || "Aadhaar";
+        if (idType === "Aadhaar" && !saIsValidAadhaarVerhoeff(rawId)) {
+          return showToast("✕ Invalid Aadhaar Number (Verhoeff Checksum Failed)!", "error");
+        } else if (idType !== "Aadhaar" && rawId.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+          return showToast("Valid ID number taka (min 5 chars).", "error");
+        }
+        updates.idType = idType;
+        updates.maskedId = saFormatMaskedId(idType, rawId);
+        updates.idHash = await saComputeIdSha256(socId, idType, rawId);
+        updates.validationNote = idType === "Aadhaar" ? "Verhoeff Valid ✓" : "Format Valid ✓";
+        updates.consentGiven = true;
+        updates.consentDate = `${todayStr()} ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+        document.getElementById("sa-eworker-rawid").value = "";
+      }
+      if (demoMode) {
+        svData.idVerifications = (svData.idVerifications || []).map((w) => w.id === wid ? { ...w, ...updates } : w);
+        saveSvDemoStore();
+        renderSvBody();
+        document.getElementById("sa-edit-worker-modal").classList.add("hidden");
+        showToast(`Updated Worker ${updates.personName}!`);
+        return;
+      }
+      try {
+        await updateDoc(doc(db, "societies", socId, "idVerifications", wid), updates);
+        svData.idVerifications = (svData.idVerifications || []).map((w) => w.id === wid ? { ...w, ...updates } : w);
+        renderSvBody();
+        document.getElementById("sa-edit-worker-modal").classList.add("hidden");
+        showToast(`Updated Worker ${updates.personName}!`);
+      } catch (err) {
+        showToast("Worker edit failed: " + err.message, "error");
       }
     });
 
@@ -3322,9 +3649,77 @@
         document.getElementById("sa-eguard-soc-id").value = svSocId;
         document.getElementById("sa-eguard-id").value = g.id;
         document.getElementById("sa-eguard-gid").value = g.guardId || "";
+        document.getElementById("sa-eguard-name").value = g.fullName || "";
         document.getElementById("sa-eguard-phone").value = g.phone || "";
         document.getElementById("sa-eguard-pass").value = g.password || "";
+        document.getElementById("sa-eguard-em-name").value = g.emergencyName || "";
+        document.getElementById("sa-eguard-em-phone").value = g.emergencyPhone || "";
+        document.getElementById("sa-eguard-cur-addr").value = g.currentAddress || "";
+        document.getElementById("sa-eguard-perm-addr").value = g.permanentAddress || "";
+        document.getElementById("sa-eguard-gender").value = g.gender || "";
+        document.getElementById("sa-eguard-age").value = g.dobOrAge || "";
+        document.getElementById("sa-eguard-blood").value = g.bloodGroup || "";
+        document.getElementById("sa-eguard-gate").value = g.assignedGate || "";
+        document.getElementById("sa-eguard-shift").value = g.shift || "Day Shift";
+        document.getElementById("sa-eguard-agency").value = g.agencyName || "";
+        document.getElementById("sa-eguard-joining").value = g.joiningDate || "";
+        document.getElementById("sa-eguard-salary").value = g.monthlySalary || "";
+        document.getElementById("sa-eguard-police").value = g.policeStatus || "Pending";
+        document.getElementById("sa-eguard-police-ref").value = g.policeRef || "";
+        document.getElementById("sa-eguard-idtype").value = g.idType || "Aadhaar";
+        document.getElementById("sa-eguard-rawid").value = "";
+        document.getElementById("sa-eguard-photo").value = "";
+        document.getElementById("sa-eguard-masked-info").textContent = g.maskedId ? `Current Masked ID (${g.idType || "ID"}): ${g.maskedId}` : "No ID proof added yet (enter above to add safely).";
         document.getElementById("sa-edit-guard-modal").classList.remove("hidden");
+        return;
+      }
+      const svEditWorker = e.target.closest("[data-sv-edit-worker]");
+      if (svEditWorker) {
+        const w = (svData.idVerifications || []).find((x) => x.id === svEditWorker.dataset.svEditWorker);
+        if (!w) return;
+        document.getElementById("sa-eworker-soc-id").value = svSocId;
+        document.getElementById("sa-eworker-id").value = w.id;
+        document.getElementById("sa-eworker-name").value = w.personName || "";
+        document.getElementById("sa-eworker-role").value = w.personRole || "Maid / Househelp";
+        document.getElementById("sa-eworker-phone").value = w.phone || "";
+        document.getElementById("sa-eworker-flat").value = w.flatNo || "";
+        document.getElementById("sa-eworker-em-name").value = w.emergencyName || "";
+        document.getElementById("sa-eworker-em-phone").value = w.emergencyPhone || "";
+        document.getElementById("sa-eworker-cur-addr").value = w.currentAddress || "";
+        document.getElementById("sa-eworker-perm-addr").value = w.permanentAddress || "";
+        document.getElementById("sa-eworker-gender").value = w.gender || "";
+        document.getElementById("sa-eworker-age").value = w.dobOrAge || "";
+        document.getElementById("sa-eworker-blood").value = w.bloodGroup || "";
+        document.getElementById("sa-eworker-shift").value = w.shift || "";
+        document.getElementById("sa-eworker-agency").value = w.agencyName || "";
+        document.getElementById("sa-eworker-joining").value = w.joiningDate || "";
+        document.getElementById("sa-eworker-salary").value = w.monthlySalary || "";
+        document.getElementById("sa-eworker-police").value = w.policeStatus || "Pending";
+        document.getElementById("sa-eworker-police-ref").value = w.policeRef || "";
+        document.getElementById("sa-eworker-licence").value = w.licenceExpiry || "";
+        document.getElementById("sa-eworker-idtype").value = w.idType || "Aadhaar";
+        document.getElementById("sa-eworker-rawid").value = "";
+        document.getElementById("sa-eworker-photo").value = "";
+        document.getElementById("sa-eworker-masked-info").textContent = w.maskedId ? `Current Masked ID (${w.idType || "ID"}): ${w.maskedId}` : "No ID proof recorded.";
+        document.getElementById("sa-edit-worker-modal").classList.remove("hidden");
+        return;
+      }
+      const svBlWorker = e.target.closest("[data-sv-bl-worker]");
+      if (svBlWorker) {
+        const w = (svData.idVerifications || []).find((x) => x.id === svBlWorker.dataset.svBlWorker);
+        if (!w) return;
+        const nextBl = !w.isBlacklisted;
+        const reason = nextBl ? (prompt("Blacklist reason:", "Security / Misconduct") || "Flagged by Super Admin") : "";
+        const upd = { isBlacklisted: nextBl, blacklistReason: reason };
+        if (demoMode) {
+          Object.assign(w, upd);
+          saveSvDemoStore();
+        } else {
+          await updateDoc(doc(db, "societies", svSocId, "idVerifications", w.id), upd);
+          Object.assign(w, upd);
+        }
+        renderSvBody();
+        showToast(nextBl ? `🚫 ${w.personName} Blacklisted!` : `✓ ${w.personName} Unblocked!`);
         return;
       }
       const svEditShop = e.target.closest("[data-sv-edit-shop]");
@@ -3421,9 +3816,56 @@
         showToast(`${residentId} added!`);
       } else if (form.id === "sv-add-guard-form") {
         const guardId = String(fd.get("guardId") || "").trim().toUpperCase();
-        const phone = String(fd.get("phone") || "").trim();
+        const fullName = String(fd.get("fullName") || "").trim();
+        const phone = String(fd.get("phone") || "").replace(/\D/g, "").slice(-10);
         const pass = String(fd.get("password") || "").trim();
-        const payload = { guardId, phone, password: pass };
+        const idType = String(fd.get("idType") || "Aadhaar");
+        const rawId = String(fd.get("rawId") || "").trim();
+        const consentGiven = Boolean(fd.get("consentGiven"));
+        let maskedId = "", idHash = "", consentDate = "", validationNote = "";
+        if (rawId) {
+          if (!consentGiven) return showToast("ID proof taklyas DPDP Consent tick karane garjeche aahe!", "error");
+          if (idType === "Aadhaar" && !saIsValidAadhaarVerhoeff(rawId)) {
+            return showToast("✕ Invalid Aadhaar Number (Verhoeff Checksum Failed)!", "error");
+          } else if (idType !== "Aadhaar" && rawId.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+            return showToast("Valid ID number taka (min 5 chars).", "error");
+          }
+          maskedId = saFormatMaskedId(idType, rawId);
+          idHash = await saComputeIdSha256(svSocId, idType, rawId);
+          validationNote = idType === "Aadhaar" ? "Verhoeff Valid ✓" : "Format Valid ✓";
+          consentDate = `${todayStr()} ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+          const rawEl = form.querySelector('input[name="rawId"]');
+          if (rawEl) rawEl.value = "";
+        }
+        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
+        const photoData = photoFile ? await saCompressImage(photoFile, 320, 0.65) : "";
+        const payload = {
+          guardId,
+          fullName,
+          phone,
+          password: pass,
+          emergencyName: String(fd.get("emergencyName") || "").trim(),
+          emergencyPhone: String(fd.get("emergencyPhone") || "").replace(/\D/g, "").slice(-10),
+          currentAddress: String(fd.get("currentAddress") || "").trim(),
+          permanentAddress: String(fd.get("permanentAddress") || "").trim(),
+          gender: String(fd.get("gender") || "").trim(),
+          dobOrAge: String(fd.get("dobOrAge") || "").trim(),
+          bloodGroup: String(fd.get("bloodGroup") || "").trim(),
+          assignedGate: String(fd.get("assignedGate") || "").trim(),
+          shift: String(fd.get("shift") || "Day Shift").trim(),
+          agencyName: String(fd.get("agencyName") || "").trim(),
+          joiningDate: String(fd.get("joiningDate") || "").trim(),
+          monthlySalary: Number(fd.get("monthlySalary")) || 0,
+          policeStatus: String(fd.get("policeStatus") || "Pending").trim(),
+          policeRef: String(fd.get("policeRef") || "").trim(),
+          photoData,
+          idType: rawId ? idType : "",
+          maskedId,
+          idHash,
+          validationNote,
+          consentGiven: Boolean(rawId && consentGiven),
+          consentDate
+        };
         if (demoMode) {
           svData.guards.unshift({ id: "G-" + Date.now().toString().slice(-5), ...payload });
           saveSvDemoStore();
@@ -3433,7 +3875,68 @@
           svData.guards.unshift({ id: ref.id, ...payload });
         }
         renderSvBody();
-        showToast(`${guardId} added!`);
+        showToast(`${fullName || guardId} full profile added ✓`);
+      } else if (form.id === "sv-add-worker-form") {
+        const personName = String(fd.get("personName") || "").trim();
+        const personRole = String(fd.get("personRole") || "Maid / Househelp").trim();
+        const idType = String(fd.get("idType") || "Aadhaar");
+        const rawId = String(fd.get("rawId") || "").trim();
+        const consentGiven = Boolean(fd.get("consentGiven"));
+        if (!consentGiven) return showToast("DPDP Consent checkbox tick karane garjeche aahe!", "error");
+        if (idType === "Aadhaar" && !saIsValidAadhaarVerhoeff(rawId)) {
+          return showToast("✕ Invalid Aadhaar Number (Verhoeff Checksum Failed)!", "error");
+        } else if (idType !== "Aadhaar" && rawId.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+          return showToast("Valid ID number taka (min 5 chars).", "error");
+        }
+        const idHash = await saComputeIdSha256(svSocId, idType, rawId);
+        const maskedId = saFormatMaskedId(idType, rawId);
+        const rawEl = form.querySelector('input[name="rawId"]');
+        if (rawEl) rawEl.value = "";
+        const hitBl = (svData.idVerifications || []).find((x) => x.idHash === idHash && x.isBlacklisted);
+        if (hitBl) return showToast(`🚨 BLACKLISTED ID: ${hitBl.personName} (${hitBl.blacklistReason || "Flagged"})!`, "error");
+        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
+        const photoData = photoFile ? await saCompressImage(photoFile, 320, 0.65) : "";
+        const exp = new Date(Date.now() + 365 * 86400000).toISOString().split("T")[0];
+        const payload = {
+          personName,
+          personRole,
+          flatNo: String(fd.get("flatNo") || "ALL").trim().toUpperCase(),
+          phone: String(fd.get("phone") || "").replace(/\D/g, "").slice(-10),
+          emergencyName: String(fd.get("emergencyName") || "").trim(),
+          emergencyPhone: String(fd.get("emergencyPhone") || "").replace(/\D/g, "").slice(-10),
+          currentAddress: String(fd.get("currentAddress") || "").trim(),
+          permanentAddress: String(fd.get("permanentAddress") || "").trim(),
+          gender: String(fd.get("gender") || "").trim(),
+          dobOrAge: String(fd.get("dobOrAge") || "").trim(),
+          bloodGroup: String(fd.get("bloodGroup") || "").trim(),
+          shift: String(fd.get("shift") || "").trim(),
+          agencyName: String(fd.get("agencyName") || "").trim(),
+          joiningDate: String(fd.get("joiningDate") || "").trim(),
+          monthlySalary: Number(fd.get("monthlySalary")) || 0,
+          policeStatus: String(fd.get("policeStatus") || "Pending").trim(),
+          policeRef: String(fd.get("policeRef") || "").trim(),
+          licenceExpiry: String(fd.get("licenceExpiry") || "").trim(),
+          photoData,
+          idType,
+          maskedId,
+          idHash,
+          validationNote: idType === "Aadhaar" ? "Verhoeff Valid ✓" : "Format Valid ✓",
+          consentGiven: true,
+          consentDate: `${todayStr()} ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+          expiresAt: exp,
+          isBlacklisted: false,
+          blacklistReason: "",
+          verifiedBy: "SUPER-ADMIN"
+        };
+        if (demoMode) {
+          svData.idVerifications.unshift({ id: "W-" + Date.now().toString().slice(-5), ...payload });
+          saveSvDemoStore();
+        } else {
+          const ref = await addDoc(collection(db, "societies", svSocId, "idVerifications"), { ...payload, createdAt: serverTimestamp() });
+          svData.idVerifications.unshift({ id: ref.id, ...payload });
+        }
+        renderSvBody();
+        showToast(`Worker ${personName} (${maskedId}) saved ✓`);
       } else if (form.id === "sv-add-notice-form") {
         const payload = { title: String(fd.get("title") || "").trim(), body: String(fd.get("body") || "").trim(), date: todayStr() };
         if (demoMode) {
@@ -3566,7 +4069,7 @@
           if (f) openSaSingleInfo(soc, { roleLabel: "Resident / Flat", userId: f.residentId || f.flatNo, flatNo: f.flatNo, name: f.residentName, phone: f.phone, password: f.memberPassword });
         } else if (role === "guard") {
           const g = svData.guards.find((x) => x.id === id);
-          if (g) openSaSingleInfo(soc, { roleLabel: "Watchman", userId: g.guardId, name: g.guardId, phone: g.phone, password: g.password });
+          if (g) openSaSingleInfo(soc, { roleLabel: "Watchman", userId: g.guardId, name: g.fullName || g.guardId, phone: g.phone, password: g.password });
         } else if (role === "shop") {
           const sh = (soc.shops || []).find((x) => x.shopId === id);
           if (sh) openSaSingleInfo(soc, { roleLabel: "Shop", userId: sh.shopId, name: sh.shopName, phone: sh.phone, password: sh.password });
@@ -3723,6 +4226,60 @@
       const txt = `🏢 ${soc?.name || svSocId}\n${title ? title + ": " : ""}${body || "Please check your Society App."}\nApp: ${window.location.origin}/index.html`;
       window.location.href = `sms:${nums}?body=${encodeURIComponent(txt)}`;
     });
+
+    // ==================== SAFE WORKER ID KYC HELPERS (SUPER ADMIN) ====================
+    const _saVD = [
+      [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+      [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+    ];
+    const _saVP = [
+      [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+      [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+    ];
+    function saIsValidAadhaarVerhoeff(numStr) {
+      const s = String(numStr || "").replace(/\D/g, "");
+      if (!/^[2-9]\d{11}$/.test(s)) return false;
+      let c = 0;
+      const digits = s.split("").reverse().map(Number);
+      for (let i = 0; i < digits.length; i++) c = _saVD[c][_saVP[i % 8][digits[i]]];
+      return c === 0;
+    }
+    function saFormatMaskedId(idType, rawId) {
+      const clean = String(rawId || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const last4 = clean.slice(-4).padStart(4, "X");
+      return idType === "Aadhaar" ? `XXXX-XXXX-${last4}` : `XXXX-${last4}`;
+    }
+    async function saComputeIdSha256(socId, idType, rawId) {
+      const clean = String(rawId || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const input = `${socId || "SOC"}|${idType}|${clean}`;
+      if (window.crypto?.subtle?.digest) {
+        const hash = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+        return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      let h = 2166136261;
+      for (let i = 0; i < input.length; i++) { h ^= input.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return "fb_" + (h >>> 0).toString(16);
+    }
+    async function saCompressImage(file, maxW = 320, quality = 0.65) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const scale = Math.min(1, maxW / (im.width || maxW));
+            const c = document.createElement("canvas");
+            c.width = Math.round((im.width || 320) * scale);
+            c.height = Math.round((im.height || 240) * scale);
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          im.onerror = () => resolve(String(reader.result || ""));
+          im.src = String(reader.result || "");
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
   </script>
 </body>
 </html>

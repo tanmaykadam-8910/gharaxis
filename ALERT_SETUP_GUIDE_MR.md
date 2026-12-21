@@ -1,4 +1,4 @@
-# GharAxis v13 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
+# GharAxis v16 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
 
 ## Level 1: Zero-Cost Instant Alerts (Aata Lagech Chalu!)
 - `index.html`, `super-admin.html`, `service-worker.js`, `firebase-messaging-sw.js` GitHub var upload kara aani `firestore.rules` Firebase Console madhe Publish kara.
@@ -23,3 +23,11 @@
 - **Auto-IVR Call Fallback (30 sec timeout):**
   - Exotel / Knowlarity / Twilio madhe webhook banvun tyachi URL **Super Admin → Society Settings → Auto-IVR Call Webhook URL** madhe paste kara, `Timeout (sec)` = `30` theva aani **Enable Auto-IVR** checkbox ON kara.
   - Visitor `Pending` rahun 30 second jhale ki automatic voice call alert trigger hote (ani Watchman samor **☎️ IVR Call** manual button pan aahe).
+
+## Worker-Only ID KYC Update (v15)
+- Aadhaar / ID proof fakt Workers & Staff (Watchman, Maid, Driver, Cook, Cleaner, Gardener, Maintenance, Contractor) sathi thevle aahe — Visitors / Guests sathi nahi.
+- Super Admin madhye **Watchmen** (full profile + login + safe masked ID) aani **Workers KYC** vegle tabs dile aahet.
+
+## Feature Toggle Strict Enforcement (v16)
+- Super Admin kadun kontahi feature OFF kartaach Live mode (`onSnapshot`) aani Demo mode (`storage` sync) donhi madhye bottom navigation, More menu, cards, background monthly bills, ringtones/alerts aani submit/click handlers lagech band hotat.
+- Sarv 19 `renderServicesTab()` sections swatachya feature key var independently lock kele aahet (Services OFF asle tarihi Tenants/Parking/Assets/Documents/Shops vegle control hotat).
