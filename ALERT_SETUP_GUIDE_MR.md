@@ -1,4 +1,4 @@
-# SocietySaaS v11 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
+# GharAxis v13 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
 
 ## Level 1: Zero-Cost Instant Alerts (Aata Lagech Chalu!)
 - `index.html`, `super-admin.html`, `service-worker.js`, `firebase-messaging-sw.js` GitHub var upload kara aani `firestore.rules` Firebase Console madhe Publish kara.

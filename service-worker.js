@@ -1,4 +1,4 @@
-const CACHE_NAME = "societysaas-pwa-v17";
+const CACHE_NAME = "gharaxis-pwa-v19";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -113,10 +113,10 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch (_) {
-    payload = { notification: { title: "SocietySaaS Alert", body: event.data ? event.data.text() : "New society update" } };
+    payload = { notification: { title: "GharAxis Alert", body: event.data ? event.data.text() : "New society update" } };
   }
   const n = payload.notification || payload.data || {};
-  const title = n.title || "SocietySaaS Alert";
+  const title = n.title || "GharAxis Alert";
   const isUrgent = (n.tag || "").includes("sos") || (n.type || "") === "sos";
   const targetUrl = n.url || (payload.data && payload.data.url) || "/index.html";
   event.waitUntil(
@@ -124,7 +124,7 @@ self.addEventListener("push", (event) => {
       body: n.body || "Open app to view details.",
       icon: "./icon-192.png",
       badge: "./icon-192.png",
-      tag: n.tag || (payload.data && payload.data.tag) || "societysaas-alert",
+      tag: n.tag || (payload.data && payload.data.tag) || "gharaxis-alert",
       renotify: true,
       requireInteraction: isUrgent || (n.type || "") === "visitor",
       vibrate: isUrgent ? [500, 150, 500, 150, 500, 150, 500] : [300, 150, 300, 150, 300],

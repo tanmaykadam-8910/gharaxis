@@ -18,14 +18,14 @@ messaging.onBackgroundMessage((payload) => {
   const d = payload.data || {};
   const type = d.type || "general";
   const isUrgent = type === "sos" || type === "visitor";
-  const title = n.title || d.title || "SocietySaaS Alert";
-  const body = n.body || d.body || "Tap to open SocietySaaS.";
+  const title = n.title || d.title || "GharAxis Alert";
+  const body = n.body || d.body || "Tap to open GharAxis.";
 
   self.registration.showNotification(title, {
     body,
     icon: "./icon-192.png",
     badge: "./icon-192.png",
-    tag: d.tag || `societysaas-${type}`,
+    tag: d.tag || `gharaxis-${type}`,
     renotify: true,
     requireInteraction: isUrgent,
     vibrate: type === "sos"

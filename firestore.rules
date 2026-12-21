@@ -92,6 +92,42 @@ service cloud.firestore {
         allow create, update, delete: if isSuperAdmin();
       }
 
+      // DPDP + UIDAI Safe ID Verification (ONLY Masked IDs, NEVER raw 12-digit Aadhaar!)
+      match /idVerifications/{docId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.consentGiven == true &&
+          request.resource.data.maskedId is string &&
+          (
+            request.resource.data.idType != 'Aadhaar' ||
+            request.resource.data.maskedId.matches('^XXXX-XXXX-[0-9]{4}$')
+          )
+        );
+        allow update: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isBlacklisted', 'blacklistReason'])
+        );
+        allow delete: if isSuperAdmin();
+      }
+
+      // FCM / Capacitor Push Tokens (saved per user device for background alerts)
+      match /fcmTokens/{tokenId} {
+        allow read: if isSuperAdmin() || isSocietyUser(societyId);
+        allow create, update: if isSuperAdmin() || (
+          isSocietyUser(societyId) &&
+          request.resource.data.token is string &&
+          request.resource.data.token.size() > 10
+        );
+        allow delete: if isSuperAdmin() || isSocietyUser(societyId);
+      }
+
+      // Auto-IVR Call Fallback Logs
+      match /ivrLogs/{logId} {
+        allow read, create: if isSuperAdmin() || isSocietyUser(societyId);
+        allow update, delete: if isSuperAdmin();
+      }
+
       // Notices, Bills, Complaints, Patrol Logs, Visitors, etc.
       match /{subcollection}/{docId} {
         allow read, write: if isSuperAdmin() || isSocietyUser(societyId);

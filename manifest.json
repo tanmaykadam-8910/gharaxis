@@ -1,6 +1,6 @@
 {
-  "name": "SocietySaaS - Housing Society Manager",
-  "short_name": "SocietySaaS",
+  "name": "GharAxis - Housing Society Manager",
+  "short_name": "GharAxis",
   "description": "Mobile-first Housing Society Management PWA for Committee, Residents, and Security Guards.",
   "start_url": "/index.html",
   "scope": "/",
