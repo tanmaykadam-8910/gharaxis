@@ -111,9 +111,18 @@
         left: 50% !important;
         top: 50% !important;
         transform: translate(-50%, -50%) !important;
-        width: 92% !important;
-        max-width: 680px !important;
+        width: 186mm !important;
+        height: 263mm !important;
+        max-width: 96vw !important;
+        max-height: 96vh !important;
+        aspect-ratio: 1414 / 2000 !important;
         box-shadow: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.sa-print-qr #sa-qr-frame {
+        width: 132mm !important;
+        height: 132mm !important;
       }
       .no-print { display: none !important; }
     }
@@ -672,6 +681,24 @@
         <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
           <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer flex-1"><input type="checkbox" name="billing" class="feat-chk rounded text-indigo-600" /><span>Maintenance Billing & Accounts</span></label>
           <div class="flex items-center gap-1"><span class="text-slate-400">₹</span><input type="number" min="0" data-price-key="billing" class="feat-price w-14 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold" /></div>
+        </div>
+        <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 space-y-2">
+          <p class="text-xs font-bold text-purple-950">🛡️ Night Patrol Multi-Slot Limit (Super Admin Control)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="edit-patrol-max-slots" class="block text-[10px] font-bold text-purple-900 mb-0.5">Max Time Slots / QR (0 = Unlimited)</label>
+              <input id="edit-patrol-max-slots" type="number" min="0" max="24" value="6"
+                class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold" />
+            </div>
+            <div>
+              <label for="edit-patrol-allow-custom" class="block text-[10px] font-bold text-purple-900 mb-0.5">Secretary Custom Times</label>
+              <select id="edit-patrol-allow-custom" class="w-full px-2.5 py-2 rounded-xl border border-purple-200 bg-white text-xs font-semibold">
+                <option value="true">Allowed (Custom + Presets)</option>
+                <option value="false">Fixed Slots Only</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-[10px] text-purple-800">Ekach QR 10:00, 12:00, 14:00, 16:00, 20:00 ase vegvegalya veli scan hoto; kiti slots add karayche te ithe tharavta yete.</p>
         </div>
         <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
           <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer flex-1"><input type="checkbox" name="visitors" class="feat-chk rounded text-indigo-600" /><span>Visitors, Intercom & Parcel OTP</span></label>
@@ -2124,6 +2151,8 @@
         document.getElementById("edit-ad-image").value = soc.adImageUrl || "";
         document.getElementById("edit-ad-link").value = soc.adLinkUrl || "";
         document.getElementById("edit-fcm-vapid").value = soc.fcmVapidKey || "";
+        document.getElementById("edit-patrol-max-slots").value = soc.patrolMaxSlots ?? 6;
+        document.getElementById("edit-patrol-allow-custom").value = soc.patrolAllowCustomTimes === false ? "false" : "true";
         document.getElementById("edit-ivr-webhook").value = soc.ivrWebhookUrl || "";
         document.getElementById("edit-ivr-timeout").value = soc.ivrTimeoutSec || 30;
         document.getElementById("edit-ivr-enabled").checked = Boolean(soc.ivrEnabled);
@@ -2275,6 +2304,8 @@
         adImageUrl: (document.getElementById("edit-ad-image").value || "").trim(),
         adLinkUrl: (document.getElementById("edit-ad-link").value || "").trim(),
         fcmVapidKey: (document.getElementById("edit-fcm-vapid").value || "").trim(),
+        patrolMaxSlots: Math.max(0, Math.min(24, Number(document.getElementById("edit-patrol-max-slots")?.value) || 0)),
+        patrolAllowCustomTimes: document.getElementById("edit-patrol-allow-custom")?.value !== "false",
         ivrWebhookUrl: (document.getElementById("edit-ivr-webhook").value || "").trim(),
         ivrTimeoutSec: Number(document.getElementById("edit-ivr-timeout").value) || 30,
         ivrEnabled: Boolean(document.getElementById("edit-ivr-enabled").checked),
@@ -2871,7 +2902,7 @@
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🛡️ Watchmen</span><strong>${svData.guards.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🚶 Gate Visitors</span><strong>${svData.visitors.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>📦 Gate Parcels</span><strong>${svData.parcels.length}</strong></div>
-            <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🔦 Safety / Patrol</span><strong>${svData.safetyLogs.length}</strong></div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🔦 Safety / Patrol (Max Slots: ${soc.patrolMaxSlots || "∞"})</span><strong>${svData.safetyLogs.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🚗 Vehicles / Logs</span><strong>${svData.vehicles.length} / ${svData.vehicleLogs.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🧹 Staff / Maids</span><strong>${svData.workerLogs.length} / ${svData.maidAttendance.length}</strong></div>
             <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between"><span>🛠️ Open Issues</span><strong class="${openComplaints ? "text-rose-600" : "text-emerald-600"}">${openComplaints} / ${svData.complaints.length}</strong></div>
@@ -4316,7 +4347,7 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       });
     }
 
-    // ==================== SUPER ADMIN BIG PHONEPE-STYLE QR STANDEE ====================
+    // ==================== SUPER ADMIN CLEAN PHONEPE-STYLE A4/A5 QR STANDEE ====================
     let saActiveQrInfo = null;
     function saRoundedRect(ctx, x, y, w, h, r) {
       const rr = Math.min(r, w / 2, h / 2);
@@ -4371,32 +4402,37 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
 
       const contactParts = [];
       if (secName) contactParts.push(`Secretary: ${secName}`);
-      else if (secId) contactParts.push(`Secretary ID: ${secId}`);
-      if (phone) contactParts.push(`Helpline: ${phone}`);
+      else if (secId) contactParts.push(`ID: ${secId}`);
+      if (phone) contactParts.push(`Ph: ${phone}`);
 
       const detailParts = [];
       if (flatsCount > 0) detailParts.push(`Flats: ${flatsCount}`);
-      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 5).join(", ")}${blocks.length > 5 ? "…" : ""}`);
-      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 3).join(", ")}${gates.length > 3 ? "…" : ""}`);
+      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 4).join(", ")}${blocks.length > 4 ? "…" : ""}`);
+      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 2).join(", ")}${gates.length > 2 ? "…" : ""}`);
       if (shopsCount > 0) detailParts.push(`Shops: ${shopsCount}`);
       if (guardsCount > 0) detailParts.push(`Guards: ${guardsCount}`);
 
       saActiveQrInfo = {
         socId, socName, address,
-        contactLine: contactParts.join("  •  "),
+        contactLine: contactParts.join("  |  "),
         detailsLine: detailParts.join("  •  "),
         appUrl,
         displayLink: `${cleanHost}/?soc=${socId}`
       };
 
       document.getElementById("sa-qr-soc-id-pill").textContent = socId;
-      document.getElementById("sa-qr-soc-id").textContent = socId;
       document.getElementById("sa-qr-soc-name").textContent = socName;
-      document.getElementById("sa-qr-soc-address").textContent = address ? `📍 ${address}` : "";
-      document.getElementById("sa-qr-soc-contact").textContent = saActiveQrInfo.contactLine;
-      document.getElementById("sa-qr-soc-details").textContent = saActiveQrInfo.detailsLine;
-      document.getElementById("sa-qr-link-line").textContent = `🌐 ${saActiveQrInfo.displayLink}`;
-      document.getElementById("sa-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&ecc=H&margin=4&color=1e1b4b&bgcolor=ffffff&data=${encodeURIComponent(appUrl)}`;
+      const addrEl = document.getElementById("sa-qr-soc-address");
+      addrEl.textContent = address;
+      addrEl.classList.toggle("hidden", !address);
+      const cntEl = document.getElementById("sa-qr-soc-contact");
+      cntEl.textContent = saActiveQrInfo.contactLine;
+      cntEl.classList.toggle("hidden", !saActiveQrInfo.contactLine);
+      const detEl = document.getElementById("sa-qr-soc-details");
+      detEl.textContent = saActiveQrInfo.detailsLine;
+      detEl.classList.toggle("hidden", !saActiveQrInfo.detailsLine);
+      document.getElementById("sa-qr-link-line").textContent = saActiveQrInfo.displayLink;
+      document.getElementById("sa-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&ecc=H&margin=2&color=111827&bgcolor=ffffff&data=${encodeURIComponent(appUrl)}`;
       document.getElementById("sa-qr-modal").classList.remove("hidden");
     });
     document.getElementById("close-sa-qr-btn")?.addEventListener("click", () => {
@@ -4414,7 +4450,7 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       if (!saActiveQrInfo) return;
       try {
         const d = saActiveQrInfo;
-        const W = 1200, H = 1920;
+        const W = 1414, H = 2000;
         const canvas = document.createElement("canvas");
         canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext("2d");
@@ -4424,134 +4460,124 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
         });
 
         ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-        saRoundedRect(ctx, 18, 18, W - 36, H - 36, 48);
+        saRoundedRect(ctx, 20, 20, W - 40, H - 40, 46);
         ctx.fillStyle = "#ffffff"; ctx.fill();
-        ctx.lineWidth = 18; ctx.strokeStyle = "#4c1d95"; ctx.stroke();
+        ctx.lineWidth = 10; ctx.strokeStyle = "#5f259f"; ctx.stroke();
 
         ctx.save();
-        saRoundedRect(ctx, 27, 27, W - 54, H - 54, 40);
+        saRoundedRect(ctx, 25, 25, W - 50, H - 50, 42);
         ctx.clip();
 
-        const bg = ctx.createLinearGradient(0, 270, 0, 1280);
-        bg.addColorStop(0, "#f5f3ff"); bg.addColorStop(1, "#ffffff");
-        ctx.fillStyle = bg; ctx.fillRect(0, 270, W, 1010);
-
-        const hg = ctx.createLinearGradient(0, 0, W, 280);
-        hg.addColorStop(0, "#3b0764"); hg.addColorStop(0.55, "#5b21b6"); hg.addColorStop(1, "#312e81");
-        ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 276);
-        ctx.fillStyle = "#fbbf24"; ctx.fillRect(0, 276, W, 14);
+        ctx.fillStyle = "#5f259f"; ctx.fillRect(0, 0, W, 249);
+        ctx.fillStyle = "#fbbf24"; ctx.fillRect(0, 249, W, 8);
 
         let logoImg = null;
         try { logoImg = await loadImg("./icon-512.png"); } catch (_) {
           try { logoImg = await loadImg("./icon-192.png"); } catch (_) {}
         }
+        ctx.font = "900 84px sans-serif";
+        const brandW = ctx.measureText("GharAxis").width;
+        const lockLogo = logoImg ? 104 : 0;
+        const lockGap = logoImg ? 26 : 0;
+        const startX = (W - (lockLogo + lockGap + brandW)) / 2;
         if (logoImg) {
-          saRoundedRect(ctx, 76, 72, 146, 146, 30);
+          saRoundedRect(ctx, startX, 62, 104, 104, 24);
           ctx.fillStyle = "#ffffff"; ctx.fill();
-          ctx.save(); saRoundedRect(ctx, 86, 82, 126, 126, 22); ctx.clip();
-          ctx.drawImage(logoImg, 86, 82, 126, 126); ctx.restore();
+          ctx.save(); saRoundedRect(ctx, startX + 6, 68, 92, 92, 18); ctx.clip();
+          ctx.drawImage(logoImg, startX + 6, 68, 92, 92); ctx.restore();
         }
-        ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "900 78px sans-serif";
-        ctx.fillText("GharAxis", logoImg ? 252 : 80, 148);
-        ctx.fillStyle = "#ddd6fe"; ctx.font = "bold 24px sans-serif";
-        ctx.fillText("SMART HOUSING SOCIETY & SECURITY", logoImg ? 254 : 80, 192);
+        ctx.textAlign = "left"; ctx.fillStyle = "#ffffff";
+        ctx.fillText("GharAxis", startX + lockLogo + lockGap, 144);
+        ctx.textAlign = "center"; ctx.fillStyle = "#ede9fe"; ctx.font = "800 22px sans-serif";
+        ctx.fillText("SMART SOCIETY APP".split("").join(" "), W / 2, 208);
 
-        ctx.font = "900 22px sans-serif";
-        const pw = 230;
-        saRoundedRect(ctx, W - 72 - pw, 110, pw, 66, 33);
-        ctx.fillStyle = "#fbbf24"; ctx.fill();
-        ctx.fillStyle = "#0f172a"; ctx.textAlign = "center";
-        ctx.fillText("SOCIETY APP QR", W - 72 - pw / 2, 151);
+        ctx.fillStyle = "#5f259f"; ctx.font = "900 44px sans-serif";
+        ctx.fillText("SCAN TO OPEN APP", W / 2, 332);
 
-        const cta = "SCAN HERE TO OPEN GHARAXIS APP";
-        ctx.font = "900 24px sans-serif";
-        const cw = Math.min(920, ctx.measureText(cta).width + 72);
-        saRoundedRect(ctx, (W - cw) / 2, 322, cw, 56, 28);
-        ctx.fillStyle = "#ede9fe"; ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = "#c4b5fd"; ctx.stroke();
-        ctx.fillStyle = "#4c1d95"; ctx.fillText(cta, W / 2, 358);
-
-        ctx.fillStyle = "#0f172a"; ctx.font = "900 46px sans-serif";
-        ctx.fillText("Resident • Guard • Shop Login", W / 2, 444);
-        ctx.fillStyle = "#475569"; ctx.font = "700 25px sans-serif";
-        ctx.fillText("Point any phone camera to open app with Society ID pre-filled", W / 2, 488);
-
-        const qrSize = 700, qrX = (W - qrSize) / 2, qrY = 548;
-        saRoundedRect(ctx, qrX - 30, qrY - 30, qrSize + 60, qrSize + 60, 34);
+        const frameSize = 1030, qrSize = 960;
+        const fx = (W - frameSize) / 2, fy = 388;
+        const qrX = (W - qrSize) / 2, qrY = fy + (frameSize - qrSize) / 2;
+        saRoundedRect(ctx, fx, fy, frameSize, frameSize, 32);
         ctx.fillStyle = "#ffffff"; ctx.fill();
-        ctx.lineWidth = 5; ctx.strokeStyle = "#ddd6fe"; ctx.stroke();
-        const bx = qrX - 30, by = qrY - 30, bw = qrSize + 60, bh = qrSize + 60, bl = 64;
-        ctx.strokeStyle = "#5b21b6"; ctx.lineWidth = 12; ctx.lineCap = "round";
+        ctx.lineWidth = 4; ctx.strokeStyle = "#e9d5ff"; ctx.stroke();
+
+        const bl = 76;
+        ctx.strokeStyle = "#5f259f"; ctx.lineWidth = 10; ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by + 26); ctx.arcTo(bx, by, bx + 26, by, 26); ctx.lineTo(bx + bl, by);
-        ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw - 26, by); ctx.arcTo(bx + bw, by, bx + bw, by + 26, 26); ctx.lineTo(bx + bw, by + bl);
-        ctx.moveTo(bx, by + bh - bl); ctx.lineTo(bx, by + bh - 26); ctx.arcTo(bx, by + bh, bx + 26, by + bh, 26); ctx.lineTo(bx + bl, by + bh);
-        ctx.moveTo(bx + bw - bl, by + bh); ctx.lineTo(bx + bw - 26, by + bh); ctx.arcTo(bx + bw, by + bh, bx + bw, by + bh - 26, 26); ctx.lineTo(bx + bw, by + bh - bl);
+        ctx.moveTo(fx, fy + bl); ctx.lineTo(fx, fy + 30); ctx.arcTo(fx, fy, fx + 30, fy, 30); ctx.lineTo(fx + bl, fy);
+        ctx.moveTo(fx + frameSize - bl, fy); ctx.lineTo(fx + frameSize - 30, fy); ctx.arcTo(fx + frameSize, fy, fx + frameSize, fy + 30, 30); ctx.lineTo(fx + frameSize, fy + bl);
+        ctx.moveTo(fx, fy + frameSize - bl); ctx.lineTo(fx, fy + frameSize - 30); ctx.arcTo(fx, fy + frameSize, fx + 30, fy + frameSize, 30); ctx.lineTo(fx + bl, fy + frameSize);
+        ctx.moveTo(fx + frameSize - bl, fy + frameSize); ctx.lineTo(fx + frameSize - 30, fy + frameSize); ctx.arcTo(fx + frameSize, fy + frameSize, fx + frameSize, fy + frameSize - 30, 30); ctx.lineTo(fx + frameSize, fy + frameSize - bl);
         ctx.stroke();
 
         const qrImg = await loadImg(document.getElementById("sa-qr-img").src);
         ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
         if (logoImg) {
-          const lSize = 112, lx = (W - lSize) / 2, ly = qrY + (qrSize - lSize) / 2;
-          saRoundedRect(ctx, lx - 12, ly - 12, lSize + 24, lSize + 24, 24);
+          const lSize = 136, pad = 10;
+          const lx = (W - lSize) / 2, ly = qrY + (qrSize - lSize) / 2;
+          saRoundedRect(ctx, lx - pad, ly - pad, lSize + pad * 2, lSize + pad * 2, 26);
           ctx.fillStyle = "#ffffff"; ctx.fill();
-          ctx.lineWidth = 7; ctx.strokeStyle = "#5b21b6"; ctx.stroke();
-          ctx.save(); saRoundedRect(ctx, lx, ly, lSize, lSize, 16); ctx.clip();
+          ctx.lineWidth = 6; ctx.strokeStyle = "#5f259f"; ctx.stroke();
+          ctx.save(); saRoundedRect(ctx, lx, ly, lSize, lSize, 18); ctx.clip();
           ctx.drawImage(logoImg, lx, ly, lSize, lSize); ctx.restore();
         }
 
         const codeStr = `SOC ID: ${d.socId}`;
-        ctx.font = "900 40px monospace";
-        const codeW = Math.min(960, Math.max(460, ctx.measureText(codeStr).width + 96));
-        saRoundedRect(ctx, (W - codeW) / 2, 1310, codeW, 82, 41);
-        ctx.fillStyle = "#f3e8ff"; ctx.fill();
-        ctx.lineWidth = 5; ctx.strokeStyle = "#9333ea"; ctx.stroke();
-        ctx.fillStyle = "#3b0764"; ctx.fillText(codeStr, W / 2, 1364);
+        ctx.font = "900 36px monospace";
+        const pillW = Math.min(960, Math.max(430, ctx.measureText(codeStr).width + 92));
+        saRoundedRect(ctx, (W - pillW) / 2, 1452, pillW, 74, 37);
+        ctx.fillStyle = "#f5f3ff"; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#9333ea"; ctx.stroke();
+        ctx.fillStyle = "#3b0764"; ctx.textAlign = "center";
+        ctx.fillText(codeStr, W / 2, 1502);
 
-        const cardX = 68, cardY = 1422, cardW = W - 136, cardH = 352;
-        saRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
-        ctx.fillStyle = "#f8fafc"; ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = "#cbd5e1"; ctx.stroke();
-        const cg = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY);
-        cg.addColorStop(0, "#6d28d9"); cg.addColorStop(0.5, "#4f46e5"); cg.addColorStop(1, "#059669");
-        ctx.fillStyle = cg; ctx.fillRect(cardX + 18, cardY, cardW - 36, 10);
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(140, 1556, W - 280, 2);
 
-        let cy = cardY + 62;
-        ctx.fillStyle = "#0f172a"; ctx.font = "900 42px sans-serif";
-        for (const ln of saWrapLines(ctx, d.socName.toUpperCase(), cardW - 72, 2)) { ctx.fillText(ln, W / 2, cy); cy += 48; }
-        ctx.fillStyle = "#5b21b6"; ctx.font = "900 28px monospace";
-        ctx.fillText(`SOCIETY ID: ${d.socId}`, W / 2, cy + 4); cy += 42;
+        const infoRows = [];
+        const maxInfoW = W - 200;
+        ctx.font = "900 46px sans-serif";
+        saWrapLines(ctx, d.socName.toUpperCase(), maxInfoW, 2).forEach((t) => infoRows.push({ txt: t, font: "900 46px sans-serif", color: "#0f172a", h: 54 }));
         if (d.address) {
-          ctx.fillStyle = "#334155"; ctx.font = "600 24px sans-serif";
-          for (const ln of saWrapLines(ctx, d.address, cardW - 80, 2)) { ctx.fillText(ln, W / 2, cy); cy += 32; }
+          ctx.font = "600 26px sans-serif";
+          saWrapLines(ctx, d.address, maxInfoW, 2).forEach((t) => infoRows.push({ txt: t, font: "600 26px sans-serif", color: "#475569", h: 36 }));
         }
         if (d.contactLine) {
-          ctx.fillStyle = "#3730a3"; ctx.font = "800 24px sans-serif";
-          for (const ln of saWrapLines(ctx, d.contactLine, cardW - 80, 1)) { ctx.fillText(ln, W / 2, cy + 4); cy += 34; }
+          ctx.font = "800 26px sans-serif";
+          saWrapLines(ctx, d.contactLine, maxInfoW, 1).forEach((t) => infoRows.push({ txt: t, font: "800 26px sans-serif", color: "#312e81", h: 38 }));
         }
         if (d.detailsLine) {
-          ctx.fillStyle = "#475569"; ctx.font = "700 22px sans-serif";
-          for (const ln of saWrapLines(ctx, d.detailsLine, cardW - 80, 2)) { ctx.fillText(ln, W / 2, cy + 4); cy += 30; }
+          ctx.font = "700 23px sans-serif";
+          saWrapLines(ctx, d.detailsLine, maxInfoW, 1).forEach((t) => infoRows.push({ txt: t, font: "700 23px sans-serif", color: "#64748b", h: 34 }));
         }
-        if (d.displayLink && cy < cardY + cardH - 12) {
-          ctx.fillStyle = "#047857"; ctx.font = "800 22px monospace";
-          ctx.fillText(d.displayLink, W / 2, cardY + cardH - 22);
+        if (d.displayLink) infoRows.push({ txt: d.displayLink, font: "800 22px monospace", color: "#047857", h: 34 });
+
+        const zoneTop = 1576, zoneBot = 1876;
+        const totalInfoH = infoRows.reduce((s, r) => s + r.h, 0);
+        let cy = zoneTop + Math.max(0, (zoneBot - zoneTop - totalInfoH) / 2);
+        for (const r of infoRows) {
+          cy += r.h * 0.78;
+          ctx.font = r.font; ctx.fillStyle = r.color; ctx.fillText(r.txt, W / 2, cy);
+          cy += r.h * 0.22;
         }
 
-        ctx.fillStyle = "#020617"; ctx.fillRect(0, 1796, W, 124);
-        ctx.fillStyle = "#ffffff"; ctx.font = "800 28px sans-serif";
-        ctx.fillText("Powered by GharAxis  •  Zero-Ads Housing Society App", W / 2, 1842);
-        ctx.fillStyle = "#cbd5e1"; ctx.font = "600 20px sans-serif";
-        ctx.fillText("Matte print / A4 or A5 acrylic standee recommended • Works with phone camera & GharAxis App", W / 2, 1878);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 1894, W, 106);
+        ctx.font = "800 25px sans-serif";
+        const p1 = "Powered by ", p2 = "GharAxis", p3 = "  •  Zero-Ads Society App";
+        const fw = ctx.measureText(p1).width + ctx.measureText(p2).width + ctx.measureText(p3).width;
+        let fxT = (W - fw) / 2;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#e2e8f0"; ctx.fillText(p1, fxT, 1945); fxT += ctx.measureText(p1).width;
+        ctx.fillStyle = "#fbbf24"; ctx.fillText(p2, fxT, 1945); fxT += ctx.measureText(p2).width;
+        ctx.fillStyle = "#e2e8f0"; ctx.fillText(p3, fxT, 1945);
 
         ctx.restore();
         const a = document.createElement("a");
         a.download = `GharAxis-Society-QR-${d.socName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40)}-${d.socId}.png`;
         a.href = canvas.toDataURL("image/png");
         a.click();
-        showToast("HD Society QR Standee Downloaded ✓");
+        showToast("Clean A4/A5 GharAxis QR Standee Downloaded ✓");
       } catch (err) {
-        showToast("Print Standee button vaprun PDF save kara", "info");
+        showToast("Print A4 / A5 button vaprun PDF save kara", "info");
       }
     });
 
@@ -4746,73 +4772,62 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
     });
   </script>
 
-  <!-- ==================== SUPER ADMIN BIG PHONEPE-STYLE SOCIETY QR STANDEE MODAL ==================== -->
-  <div id="sa-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-3.5 sm:p-5 text-center space-y-3 border border-purple-200 my-auto max-h-[95vh] flex flex-col">
-      <div class="flex items-center justify-between no-print shrink-0">
+  <!-- ==================== SUPER ADMIN CLEAN PHONEPE-STYLE A4/A5 QR STANDEE MODAL ==================== -->
+  <div id="sa-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl p-3 sm:p-4 text-center space-y-2.5 border border-purple-200 my-auto max-h-[96vh] flex flex-col">
+      <div class="flex items-center justify-between no-print shrink-0 px-1">
         <div class="flex items-center gap-2 min-w-0">
-          <img src="./icon-192.png" alt="GharAxis" class="w-7 h-7 rounded-lg shadow-xs shrink-0" />
-          <h2 class="text-sm font-extrabold text-slate-900 truncate">Society QR Standee Poster</h2>
+          <img src="./icon-192.png" alt="GharAxis" class="w-6 h-6 rounded-lg shrink-0" />
+          <h2 class="text-sm font-extrabold text-slate-900 truncate">Society QR Standee (A4 / A5)</h2>
         </div>
         <button type="button" id="close-sa-qr-btn" class="text-slate-400 hover:text-slate-800 font-bold text-2xl leading-none px-1">&times;</button>
       </div>
-      <div class="overflow-y-auto flex-1 pr-0.5">
-        <div id="sa-qr-poster-card" class="rounded-3xl overflow-hidden border-[3px] border-purple-800 bg-white shadow-xl text-center">
-          <div class="bg-gradient-to-r from-[#3b0764] via-[#5b21b6] to-[#312e81] text-white px-4 py-3.5 flex items-center justify-between gap-2.5 border-b-4 border-amber-400">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-11 h-11 rounded-2xl bg-white p-1 shadow-md shrink-0">
-                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-xl object-cover" />
+      <div class="overflow-y-auto flex-1 flex justify-center">
+        <div id="sa-qr-poster-card" class="w-full max-w-[420px] min-h-fit sm:aspect-[1414/2000] rounded-2xl overflow-hidden border-[3px] border-[#5f259f] bg-white shadow-lg flex flex-col justify-between text-center">
+          <div class="bg-[#5f259f] text-white px-4 py-3 border-b-[3px] border-amber-400 shrink-0">
+            <div class="flex items-center justify-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white p-0.5 shadow-sm shrink-0">
+                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-[10px] object-cover" />
               </div>
-              <div class="text-left min-w-0">
-                <p class="text-xl font-black tracking-tight leading-none text-white">GharAxis</p>
-                <p class="text-[9px] font-bold tracking-[0.14em] text-purple-200 uppercase mt-1">Smart Society &amp; Security</p>
-              </div>
+              <span class="text-2xl font-black tracking-tight leading-none text-white">GharAxis</span>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider shrink-0">Society App QR</span>
+            <p class="text-[9px] font-bold tracking-[0.2em] text-purple-100 uppercase mt-1.5">Smart Society App</p>
           </div>
-          <div class="px-4 pt-3.5 pb-3 bg-gradient-to-b from-purple-50/70 via-white to-white space-y-2.5">
-            <div class="space-y-0.5">
-              <p class="inline-block px-3 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-extrabold uppercase tracking-widest border border-purple-200">SCAN HERE TO OPEN GHARAXIS APP</p>
-              <p class="text-lg font-black text-slate-950 leading-tight pt-1">Resident • Guard • Shop Login</p>
-              <p class="text-[11px] font-semibold text-slate-600">Point any phone camera to open with Society ID pre-filled</p>
-            </div>
-            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto rounded-2xl bg-white p-2.5 border-2 border-purple-200 shadow-inner flex items-center justify-center">
-              <span class="absolute top-1 left-1 w-5 h-5 border-t-4 border-l-4 border-purple-700 rounded-tl-lg pointer-events-none"></span>
-              <span class="absolute top-1 right-1 w-5 h-5 border-t-4 border-r-4 border-purple-700 rounded-tr-lg pointer-events-none"></span>
-              <span class="absolute bottom-1 left-1 w-5 h-5 border-b-4 border-l-4 border-purple-700 rounded-bl-lg pointer-events-none"></span>
-              <span class="absolute bottom-1 right-1 w-5 h-5 border-b-4 border-r-4 border-purple-700 rounded-br-lg pointer-events-none"></span>
-              <img id="sa-qr-img" src="" crossorigin="anonymous" alt="Society QR Code" class="w-full h-full object-contain rounded-lg" />
+          <div class="flex-1 flex flex-col items-center justify-between px-4 py-3 bg-white min-h-0">
+            <p class="text-base sm:text-lg font-black text-[#5f259f] uppercase tracking-wider leading-tight shrink-0">SCAN TO OPEN APP</p>
+            <div id="sa-qr-frame" class="relative w-[74%] max-w-[296px] aspect-square my-1.5 rounded-2xl bg-white p-2 border border-purple-200 flex items-center justify-center shrink-0">
+              <span class="absolute top-0 left-0 w-5 h-5 border-t-[3px] border-l-[3px] border-[#5f259f] rounded-tl-xl pointer-events-none"></span>
+              <span class="absolute top-0 right-0 w-5 h-5 border-t-[3px] border-r-[3px] border-[#5f259f] rounded-tr-xl pointer-events-none"></span>
+              <span class="absolute bottom-0 left-0 w-5 h-5 border-b-[3px] border-l-[3px] border-[#5f259f] rounded-bl-xl pointer-events-none"></span>
+              <span class="absolute bottom-0 right-0 w-5 h-5 border-b-[3px] border-r-[3px] border-[#5f259f] rounded-br-xl pointer-events-none"></span>
+              <img id="sa-qr-img" src="" crossorigin="anonymous" alt="Society QR Code" class="w-full h-full object-contain" />
               <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-lg border-2 border-purple-700 flex items-center justify-center">
+                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-md border-2 border-[#5f259f] flex items-center justify-center">
                   <img src="./icon-192.png" alt="GharAxis" class="w-full h-full rounded-lg object-cover" />
                 </div>
               </div>
             </div>
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100/90 border-2 border-purple-300 shadow-xs">
-              <span class="text-[10px] font-black text-purple-800 uppercase tracking-wider">SOC ID:</span>
-              <span id="sa-qr-soc-id-pill" class="text-sm font-mono font-black text-purple-950 tracking-widest">0001</span>
+            <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-purple-50 border border-purple-300 shrink-0">
+              <span class="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider">SOC ID:</span>
+              <span id="sa-qr-soc-id-pill" class="text-xs sm:text-sm font-mono font-black text-[#3b0764] tracking-widest">0001</span>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden text-center shadow-xs">
-              <div class="h-1 bg-gradient-to-r from-purple-700 via-indigo-600 to-emerald-500"></div>
-              <div class="px-3.5 py-2.5 space-y-1">
-                <p id="sa-qr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-snug">Society</p>
-                <p class="text-[11px] font-bold text-purple-900">Society ID: <span id="sa-qr-soc-id" class="font-mono font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-950">0001</span></p>
-                <p id="sa-qr-soc-address" class="text-[11px] text-slate-700 font-medium leading-snug"></p>
-                <p id="sa-qr-soc-contact" class="text-[11px] text-indigo-800 font-bold leading-snug"></p>
-                <p id="sa-qr-soc-details" class="text-[10px] text-slate-600 font-semibold leading-snug"></p>
-                <p id="sa-qr-link-line" class="text-[10px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
-              </div>
+            <div class="w-full pt-2.5 mt-1 border-t border-slate-200 space-y-0.5 shrink-0">
+              <p id="sa-qr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-tight">Society</p>
+              <p id="sa-qr-soc-address" class="text-[10px] text-slate-600 font-medium leading-snug line-clamp-2"></p>
+              <p id="sa-qr-soc-contact" class="text-[10px] text-indigo-800 font-bold leading-snug truncate"></p>
+              <p id="sa-qr-soc-details" class="text-[9.5px] text-slate-500 font-semibold leading-snug line-clamp-2"></p>
+              <p id="sa-qr-link-line" class="text-[9.5px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
             </div>
           </div>
-          <div class="bg-slate-950 text-white px-3 py-2 text-center">
-            <p class="text-[11px] font-extrabold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
-            <p class="text-[9px] text-slate-300 mt-0.5">Matte print / A4 or A5 acrylic standee recommended • Works with phone camera &amp; GharAxis App</p>
+          <div class="bg-slate-950 text-white px-3 py-2 text-center shrink-0">
+            <p class="text-[10px] font-bold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
           </div>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0 pt-0.5">
-        <button type="button" id="sa-download-qr-btn" class="py-2.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 hover:opacity-95 text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
-        <button type="button" id="sa-print-qr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print Standee</button>
+      <p class="text-[10px] text-slate-500 no-print shrink-0">A4 / A5 exact ratio (1414 × 2000 px HD PNG) • Society ID auto-fills on scan</p>
+      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0">
+        <button type="button" id="sa-download-qr-btn" class="py-2.5 rounded-xl bg-[#5f259f] hover:bg-[#4c1d95] text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
+        <button type="button" id="sa-print-qr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print A4 / A5</button>
       </div>
     </div>
   </div>

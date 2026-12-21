@@ -44,7 +44,8 @@
         position: fixed !important;
         inset: 0 !important;
         background: #fff !important;
-        padding: 12px !important;
+        padding: 0 !important;
+        margin: 0 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -54,9 +55,18 @@
         left: 50% !important;
         top: 50% !important;
         transform: translate(-50%, -50%) !important;
-        width: 92% !important;
-        max-width: 680px !important;
+        width: 186mm !important;
+        height: 263mm !important;
+        max-width: 96vw !important;
+        max-height: 96vh !important;
+        aspect-ratio: 1414 / 2000 !important;
         box-shadow: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.print-qr #pqr-qr-frame {
+        width: 132mm !important;
+        height: 132mm !important;
       }
       .no-print { display: none !important; }
     }
@@ -735,87 +745,82 @@
   </div>
 
 
-  <!-- ==================== BIG PHONEPE-STYLE BRANDED QR STANDEE MODAL ==================== -->
-  <div id="patrol-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-3.5 sm:p-5 text-center space-y-3 border border-purple-200 my-auto max-h-[95vh] flex flex-col">
-      <div class="flex items-center justify-between no-print shrink-0">
+  <!-- ==================== CLEAN PHONEPE-STYLE A4/A5 QR STANDEE MODAL ==================== -->
+  <div id="patrol-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl p-3 sm:p-4 text-center space-y-2.5 border border-purple-200 my-auto max-h-[96vh] flex flex-col">
+      <!-- Top Modal Bar (hidden in print) -->
+      <div class="flex items-center justify-between no-print shrink-0 px-1">
         <div class="flex items-center gap-2 min-w-0">
-          <img src="./icon-192.png" alt="GharAxis" class="w-7 h-7 rounded-lg shadow-xs shrink-0" />
-          <h2 id="pqr-modal-heading" class="text-sm font-extrabold text-slate-900 truncate">GharAxis QR Standee Poster</h2>
+          <img src="./icon-192.png" alt="GharAxis" class="w-6 h-6 rounded-lg shrink-0" />
+          <h2 id="pqr-modal-heading" class="text-sm font-extrabold text-slate-900 truncate">GharAxis QR Standee</h2>
         </div>
         <button type="button" id="close-pqr-btn" class="text-slate-400 hover:text-slate-800 font-bold text-2xl leading-none px-1">&times;</button>
       </div>
 
-      <!-- Scrollable Standee Preview -->
-      <div class="overflow-y-auto flex-1 pr-0.5">
-        <div id="pqr-poster-card" class="rounded-3xl overflow-hidden border-[3px] border-purple-800 bg-white shadow-xl text-center">
-          <!-- PhonePe-Inspired Royal Purple Brand Header -->
-          <div class="bg-gradient-to-r from-[#3b0764] via-[#5b21b6] to-[#312e81] text-white px-4 py-3.5 flex items-center justify-between gap-2.5 border-b-4 border-amber-400">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-11 h-11 rounded-2xl bg-white p-1 shadow-md shrink-0">
-                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-xl object-cover" />
+      <!-- Clean Scrollable A4/A5 Standee Preview (Exact 1414:2000 ratio) -->
+      <div class="overflow-y-auto flex-1 flex justify-center">
+        <div id="pqr-poster-card" class="w-full max-w-[420px] min-h-fit sm:aspect-[1414/2000] rounded-2xl overflow-hidden border-[3px] border-[#5f259f] bg-white shadow-lg flex flex-col justify-between text-center">
+          <!-- 1. Clean Centered PhonePe-Purple Header -->
+          <div class="bg-[#5f259f] text-white px-4 py-3 border-b-[3px] border-amber-400 shrink-0">
+            <div class="flex items-center justify-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white p-0.5 shadow-sm shrink-0">
+                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-[10px] object-cover" />
               </div>
-              <div class="text-left min-w-0">
-                <p id="pqr-app-name" class="text-xl font-black tracking-tight leading-none text-white">GharAxis</p>
-                <p class="text-[9px] font-bold tracking-[0.14em] text-purple-200 uppercase mt-1">Smart Society &amp; Security</p>
-              </div>
+              <span id="pqr-app-name" class="text-2xl font-black tracking-tight leading-none text-white">GharAxis</span>
             </div>
-            <span id="pqr-mode-pill" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider shrink-0">Official QR</span>
+            <p id="pqr-mode-pill" class="text-[9px] font-bold tracking-[0.2em] text-purple-100 uppercase mt-1.5">Smart Society App</p>
           </div>
 
-          <div class="px-4 pt-3.5 pb-3 bg-gradient-to-b from-purple-50/70 via-white to-white space-y-2.5">
-            <!-- Headline & CTA -->
-            <div class="space-y-0.5">
-              <p id="pqr-cta" class="inline-block px-3 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-extrabold uppercase tracking-widest border border-purple-200">SCAN HERE TO OPEN APP</p>
-              <p id="pqr-title" class="text-lg font-black text-slate-950 leading-tight pt-1">Checkpoint / Society QR</p>
-              <p id="pqr-meta" class="text-[11px] font-semibold text-slate-600">Scan with Phone Camera / GharAxis App</p>
+          <!-- 2. Main Airy Body: Short Heading + HUGE Dominant QR + Single ID Pill -->
+          <div class="flex-1 flex flex-col items-center justify-between px-4 py-3 bg-white min-h-0">
+            <div class="shrink-0">
+              <p id="pqr-title" class="text-base sm:text-lg font-black text-[#5f259f] uppercase tracking-wider leading-tight">SCAN TO OPEN APP</p>
+              <p id="pqr-meta" class="text-[10px] font-semibold text-slate-500 mt-0.5 hidden"></p>
             </div>
 
-            <!-- HUGE Crisp QR Code with Corner Brackets & Centered App Logo -->
-            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto rounded-2xl bg-white p-2.5 border-2 border-purple-200 shadow-inner flex items-center justify-center">
-              <span class="absolute top-1 left-1 w-5 h-5 border-t-4 border-l-4 border-purple-700 rounded-tl-lg pointer-events-none"></span>
-              <span class="absolute top-1 right-1 w-5 h-5 border-t-4 border-r-4 border-purple-700 rounded-tr-lg pointer-events-none"></span>
-              <span class="absolute bottom-1 left-1 w-5 h-5 border-b-4 border-l-4 border-purple-700 rounded-bl-lg pointer-events-none"></span>
-              <span class="absolute bottom-1 right-1 w-5 h-5 border-b-4 border-r-4 border-purple-700 rounded-br-lg pointer-events-none"></span>
-              <img id="pqr-img" src="" crossorigin="anonymous" alt="GharAxis QR Code" class="w-full h-full object-contain rounded-lg" />
+            <!-- HUGE Uncluttered QR Frame (~72% width!) -->
+            <div id="pqr-qr-frame" class="relative w-[74%] max-w-[296px] aspect-square my-1.5 rounded-2xl bg-white p-2 border border-purple-200 flex items-center justify-center shrink-0">
+              <span class="absolute top-0 left-0 w-5 h-5 border-t-[3px] border-l-[3px] border-[#5f259f] rounded-tl-xl pointer-events-none"></span>
+              <span class="absolute top-0 right-0 w-5 h-5 border-t-[3px] border-r-[3px] border-[#5f259f] rounded-tr-xl pointer-events-none"></span>
+              <span class="absolute bottom-0 left-0 w-5 h-5 border-b-[3px] border-l-[3px] border-[#5f259f] rounded-bl-xl pointer-events-none"></span>
+              <span class="absolute bottom-0 right-0 w-5 h-5 border-b-[3px] border-r-[3px] border-[#5f259f] rounded-br-xl pointer-events-none"></span>
+              <img id="pqr-img" src="" crossorigin="anonymous" alt="GharAxis QR Code" class="w-full h-full object-contain" />
               <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-lg border-2 border-purple-700 flex items-center justify-center">
+                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-md border-2 border-[#5f259f] flex items-center justify-center">
                   <img src="./icon-192.png" alt="GharAxis" class="w-full h-full rounded-lg object-cover" />
                 </div>
               </div>
             </div>
 
-            <!-- Big Code / Society ID Pill -->
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100/90 border-2 border-purple-300 shadow-xs">
-              <span id="pqr-code-label" class="text-[10px] font-black text-purple-800 uppercase tracking-wider">CODE:</span>
-              <span id="pqr-code" class="text-sm font-mono font-black text-purple-950 tracking-widest">0001</span>
+            <!-- Single Clean ID / Code Pill (No duplicate ID!) -->
+            <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-purple-50 border border-purple-300 shrink-0">
+              <span id="pqr-code-label" class="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider">SOC ID:</span>
+              <span id="pqr-code" class="text-xs sm:text-sm font-mono font-black text-[#3b0764] tracking-widest">0001</span>
             </div>
 
-            <!-- Complete Society Information Card -->
-            <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden text-center shadow-xs">
-              <div class="h-1 bg-gradient-to-r from-purple-700 via-indigo-600 to-emerald-500"></div>
-              <div class="px-3.5 py-2.5 space-y-1">
-                <p id="pqr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-snug">GharAxis Society</p>
-                <p id="pqr-soc-id-line" class="text-[11px] font-bold text-purple-900">Society ID: <span id="pqr-soc-id" class="font-mono font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-950">0001</span></p>
-                <p id="pqr-soc-address" class="text-[11px] text-slate-700 font-medium leading-snug"></p>
-                <p id="pqr-soc-contact" class="text-[11px] text-indigo-800 font-bold leading-snug"></p>
-                <p id="pqr-soc-details" class="text-[10px] text-slate-600 font-semibold leading-snug"></p>
-                <p id="pqr-link-line" class="text-[10px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
-              </div>
+            <!-- Clean Airy Society Info Zone (No heavy nested grey card) -->
+            <div class="w-full pt-2.5 mt-1 border-t border-slate-200 space-y-0.5 shrink-0">
+              <p id="pqr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-tight">GharAxis Society</p>
+              <p id="pqr-soc-address" class="text-[10px] text-slate-600 font-medium leading-snug line-clamp-2"></p>
+              <p id="pqr-soc-contact" class="text-[10px] text-indigo-800 font-bold leading-snug truncate"></p>
+              <p id="pqr-soc-details" class="text-[9.5px] text-slate-500 font-semibold leading-snug line-clamp-2"></p>
+              <p id="pqr-link-line" class="text-[9.5px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
             </div>
           </div>
 
-          <!-- Dark Footer Brand Bar -->
-          <div class="bg-slate-950 text-white px-3 py-2 text-center">
-            <p class="text-[11px] font-extrabold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
-            <p id="pqr-footer-note" class="text-[9px] text-slate-300 mt-0.5">Matte print / lamination recommended • Works with phone camera &amp; GharAxis App</p>
+          <!-- 3. Slim Minimal Footer -->
+          <div class="bg-slate-950 text-white px-3 py-2 text-center shrink-0">
+            <p class="text-[10px] font-bold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0 pt-0.5">
-        <button type="button" id="download-pqr-btn" class="py-2.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 hover:opacity-95 text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
-        <button type="button" id="print-pqr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print Standee</button>
+      <!-- Print Tip Outside Poster (no-print) -->
+      <p id="pqr-tip-note" class="text-[10px] text-slate-500 no-print shrink-0">A4 / A5 standee size (1414 × 2000 px HD PNG) • Matte print / lamination recommended</p>
+
+      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0">
+        <button type="button" id="download-pqr-btn" class="py-2.5 rounded-xl bg-[#5f259f] hover:bg-[#4c1d95] text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
+        <button type="button" id="print-pqr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print A4 / A5</button>
       </div>
     </div>
   </div>
@@ -1590,7 +1595,7 @@
         evMeters: [], elections: [], permits: [], qrPasses: [], carpool: [],
         lostFound: [], bloodCare: [], sharing: [], dailyVendors: [],
         smartInfra: [], govCompliance: [], safetyLogs: [], communityExtras: [],
-        guards: [], events: [], idVerifications: []
+        guards: [], events: [], idVerifications: [], patrolLeaves: []
       };
     }
 
@@ -1652,7 +1657,8 @@
           communityExtras: state.communityExtras,
           guards: state.guards,
           events: state.events,
-          idVerifications: state.idVerifications
+          idVerifications: state.idVerifications,
+          patrolLeaves: state.patrolLeaves || []
         }));
       } catch (_) {}
     }
@@ -7422,6 +7428,82 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+
+    function getPatrolSlots(sch) {
+      if (Array.isArray(sch?.slots) && sch.slots.length) {
+        return sch.slots.map((s, i) => ({
+          time: String(s?.time || "23:00").trim(),
+          guardId: String(s?.guardId || sch?.guardId || "").trim(),
+          guardName: String(s?.guardName || sch?.guardName || "").trim(),
+          index: i + 1
+        }));
+      }
+      const rawTimes = Array.isArray(sch?.times) && sch.times.length
+        ? sch.times
+        : String(sch?.time || "23:00").split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+      const list = rawTimes.length ? rawTimes : ["23:00"];
+      return list.map((t, i) => ({
+        time: t,
+        guardId: String(sch?.guardId || "").trim(),
+        guardName: String(sch?.guardName || "").trim(),
+        index: i + 1
+      }));
+    }
+
+    function formatGuardOptionLabel(g) {
+      if (!g) return "";
+      const gid = String(g.guardId || g.id || "").trim();
+      const nm = String(g.fullName || g.name || "").trim();
+      return nm && nm !== gid ? `${nm} (${gid})` : gid;
+    }
+
+    function findGuardById(gid) {
+      const target = String(gid || "").trim().toUpperCase();
+      if (!target) return null;
+      return (state.guards || []).find((g) => String(g.guardId || g.id || "").trim().toUpperCase() === target) || null;
+    }
+
+    function getApprovedLeaveForGuard(guardId, dateStr, slotTime = "") {
+      const gid = String(guardId || "").trim().toUpperCase();
+      if (!gid) return null;
+      const d = dateStr || todayStr();
+      return (state.patrolLeaves || []).find((lv) =>
+        lv.status === "Approved" &&
+        String(lv.guardId || "").toUpperCase() === gid &&
+        d >= String(lv.fromDate || "") &&
+        d <= String(lv.toDate || lv.fromDate || "") &&
+        (!lv.slotTime || !slotTime || lv.slotTime === "ALL" || lv.slotTime === slotTime)
+      ) || null;
+    }
+
+    function getEffectiveSlotGuard(sch, slotObj, dateStr = "") {
+      const d = dateStr || todayStr();
+      const origId = String(slotObj?.guardId || sch?.guardId || "").trim();
+      const origName = String(slotObj?.guardName || sch?.guardName || findGuardById(origId)?.fullName || origId).trim();
+      const leaveHit = getApprovedLeaveForGuard(origId, d, slotObj?.time || "");
+      if (leaveHit && leaveHit.backupGuardId) {
+        const bId = String(leaveHit.backupGuardId).trim();
+        const bName = String(leaveHit.backupGuardName || findGuardById(bId)?.fullName || bId).trim();
+        return { guardId: bId, guardName: bName, isBackup: true, onLeaveGuardId: origId, onLeaveGuardName: origName };
+      }
+      return { guardId: origId, guardName: origName, isBackup: false, onLeaveGuardId: "", onLeaveGuardName: "" };
+    }
+
+    function buildGuardSelectOptionsHtml(selectedId = "") {
+      const guards = state.guards || [];
+      const sel = String(selectedId || "").toUpperCase();
+      const opts = [`<option value="">-- Select Watchman (Name + ID) --</option>`];
+      guards.forEach((g) => {
+        const gid = String(g.guardId || g.id || "").trim();
+        const lbl = formatGuardOptionLabel(g);
+        opts.push(`<option value="${escapeHtml(gid)}" ${gid.toUpperCase() === sel ? "selected" : ""}>${escapeHtml(lbl)}</option>`);
+      });
+      if (sel && !guards.some((g) => String(g.guardId || g.id || "").toUpperCase() === sel)) {
+        opts.push(`<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)}</option>`);
+      }
+      return opts.join("");
+    }
+
     function getMissedPatrolRounds() {
       const schedules = state.society?.patrolSchedules || [];
       if (!schedules.length) return [];
@@ -7429,14 +7511,27 @@
       const nowMins = now.getHours() * 60 + now.getMinutes();
       const today = todayStr();
       const logs = (state.safetyLogs || []).filter((x) => x.date === today && x.kind === "Patrol Round");
-      return schedules.filter((sch) => {
-        const [hh, mm] = String(sch.time || "23:00").split(":").map(Number);
-        if (isNaN(hh) || isNaN(mm)) return false;
-        const dueMins = hh * 60 + mm + (Number(sch.graceMinutes) || 15);
-        if (nowMins < dueMins) return false;
-        const done = logs.some((l) => l.checkpoint === sch.checkpoint && l.shift === sch.shift);
-        return !done;
+      const missedItems = [];
+      schedules.forEach((sch) => {
+        const slots = getPatrolSlots(sch);
+        const grace = Number(sch.graceMinutes) || 15;
+        slots.forEach((sl, idx) => {
+          const [hh, mm] = String(sl.time || "23:00").split(":").map(Number);
+          if (isNaN(hh) || isNaN(mm)) return;
+          const dueMins = hh * 60 + mm + grace;
+          if (nowMins < dueMins) return;
+          const done = logs.some((l) =>
+            l.checkpoint === sch.checkpoint &&
+            l.shift === sch.shift &&
+            (l.slotTime === sl.time || (!l.slotTime && idx === 0))
+          );
+          if (!done) {
+            const eff = getEffectiveSlotGuard(sch, sl, today);
+            missedItems.push({ ...sch, id: `${sch.id}__${sl.time}`, scheduleId: sch.id, time: sl.time, slotIndex: idx + 1, guardId: eff.guardId, guardName: eff.guardName });
+          }
+        });
       });
+      return missedItems;
     }
 
     function renderPatrolAlertBanner() {
@@ -7482,50 +7577,161 @@
 
     function renderPatrolTab() {
       const isAdmin = state.role === "admin";
+      const isGuard = state.role === "guard";
       const schedules = state.society?.patrolSchedules || [];
       const today = todayStr();
       const todayLogs = (state.safetyLogs || []).filter((x) => x.date === today && x.kind === "Patrol Round");
       const missed = getMissedPatrolRounds();
+      const maxSlots = Number(state.society?.patrolMaxSlots) || 0;
+      const allowCustom = state.society?.patrolAllowCustomTimes !== false;
+      const leaves = state.patrolLeaves || [];
+      const myLeaves = leaves.filter((lv) => String(lv.guardId || "").toUpperCase() === String(state.flatNo || "").toUpperCase());
+      const guardOptionsHtml = buildGuardSelectOptionsHtml("");
+      const allSlotChoices = Array.from(new Set(schedules.flatMap((s) => getPatrolSlots(s).map((x) => x.time))));
 
       return `
         ${isAdmin ? `
           <section class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-sm font-bold text-slate-900">🛡️ Set Day / Night Patrol Checkpoints &amp; Schedule</h2>
-                <p class="text-[11px] text-slate-500">Anti-Photo Cheat: Live Camera QR Scan + GPS 2m Lock (No Gallery Upload)</p>
+                <h2 class="text-sm font-bold text-slate-900">🛡️ Set Multi-Slot Patrol QR &amp; Watchman Duty</h2>
+                <p class="text-[11px] text-slate-500">Ekach QR 10:00, 12:00, 14:00, 16:00, 20:00 ase vegvegalya veli scan hoto; pratyek veli Watchman Name + ID nivda</p>
               </div>
               <button type="button" data-open-society-qr="1" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 text-white text-[11px] font-bold shrink-0">📱 Society QR Standee</button>
             </div>
-            <form id="form-add-patrol-schedule" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <input name="checkpoint" required placeholder="Checkpoint Name (e.g., Basement Pillar 4)" class="px-3 py-2 rounded-xl border border-slate-300" />
-              <select name="shift" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                <option value="Night Round">Night Round</option>
-                <option value="Day Round">Day Round</option>
-              </select>
-              <input name="time" type="time" required value="23:00" class="px-3 py-2 rounded-xl border border-slate-300" />
-              <input name="graceMinutes" type="number" min="5" max="120" value="15" placeholder="Grace (mins)" class="px-3 py-2 rounded-xl border border-slate-300" />
-              <input name="secretCode" required placeholder="Checkpoint QR / Code (e.g., BSM-409)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" />
-              <div class="flex gap-1.5">
-                <input id="patrol-gps-inp" name="gps" readonly placeholder="GPS Lock (Optional)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px]" />
-                <button type="button" id="capture-patrol-gps-btn" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">📍 GPS</button>
+            <form id="form-add-patrol-schedule" class="space-y-2.5 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input name="checkpoint" required placeholder="Checkpoint Name (e.g., Basement Pillar 4)" class="px-3 py-2 rounded-xl border border-slate-300" />
+                <select name="shift" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="Day &amp; Night Rounds">Day &amp; Night Rounds</option>
+                  <option value="Night Round">Night Round</option>
+                  <option value="Day Round">Day Round</option>
+                </select>
+                <input name="secretCode" required placeholder="Single QR / Code (e.g., BSM-409)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" />
+                <div class="flex gap-1.5">
+                  <input id="patrol-gps-inp" name="gps" readonly placeholder="GPS Lock (Optional)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px]" />
+                  <button type="button" id="capture-patrol-gps-btn" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">📍 GPS</button>
+                </div>
               </div>
-              <select name="verifyMode" class="sm:col-span-2 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 font-semibold text-slate-800">
+
+              <div class="p-3 rounded-xl bg-purple-50/80 border border-purple-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-extrabold text-purple-950">⏰ Time Slots &amp; Watchman (Name + ID)</span>
+                  <span class="px-2 py-0.5 rounded-full bg-purple-900 text-white text-[10px] font-bold">
+                    Limit: ${maxSlots > 0 ? `${maxSlots} slots/QR (Super Admin)` : "Unlimited (Super Admin)"}
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${["10:00", "12:00", "14:00", "16:00", "20:00"].map((pt) => `
+                    <button type="button" data-patrol-preset="${pt}" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-300 text-purple-900 font-mono font-bold text-[11px]">+ ${pt}</button>
+                  `).join("")}
+                </div>
+                <div id="patrol-slots-list" class="space-y-1.5">
+                  <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 patrol-slot-row">
+                    <span class="text-[10px] font-bold text-slate-600 w-14 shrink-0">Round 1</span>
+                    <input name="slotTimes[]" type="${allowCustom ? "time" : "text"}" required value="10:00" ${!allowCustom ? `list="patrol-fixed-times"` : ""} class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" />
+                    <select name="slotGuards[]" class="flex-1 min-w-[150px] px-2 py-1.5 rounded-lg border border-indigo-200 bg-white font-semibold">${guardOptionsHtml}</select>
+                    <button type="button" class="remove-slot-btn px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px] shrink-0">✕</button>
+                  </div>
+                </div>
+                <datalist id="patrol-fixed-times">
+                  <option value="10:00"><option value="12:00"><option value="14:00"><option value="16:00"><option value="20:00">
+                </datalist>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <button type="button" id="add-patrol-slot-btn" class="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-[11px]">+ Add Time Slot</button>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-semibold text-slate-600">Grace (mins):</span>
+                    <input name="graceMinutes" type="number" min="5" max="120" value="15" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              <select name="verifyMode" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 font-semibold text-slate-800">
                 <option value="both">Watchman Option: Both (Scan QR kiwa Code Taka)</option>
                 <option value="qr">QR Scan Only (Live Camera)</option>
                 <option value="code">Code Entry Only (Manual Code)</option>
               </select>
-              <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">+ Add Patrol Checkpoint</button>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">+ Add Patrol Checkpoint (Multi-Slot QR)</button>
             </form>
+          </section>` : ""}
+
+        ${isGuard ? `
+          <section class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">🏖️ Watchman Suttti / Leave Request</h2>
+              <p class="text-[11px] text-slate-500">Sutti ghyaychi asel tar direct Secretary la request pathva (Approve jhalyavar backup watchman assign hoto)</p>
+            </div>
+            <form id="form-patrol-leave" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">From Date *</label>
+                <input name="fromDate" type="date" required value="${today}" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">To Date *</label>
+                <input name="toDate" type="date" required value="${today}" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <select name="slotTime" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="ALL">All Slots / Full Day</option>
+                ${allSlotChoices.map((t) => `<option value="${escapeHtml(t)}">Slot ${escapeHtml(t)}</option>`).join("")}
+              </select>
+              <input name="reason" required placeholder="Reason (e.g., Family / Medical)" class="px-3 py-2 rounded-xl border border-slate-300" />
+              <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">📤 Send Leave Request to Secretary</button>
+            </form>
+            ${myLeaves.length ? `
+              <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                <p class="text-[11px] font-bold text-slate-700">My Leave Requests (${myLeaves.length})</p>
+                ${myLeaves.map((lv) => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <p class="font-bold text-slate-900">${escapeHtml(lv.fromDate)} → ${escapeHtml(lv.toDate)} <span class="text-indigo-700">(${escapeHtml(lv.slotTime || "ALL")})</span></p>
+                      <p class="text-[11px] text-slate-500">${escapeHtml(lv.reason || "")}${lv.backupGuardName ? ` • Backup: <strong>${escapeHtml(lv.backupGuardName)} (${escapeHtml(lv.backupGuardId)})</strong>` : ""}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${lv.status === "Approved" ? "bg-emerald-100 text-emerald-800" : lv.status === "Rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-900"}">${escapeHtml(lv.status)}</span>
+                  </div>
+                `).join("")}
+              </div>` : ""}
+          </section>` : ""}
+
+        ${isAdmin && leaves.length ? `
+          <section class="bg-white rounded-2xl p-4 border border-amber-300 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">📋 Watchman Leave Requests (${leaves.length})</h3>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">${leaves.filter((x) => x.status === "Pending").length} Pending</span>
+            </div>
+            <div class="space-y-2">
+              ${leaves.map((lv) => {
+                const otherGuards = (state.guards || []).filter((g) => String(g.guardId || g.id || "").toUpperCase() !== String(lv.guardId || "").toUpperCase());
+                return `
+                  <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p class="font-bold text-slate-900">${escapeHtml(lv.guardName || lv.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(lv.guardId)})</span> • ${escapeHtml(lv.fromDate)} → ${escapeHtml(lv.toDate)} <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">${escapeHtml(lv.slotTime || "ALL")}</span></p>
+                        <p class="text-[11px] text-slate-600">Reason: ${escapeHtml(lv.reason || "—")}</p>
+                        ${lv.backupGuardId ? `<p class="text-[11px] text-emerald-800 font-bold">✓ Backup Assigned: ${escapeHtml(lv.backupGuardName || lv.backupGuardId)} (${escapeHtml(lv.backupGuardId)})</p>` : ""}
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${lv.status === "Approved" ? "bg-emerald-100 text-emerald-800" : lv.status === "Rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-200 text-amber-950"}">${escapeHtml(lv.status)}</span>
+                    </div>
+                    ${lv.status === "Pending" ? `
+                      <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/70">
+                        <select id="backup-guard-${escapeHtml(lv.id)}" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                          <option value="">-- Backup Watchman Select Kara --</option>
+                          ${otherGuards.map((g) => `<option value="${escapeHtml(g.guardId || g.id)}">${escapeHtml(formatGuardOptionLabel(g))}</option>`).join("")}
+                        </select>
+                        <button type="button" data-approve-leave="${escapeHtml(lv.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">✓ Approve &amp; Swap</button>
+                        <button type="button" data-reject-leave="${escapeHtml(lv.id)}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">✕ Reject</button>
+                      </div>` : ""}
+                  </div>`;
+              }).join("")}
+            </div>
           </section>` : ""}
 
         <section class="bg-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Anti-Photo-Cheat Live Scanner</p>
+              <p class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Multi-Slot Same QR Scanner</p>
               <h2 class="text-sm font-bold">Scan Checkpoint (Live Camera + GPS Only)</h2>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold">${todayLogs.length}/${schedules.length} Done</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold">${todayLogs.length} Logs Today</span>
           </div>
           <div id="patrol-cam-wrap" class="hidden space-y-2">
             <video id="patrol-live-video" autoplay playsinline muted class="w-full max-h-56 rounded-xl bg-black object-cover border border-emerald-500"></video>
@@ -7534,27 +7740,49 @@
               <span id="patrol-scan-status" class="text-[11px] text-emerald-300 self-center">Point live camera at checkpoint QR / verify code...</span>
             </div>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             ${!schedules.length ? `<p class="text-xs text-slate-400 py-3">No patrol checkpoints scheduled yet. Secretary can add checkpoints above.</p>` : schedules.map((sch) => {
-              const isDone = todayLogs.some((l) => l.checkpoint === sch.checkpoint && l.shift === sch.shift);
-              const isMissed = missed.some((m) => m.id === sch.id);
+              const slots = getPatrolSlots(sch);
+              const doneSlots = slots.filter((sl, sIdx) => todayLogs.some((l) => l.checkpoint === sch.checkpoint && l.shift === sch.shift && (l.slotTime === sl.time || (!l.slotTime && sIdx === 0))));
+              const allDone = slots.length > 0 && doneSlots.length === slots.length;
               return `
-                <div class="p-3 rounded-xl bg-slate-800 border ${isDone ? "border-emerald-500" : isMissed ? "border-rose-500" : "border-slate-700"} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div>
-                    <p class="font-bold text-white">${escapeHtml(sch.checkpoint)} <span class="text-[10px] px-2 py-0.5 rounded bg-white/10">${escapeHtml(sch.shift)} @ ${escapeHtml(sch.time)}</span></p>
-                    <p class="text-[11px] ${isDone ? "text-emerald-300" : isMissed ? "text-rose-300" : "text-slate-400"}">
-                      ${isDone ? "✓ Completed Today" : isMissed ? "⚠️ MISSED (Late)" : `Due by ${escapeHtml(sch.time)} (+${sch.graceMinutes || 15}m)`} ${sch.gps ? "• 📍 GPS Locked" : ""}
-                    </p>
+                <div class="p-3.5 rounded-xl bg-slate-800 border ${allDone ? "border-emerald-500" : "border-slate-700"} space-y-2.5 text-xs">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p class="font-bold text-white text-sm">${escapeHtml(sch.checkpoint)} <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 font-mono">${escapeHtml(sch.secretCode || "")}</span></p>
+                      <p class="text-[11px] text-slate-300">${escapeHtml(sch.shift)} • <strong>${doneSlots.length}/${slots.length} Rounds Done</strong> • Grace +${sch.graceMinutes || 15}m ${sch.gps ? "• 📍 GPS Locked" : ""}</p>
+                    </div>
+                    ${isAdmin ? `<div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-print-patrol-qr="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold">🖨️ Single QR</button>
+                      <button type="button" data-del-patrol-sch="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-rose-600/80 text-white font-semibold">Del</button>
+                    </div>` : ""}
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    ${!isDone ? `
-                      ${(sch.verifyMode || "both") !== "code" ? `<button type="button" data-patrol-action="qr" data-patrol-id="${escapeHtml(sch.id)}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">📷 Scan QR</button>` : ""}
-                      ${(sch.verifyMode || "both") !== "qr" ? `<button type="button" data-patrol-action="code" data-patrol-id="${escapeHtml(sch.id)}" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold">⌨️ Code Taka</button>` : ""}
-                    ` : ""}
-                    ${isAdmin ? `<button type="button" data-print-patrol-qr="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold">🖨️ QR</button><button type="button" data-del-patrol-sch="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-rose-600/80 text-white font-semibold">Del</button>` : ""}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${slots.map((sl, sIdx) => {
+                      const logHit = todayLogs.find((l) => l.checkpoint === sch.checkpoint && l.shift === sch.shift && (l.slotTime === sl.time || (!l.slotTime && sIdx === 0)));
+                      const isDone = Boolean(logHit);
+                      const isMissed = !isDone && missed.some((m) => m.scheduleId === sch.id && m.time === sl.time);
+                      const eff = getEffectiveSlotGuard(sch, sl, today);
+                      return `
+                        <div class="p-2.5 rounded-lg bg-slate-900/90 border ${isDone ? "border-emerald-600/60" : isMissed ? "border-rose-500/80" : eff.isBackup ? "border-amber-400" : "border-slate-700"} flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="font-mono font-bold text-white">R${sIdx + 1}: ${escapeHtml(sl.time)}</p>
+                            <p class="text-[10px] text-indigo-200 truncate">
+                              ${eff.guardId ? `🛡️ ${escapeHtml(eff.guardName || eff.guardId)} (${escapeHtml(eff.guardId)})` : "Unassigned"}
+                              ${eff.isBackup ? `<span class="ml-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold">Backup (Leave: ${escapeHtml(eff.onLeaveGuardId)})</span>` : ""}
+                            </p>
+                            <p class="text-[10px] ${isDone ? "text-emerald-300" : isMissed ? "text-rose-300" : "text-slate-400"}">
+                              ${isDone ? `✓ Scanned @ ${escapeHtml(logHit.time || "")}` : isMissed ? "⚠️ Missed" : "Pending"}
+                            </p>
+                          </div>
+                          ${!isDone ? `<div class="flex items-center gap-1 shrink-0">
+                            ${(sch.verifyMode || "both") !== "code" ? `<button type="button" data-patrol-action="qr" data-patrol-id="${escapeHtml(sch.id)}" data-patrol-slot="${escapeHtml(sl.time)}" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px]">📷 QR</button>` : ""}
+                            ${(sch.verifyMode || "both") !== "qr" ? `<button type="button" data-patrol-action="code" data-patrol-id="${escapeHtml(sch.id)}" data-patrol-slot="${escapeHtml(sl.time)}" class="px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10px]">⌨️ Code</button>` : ""}
+                          </div>` : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold shrink-0">Done ✓</span>`}
+                        </div>`;
+                    }).join("")}
                   </div>
-                </div>
-              `;
+                </div>`;
             }).join("")}
           </div>
         </section>
@@ -7563,7 +7791,7 @@
           <h3 class="text-sm font-bold text-slate-900">Today's Patrol Round Logs (${todayLogs.length})</h3>
           ${!todayLogs.length ? `<p class="text-xs text-slate-400">No rounds logged today yet.</p>` : todayLogs.map((l) => `
             <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
-              <span><strong>${escapeHtml(l.checkpoint)}</strong> (${escapeHtml(l.shift)}) • ${escapeHtml(l.guardId || state.flatNo)}</span>
+              <span><strong>${escapeHtml(l.checkpoint)}</strong> ${l.slotTime ? `<span class="font-mono text-emerald-900">[${escapeHtml(l.slotTime)}]</span>` : ""} (${escapeHtml(l.shift)}) • ${escapeHtml(l.guardName ? `${l.guardName} (${l.guardId})` : (l.guardId || state.flatNo))}</span>
               <span class="text-[11px] font-bold text-emerald-700">${escapeHtml(l.date || "")} • ${escapeHtml(l.time || "")} ${l.verifyMethod === "Manual Code" ? "• ⌨️ Code" : "• 📷 QR"} ${l.gpsVerified ? "• 📍 GPS ✓" : ""}</span>
             </div>
           `).join("")}
@@ -7634,12 +7862,99 @@
         return;
       }
 
+      const addSlotBtn = e.target.closest("#add-patrol-slot-btn");
+      if (addSlotBtn) {
+        const list = document.getElementById("patrol-slots-list");
+        const maxSlots = Number(state.society?.patrolMaxSlots) || 0;
+        const rows = list ? list.querySelectorAll(".patrol-slot-row") : [];
+        if (maxSlots > 0 && rows.length >= maxSlots) {
+          return showToast(`Super Admin limit: max ${maxSlots} slots per QR!`, "error");
+        }
+        const allowCustom = state.society?.patrolAllowCustomTimes !== false;
+        const idxN = rows.length + 1;
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap sm:flex-nowrap items-center gap-1.5 patrol-slot-row";
+        row.innerHTML = `<span class="text-[10px] font-bold text-slate-600 w-14 shrink-0">Round ${idxN}</span><input name="slotTimes[]" type="${allowCustom ? "time" : "text"}" required value="22:00" ${!allowCustom ? `list="patrol-fixed-times"` : ""} class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" /><select name="slotGuards[]" class="flex-1 min-w-[150px] px-2 py-1.5 rounded-lg border border-indigo-200 bg-white font-semibold">${buildGuardSelectOptionsHtml("")}</select><button type="button" class="remove-slot-btn px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px] shrink-0">✕</button>`;
+        list?.appendChild(row);
+        return;
+      }
+      const presetBtn = e.target.closest("[data-patrol-preset]");
+      if (presetBtn) {
+        const val = presetBtn.dataset.patrolPreset;
+        const list = document.getElementById("patrol-slots-list");
+        const maxSlots = Number(state.society?.patrolMaxSlots) || 0;
+        const rows = list ? Array.from(list.querySelectorAll(".patrol-slot-row")) : [];
+        const existingVals = rows.map((r) => r.querySelector('input[name="slotTimes[]"]')?.value);
+        if (existingVals.includes(val)) return showToast(`${val} slot aadhiच add aahe.`, "info");
+        if (maxSlots > 0 && rows.length >= maxSlots) {
+          return showToast(`Super Admin limit: max ${maxSlots} slots per QR!`, "error");
+        }
+        if (rows.length === 1 && !existingVals[0]) {
+          rows[0].querySelector('input[name="slotTimes[]"]').value = val;
+        } else {
+          const allowCustom = state.society?.patrolAllowCustomTimes !== false;
+          const idxN = rows.length + 1;
+          const row = document.createElement("div");
+          row.className = "flex flex-wrap sm:flex-nowrap items-center gap-1.5 patrol-slot-row";
+          row.innerHTML = `<span class="text-[10px] font-bold text-slate-600 w-14 shrink-0">Round ${idxN}</span><input name="slotTimes[]" type="${allowCustom ? "time" : "text"}" required value="${escapeHtml(val)}" ${!allowCustom ? `list="patrol-fixed-times"` : ""} class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" /><select name="slotGuards[]" class="flex-1 min-w-[150px] px-2 py-1.5 rounded-lg border border-indigo-200 bg-white font-semibold">${buildGuardSelectOptionsHtml("")}</select><button type="button" class="remove-slot-btn px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px] shrink-0">✕</button>`;
+          list?.appendChild(row);
+        }
+        return;
+      }
+      const remSlotBtn = e.target.closest(".remove-slot-btn");
+      if (remSlotBtn) {
+        const list = document.getElementById("patrol-slots-list");
+        if (list && list.querySelectorAll(".patrol-slot-row").length > 1) {
+          remSlotBtn.closest(".patrol-slot-row")?.remove();
+          list.querySelectorAll(".patrol-slot-row").forEach((r, i) => {
+            const lbl = r.querySelector("span");
+            if (lbl) lbl.textContent = `Round ${i + 1}`;
+          });
+        }
+        return;
+      }
+      const appLeaveBtn = e.target.closest("[data-approve-leave]");
+      if (appLeaveBtn) {
+        const lvId = appLeaveBtn.dataset.approveLeave;
+        const lv = (state.patrolLeaves || []).find((x) => x.id === lvId);
+        if (!lv) return;
+        const backupId = String(document.getElementById(`backup-guard-${lvId}`)?.value || "").trim().toUpperCase();
+        if (!backupId) return showToast("Approve karnyapoorvi backup watchman select kara!", "error");
+        const bObj = findGuardById(backupId);
+        const upd = { status: "Approved", backupGuardId: backupId, backupGuardName: bObj?.fullName || backupId, decidedAt: todayStr() };
+        if (state.demoMode) {
+          Object.assign(lv, upd);
+          saveDemoStore();
+          renderCurrentTab();
+        } else if (db && state.societyId) {
+          await updateDoc(doc(db, "societies", state.societyId, "patrolLeaves", lvId), upd);
+        }
+        showToast(`✓ Leave Approved — Backup: ${upd.backupGuardName} (${backupId})`);
+        return;
+      }
+      const rejLeaveBtn = e.target.closest("[data-reject-leave]");
+      if (rejLeaveBtn) {
+        const lvId = rejLeaveBtn.dataset.rejectLeave;
+        const lv = (state.patrolLeaves || []).find((x) => x.id === lvId);
+        if (!lv) return;
+        const upd = { status: "Rejected", backupGuardId: "", backupGuardName: "", decidedAt: todayStr() };
+        if (state.demoMode) {
+          Object.assign(lv, upd);
+          saveDemoStore();
+          renderCurrentTab();
+        } else if (db && state.societyId) {
+          await updateDoc(doc(db, "societies", state.societyId, "patrolLeaves", lvId), upd);
+        }
+        showToast("Leave Rejected ✓");
+        return;
+      }
       const patActBtn = e.target.closest("[data-patrol-action]");
       if (patActBtn) {
         const sch = (state.society?.patrolSchedules || []).find((x) => x.id === patActBtn.dataset.patrolId);
         if (!sch) return;
         const mode = patActBtn.dataset.patrolAction === "code" ? "code" : "qr";
-        openPatrolVerifyModal(sch, mode);
+        const slotTime = patActBtn.dataset.patrolSlot || getPatrolSlots(sch)[0]?.time || sch.time || "23:00";
+        openPatrolVerifyModal(sch, mode, slotTime);
         return;
       }
     });
@@ -7649,11 +7964,29 @@
       e.preventDefault();
       if (!isFeatureEnabled("safetyLogs")) return showToast("Night Patrol feature Super Admin ne band (OFF) kela aahe.", "error");
       const fd = new FormData(e.target);
+      const maxSlots = Number(state.society?.patrolMaxSlots) || 0;
+      const rows = Array.from(e.target.querySelectorAll(".patrol-slot-row"));
+      const rawSlots = [];
+      const seenT = new Set();
+      rows.forEach((r) => {
+        const t = String(r.querySelector('input[name="slotTimes[]"]')?.value || "").trim();
+        const gid = String(r.querySelector('select[name="slotGuards[]"]')?.value || "").trim().toUpperCase();
+        if (!t || seenT.has(t)) return;
+        seenT.add(t);
+        const gObj = findGuardById(gid);
+        rawSlots.push({ time: t, guardId: gid, guardName: gObj?.fullName || gid });
+      });
+      const slots = rawSlots.length ? rawSlots : [{ time: "23:00", guardId: "", guardName: "" }];
+      if (maxSlots > 0 && slots.length > maxSlots) {
+        return showToast(`Super Admin ne ekach QR sathi max ${maxSlots} time slots limit thevle aahe!`, "error");
+      }
       const item = {
         id: "PS-" + Date.now().toString().slice(-6),
         checkpoint: String(fd.get("checkpoint") || "").trim(),
-        shift: String(fd.get("shift") || "Night Round"),
-        time: String(fd.get("time") || "23:00"),
+        shift: String(fd.get("shift") || "Day & Night Rounds"),
+        time: slots[0].time,
+        times: slots.map((s) => s.time),
+        slots,
         graceMinutes: Number(fd.get("graceMinutes")) || 15,
         secretCode: String(fd.get("secretCode") || "").trim().toUpperCase(),
         gps: String(fd.get("gps") || "").trim(),
@@ -7670,7 +8003,32 @@
     });
 
     // Unified Patrol Verify Controller (Watchman Choice: 📷 Scan QR vs ⌨️ Code Taka)
+
+    appContent.addEventListener("submit", async (e) => {
+      if (e.target.id !== "form-patrol-leave") return;
+      e.preventDefault();
+      if (!isFeatureEnabled("safetyLogs")) return showToast("Night Patrol feature OFF aahe.", "error");
+      const fd = new FormData(e.target);
+      const gid = String(state.flatNo || "WATCHMAN-1").toUpperCase();
+      const gObj = findGuardById(gid);
+      await addRecord("patrolLeaves", {
+        guardId: gid,
+        guardName: gObj?.fullName || gid,
+        fromDate: String(fd.get("fromDate") || todayStr()),
+        toDate: String(fd.get("toDate") || todayStr()),
+        slotTime: String(fd.get("slotTime") || "ALL"),
+        reason: String(fd.get("reason") || "").trim(),
+        status: "Pending",
+        backupGuardId: "",
+        backupGuardName: "",
+        createdAtStr: todayStr()
+      });
+      e.target.reset();
+      showToast("Leave request sent to Secretary ✓");
+    });
+
     let pvActiveSch = null;
+    let pvActiveSlotTime = "";
     let pvGpsOk = true;
     let pvHtml5QrInstance = null;
 
@@ -7678,18 +8036,26 @@
       if (!sch) return;
       stopAllPatrolCameras();
       document.getElementById("patrol-verify-modal")?.classList.add("hidden");
+      const slotLabel = pvActiveSlotTime || getPatrolSlots(sch)[0]?.time || sch.time || "";
+      const slotObj = getPatrolSlots(sch).find((s) => s.time === slotLabel) || { time: slotLabel, guardId: sch.guardId, guardName: sch.guardName };
+      const eff = getEffectiveSlotGuard(sch, slotObj, todayStr());
+      const loggedGuardId = eff.guardId || state.flatNo;
+      const loggedGuardName = eff.guardName || findGuardById(loggedGuardId)?.fullName || loggedGuardId;
       await addRecord("safetyLogs", {
         kind: "Patrol Round",
         checkpoint: sch.checkpoint,
         shift: sch.shift,
-        guardId: state.flatNo,
+        slotTime: slotLabel,
+        guardId: loggedGuardId,
+        guardName: loggedGuardName,
+        isBackupDuty: Boolean(eff.isBackup),
         verifyMethod: methodLabel,
         gpsVerified: Boolean(sch.gps && pvGpsOk),
         time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         date: todayStr(),
-        detail: `${sch.checkpoint} (${sch.shift}) Verified via ${methodLabel}`
+        detail: `${sch.checkpoint} [${slotLabel}] Verified by ${loggedGuardName} via ${methodLabel}`
       });
-      showToast(`✓ ${sch.checkpoint} Patrol Logged (${methodLabel})`);
+      showToast(`✓ ${sch.checkpoint} (${slotLabel}) Logged (${methodLabel})`);
     }
 
     function stopAllPatrolCameras() {
@@ -7775,10 +8141,13 @@
       }
     }
 
-    function openPatrolVerifyModal(sch, startMode = "qr") {
+    function openPatrolVerifyModal(sch, startMode = "qr", slotTime = "") {
       pvActiveSch = sch;
+      pvActiveSlotTime = slotTime || getPatrolSlots(sch)[0]?.time || sch.time || "";
+      const slObj = getPatrolSlots(sch).find((s) => s.time === pvActiveSlotTime) || { time: pvActiveSlotTime };
+      const eff = getEffectiveSlotGuard(sch, slObj, todayStr());
       document.getElementById("pv-sch-id").value = sch.id;
-      document.getElementById("pv-cp-name").textContent = `${sch.checkpoint} (${sch.shift} • Due ${sch.time})`;
+      document.getElementById("pv-cp-name").textContent = `${sch.checkpoint} • ${pvActiveSlotTime}${eff.guardId ? ` • ${eff.guardName || eff.guardId}` : ""}`;
       document.getElementById("pv-code-inp").value = "";
       const allowed = sch.verifyMode || "both";
       const tabsWrap = document.getElementById("pv-mode-tabs");
@@ -7842,13 +8211,13 @@
 
       const contactParts = [];
       if (secName) contactParts.push(`Secretary: ${secName}`);
-      else if (secId) contactParts.push(`Secretary ID: ${secId}`);
-      if (phone) contactParts.push(`Helpline: ${phone}`);
+      else if (secId) contactParts.push(`ID: ${secId}`);
+      if (phone) contactParts.push(`Ph: ${phone}`);
 
       const detailParts = [];
       if (flatsCount > 0) detailParts.push(`Flats: ${flatsCount}`);
-      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 5).join(", ")}${blocks.length > 5 ? "…" : ""}`);
-      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 3).join(", ")}${gates.length > 3 ? "…" : ""}`);
+      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 4).join(", ")}${blocks.length > 4 ? "…" : ""}`);
+      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 2).join(", ")}${gates.length > 2 ? "…" : ""}`);
       if (shopsCount > 0) detailParts.push(`Shops: ${shopsCount}`);
       if (guardsCount > 0) detailParts.push(`Guards: ${guardsCount}`);
 
@@ -7856,7 +8225,7 @@
         socId,
         socName,
         address,
-        contactLine: contactParts.join("  •  "),
+        contactLine: contactParts.join("  |  "),
         detailsLine: detailParts.join("  •  "),
         appUrl,
         displayLink: `${cleanHost}/?soc=${socId}`
@@ -7869,24 +8238,33 @@
       currentQrStandeeData = dataObj;
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || ""; };
-      setTxt("pqr-modal-heading", dataObj.modalHeading || "GharAxis QR Standee Poster");
-      setTxt("pqr-mode-pill", dataObj.modePill || "OFFICIAL QR");
-      setTxt("pqr-cta", dataObj.ctaText || "SCAN HERE TO OPEN APP");
-      setTxt("pqr-title", dataObj.title || info.socName);
-      setTxt("pqr-meta", dataObj.meta || "");
-      setTxt("pqr-code-label", dataObj.codeLabel || "CODE:");
+      setTxt("pqr-modal-heading", dataObj.modalHeading || "GharAxis QR Standee");
+      setTxt("pqr-mode-pill", dataObj.modePill || "SMART SOCIETY APP");
+      setTxt("pqr-title", dataObj.title || "SCAN TO OPEN APP");
+      const metaEl = document.getElementById("pqr-meta");
+      if (metaEl) {
+        metaEl.textContent = dataObj.meta || "";
+        metaEl.classList.toggle("hidden", !dataObj.meta);
+      }
+      setTxt("pqr-code-label", dataObj.codeLabel || "SOC ID:");
       setTxt("pqr-code", dataObj.codeText || info.socId);
       setTxt("pqr-soc-name", info.socName);
-      setTxt("pqr-soc-id", info.socId);
-      setTxt("pqr-soc-address", info.address ? `📍 ${info.address}` : "");
+      setTxt("pqr-soc-address", info.address);
+      const addrEl = document.getElementById("pqr-soc-address");
+      if (addrEl) addrEl.classList.toggle("hidden", !info.address);
       setTxt("pqr-soc-contact", info.contactLine);
-      setTxt("pqr-soc-details", info.detailsLine);
-      setTxt("pqr-link-line", dataObj.linkLine || `🌐 ${info.displayLink}`);
-      setTxt("pqr-footer-note", dataObj.footerNote || "Matte print / lamination recommended • Works with phone camera & GharAxis App");
+      const cntEl = document.getElementById("pqr-soc-contact");
+      if (cntEl) cntEl.classList.toggle("hidden", !info.contactLine);
+      const detailsTxt = dataObj.detailsLineOverride || info.detailsLine;
+      setTxt("pqr-soc-details", detailsTxt);
+      const detEl = document.getElementById("pqr-soc-details");
+      if (detEl) detEl.classList.toggle("hidden", !detailsTxt);
+      setTxt("pqr-link-line", dataObj.linkLine || info.displayLink);
+      setTxt("pqr-tip-note", dataObj.tipNote || "A4 / A5 exact ratio (1414 × 2000 px HD PNG) • Matte print / lamination recommended");
 
       const qrImgEl = document.getElementById("pqr-img");
       if (qrImgEl) {
-        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&ecc=H&margin=4&color=1e1b4b&bgcolor=ffffff&data=${encodeURIComponent(dataObj.qrPayload)}`;
+        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&ecc=H&margin=2&color=111827&bgcolor=ffffff&data=${encodeURIComponent(dataObj.qrPayload)}`;
       }
       document.getElementById("patrol-qr-modal")?.classList.remove("hidden");
     }
@@ -7931,8 +8309,9 @@
     }
 
     async function downloadGharAxisStandeePng(d, qrImgSrc) {
-      const W = 1200;
-      const H = 1920;
+      // Exact ISO A4 / A5 aspect ratio (1 : 1.414) -> fits acrylic standees cleanly!
+      const W = 1414;
+      const H = 2000;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -7946,234 +8325,202 @@
         im.src = src;
       });
 
-      // Outer white canvas & thick royal purple PhonePe-style standee frame
+      // Pure white outer margin & refined PhonePe-purple border (no chunky double frame)
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, H);
-      drawRoundedRectCanvas(ctx, 18, 18, W - 36, H - 36, 48);
+      drawRoundedRectCanvas(ctx, 20, 20, W - 40, H - 40, 46);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.lineWidth = 18;
-      ctx.strokeStyle = "#4c1d95";
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "#5f259f";
       ctx.stroke();
 
-      // Clip interior to rounded standee
       ctx.save();
-      drawRoundedRectCanvas(ctx, 27, 27, W - 54, H - 54, 40);
+      drawRoundedRectCanvas(ctx, 25, 25, W - 50, H - 50, 42);
       ctx.clip();
 
-      // Subtle top background tint
-      const bodyGrad = ctx.createLinearGradient(0, 270, 0, 1280);
-      bodyGrad.addColorStop(0, "#f5f3ff");
-      bodyGrad.addColorStop(1, "#ffffff");
-      ctx.fillStyle = bodyGrad;
-      ctx.fillRect(0, 270, W, 1010);
-
-      // Royal purple header band
-      const hdrGrad = ctx.createLinearGradient(0, 0, W, 280);
-      hdrGrad.addColorStop(0, "#3b0764");
-      hdrGrad.addColorStop(0.55, "#5b21b6");
-      hdrGrad.addColorStop(1, "#312e81");
-      ctx.fillStyle = hdrGrad;
-      ctx.fillRect(0, 0, W, 276);
-
-      // Gold accent bar
+      // 1. Clean Centered PhonePe-Purple Header (y: 25 -> 249)
+      ctx.fillStyle = "#5f259f";
+      ctx.fillRect(0, 0, W, 249);
       ctx.fillStyle = "#fbbf24";
-      ctx.fillRect(0, 276, W, 14);
+      ctx.fillRect(0, 249, W, 8);
 
-      // Load high-res app logo
       let logoImg = null;
       try { logoImg = await loadImg("./icon-512.png"); } catch (_) {
         try { logoImg = await loadImg("./icon-192.png"); } catch (_) {}
       }
 
+      // Centered Logo + GharAxis wordmark lockup
+      ctx.font = "900 84px sans-serif";
+      const brandText = "GharAxis";
+      const brandW = ctx.measureText(brandText).width;
+      const lockLogo = logoImg ? 104 : 0;
+      const lockGap = logoImg ? 26 : 0;
+      const lockTotalW = lockLogo + lockGap + brandW;
+      const lockStartX = (W - lockTotalW) / 2;
+
       if (logoImg) {
-        drawRoundedRectCanvas(ctx, 76, 72, 146, 146, 30);
+        drawRoundedRectCanvas(ctx, lockStartX, 62, 104, 104, 24);
         ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.save();
-        drawRoundedRectCanvas(ctx, 86, 82, 126, 126, 22);
+        drawRoundedRectCanvas(ctx, lockStartX + 6, 68, 92, 92, 18);
         ctx.clip();
-        ctx.drawImage(logoImg, 86, 82, 126, 126);
+        ctx.drawImage(logoImg, lockStartX + 6, 68, 92, 92);
         ctx.restore();
       }
-
-      // App Name & Tagline
       ctx.textAlign = "left";
       ctx.fillStyle = "#ffffff";
-      ctx.font = "900 78px sans-serif";
-      ctx.fillText("GharAxis", logoImg ? 252 : 80, 148);
-      ctx.fillStyle = "#ddd6fe";
-      ctx.font = "bold 24px sans-serif";
-      ctx.fillText("SMART HOUSING SOCIETY & SECURITY", logoImg ? 254 : 80, 192);
+      ctx.fillText(brandText, lockStartX + lockLogo + lockGap, 144);
 
-      // Top-right gold pill badge
-      const pillTxt = String(d.modePill || "OFFICIAL QR").toUpperCase();
-      ctx.font = "900 22px sans-serif";
-      const pillW = Math.max(210, ctx.measureText(pillTxt).width + 54);
-      drawRoundedRectCanvas(ctx, W - 72 - pillW, 110, pillW, 66, 33);
-      ctx.fillStyle = "#fbbf24";
-      ctx.fill();
-      ctx.fillStyle = "#0f172a";
+      // Single crisp subtitle line
       ctx.textAlign = "center";
-      ctx.fillText(pillTxt, W - 72 - pillW / 2, 151);
-
-      // CTA Pill
-      const ctaTxt = String(d.ctaText || "SCAN HERE TO OPEN APP").toUpperCase();
-      ctx.font = "900 24px sans-serif";
-      const ctaW = Math.min(920, ctx.measureText(ctaTxt).width + 72);
-      drawRoundedRectCanvas(ctx, (W - ctaW) / 2, 322, ctaW, 56, 28);
       ctx.fillStyle = "#ede9fe";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#c4b5fd";
-      ctx.stroke();
-      ctx.fillStyle = "#4c1d95";
-      ctx.fillText(ctaTxt, W / 2, 358);
+      ctx.font = "800 22px sans-serif";
+      ctx.fillText(String(d.modePill || "SMART SOCIETY APP").toUpperCase().split("").join(" "), W / 2, 208);
 
-      // Main Title & Meta
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "900 46px sans-serif";
-      const titleLines = wrapCanvasLines(ctx, d.title || d.socName, W - 140, 1);
-      ctx.fillText(titleLines[0] || "", W / 2, 444);
+      // 2. Single Clean Headline above QR (y: 257 -> 372)
+      const headTxt = String(d.title || "SCAN TO OPEN APP").toUpperCase();
+      ctx.fillStyle = d.meta ? "#0f172a" : "#5f259f";
+      ctx.font = "900 44px sans-serif";
+      const headLines = wrapCanvasLines(ctx, headTxt, W - 180, 1);
+      ctx.fillText(headLines[0] || "", W / 2, d.meta ? 320 : 332);
 
       if (d.meta) {
-        ctx.fillStyle = "#475569";
-        ctx.font = "700 26px sans-serif";
-        const metaLines = wrapCanvasLines(ctx, d.meta, W - 140, 1);
-        ctx.fillText(metaLines[0] || "", W / 2, 488);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "700 24px sans-serif";
+        const mLines = wrapCanvasLines(ctx, d.meta, W - 180, 1);
+        ctx.fillText(mLines[0] || "", W / 2, 358);
       }
 
-      // MASSIVE QR Code White Frame + Purple Corner Brackets
-      const qrSize = 700;
+      // 3. DOMINANT HUGE QR CODE (1030px outer frame, 960px crisp QR = 73% poster width!)
+      const frameSize = 1030;
+      const qrSize = 960;
+      const fx = (W - frameSize) / 2;
+      const fy = 388;
       const qrX = (W - qrSize) / 2;
-      const qrY = 548;
-      drawRoundedRectCanvas(ctx, qrX - 30, qrY - 30, qrSize + 60, qrSize + 60, 34);
+      const qrY = fy + (frameSize - qrSize) / 2;
+
+      drawRoundedRectCanvas(ctx, fx, fy, frameSize, frameSize, 32);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#ddd6fe";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#e9d5ff";
       ctx.stroke();
 
-      // Corner brackets
-      const bx = qrX - 30, by = qrY - 30, bw = qrSize + 60, bh = qrSize + 60, bl = 64;
-      ctx.strokeStyle = "#5b21b6";
-      ctx.lineWidth = 12;
+      // Sharp clean corner brackets (PhonePe style)
+      const bl = 76;
+      ctx.strokeStyle = "#5f259f";
+      ctx.lineWidth = 10;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by + 26); ctx.arcTo(bx, by, bx + 26, by, 26); ctx.lineTo(bx + bl, by);
-      ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw - 26, by); ctx.arcTo(bx + bw, by, bx + bw, by + 26, 26); ctx.lineTo(bx + bw, by + bl);
-      ctx.moveTo(bx, by + bh - bl); ctx.lineTo(bx, by + bh - 26); ctx.arcTo(bx, by + bh, bx + 26, by + bh, 26); ctx.lineTo(bx + bl, by + bh);
-      ctx.moveTo(bx + bw - bl, by + bh); ctx.lineTo(bx + bw - 26, by + bh); ctx.arcTo(bx + bw, by + bh, bx + bw, by + bh - 26, 26); ctx.lineTo(bx + bw, by + bh - bl);
+      ctx.moveTo(fx, fy + bl); ctx.lineTo(fx, fy + 30); ctx.arcTo(fx, fy, fx + 30, fy, 30); ctx.lineTo(fx + bl, fy);
+      ctx.moveTo(fx + frameSize - bl, fy); ctx.lineTo(fx + frameSize - 30, fy); ctx.arcTo(fx + frameSize, fy, fx + frameSize, fy + 30, 30); ctx.lineTo(fx + frameSize, fy + bl);
+      ctx.moveTo(fx, fy + frameSize - bl); ctx.lineTo(fx, fy + frameSize - 30); ctx.arcTo(fx, fy + frameSize, fx + 30, fy + frameSize, 30); ctx.lineTo(fx + bl, fy + frameSize);
+      ctx.moveTo(fx + frameSize - bl, fy + frameSize); ctx.lineTo(fx + frameSize - 30, fy + frameSize); ctx.arcTo(fx + frameSize, fy + frameSize, fx + frameSize, fy + frameSize - 30, 30); ctx.lineTo(fx + frameSize, fy + frameSize - bl);
       ctx.stroke();
 
       const qrImg = await loadImg(qrImgSrc);
       ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-      // Safe Centered App Logo (~16% of 700px QR width for reliable ECC-H scan!)
+      // Safe small centered app badge (~16.6% of 960px QR for instant ECC-H scanning)
       if (logoImg) {
-        const lSize = 112;
+        const lSize = 136;
+        const pad = 10;
         const lx = (W - lSize) / 2;
         const ly = qrY + (qrSize - lSize) / 2;
-        drawRoundedRectCanvas(ctx, lx - 12, ly - 12, lSize + 24, lSize + 24, 24);
+        drawRoundedRectCanvas(ctx, lx - pad, ly - pad, lSize + pad * 2, lSize + pad * 2, 26);
         ctx.fillStyle = "#ffffff";
         ctx.fill();
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = "#5b21b6";
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#5f259f";
         ctx.stroke();
         ctx.save();
-        drawRoundedRectCanvas(ctx, lx, ly, lSize, lSize, 16);
+        drawRoundedRectCanvas(ctx, lx, ly, lSize, lSize, 18);
         ctx.clip();
         ctx.drawImage(logoImg, lx, ly, lSize, lSize);
         ctx.restore();
       }
 
-      // Big Code / Society ID Pill
-      const codeStr = `${d.codeLabel || "CODE:"} ${d.codeText || d.socId}`;
-      ctx.font = "900 40px monospace";
-      const codeW = Math.min(960, Math.max(460, ctx.measureText(codeStr).width + 96));
-      drawRoundedRectCanvas(ctx, (W - codeW) / 2, 1310, codeW, 82, 41);
-      ctx.fillStyle = "#f3e8ff";
+      // 4. Single Clean ID / Code Pill (Zero duplicate ID below!)
+      const codeStr = `${d.codeLabel || "SOC ID:"} ${d.codeText || d.socId}`;
+      ctx.font = "900 36px monospace";
+      const pillW = Math.min(960, Math.max(430, ctx.measureText(codeStr).width + 92));
+      drawRoundedRectCanvas(ctx, (W - pillW) / 2, 1452, pillW, 74, 37);
+      ctx.fillStyle = "#f5f3ff";
       ctx.fill();
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 3;
       ctx.strokeStyle = "#9333ea";
       ctx.stroke();
       ctx.fillStyle = "#3b0764";
-      ctx.fillText(codeStr, W / 2, 1364);
+      ctx.textAlign = "center";
+      ctx.fillText(codeStr, W / 2, 1502);
 
-      // Complete Society Information Card
-      const cardX = 68, cardY = 1422, cardW = W - 136, cardH = 352;
-      drawRoundedRectCanvas(ctx, cardX, cardY, cardW, cardH, 28);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.stroke();
+      // 5. Hairline Divider & Vertically Balanced Clean Society Info Block (y: 1554 -> 1882)
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(140, 1556, W - 280, 2);
 
-      // Card top gradient strip
-      const cGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY);
-      cGrad.addColorStop(0, "#6d28d9");
-      cGrad.addColorStop(0.5, "#4f46e5");
-      cGrad.addColorStop(1, "#059669");
-      ctx.fillStyle = cGrad;
-      ctx.fillRect(cardX + 18, cardY, cardW - 36, 10);
+      const infoRows = [];
+      const maxInfoW = W - 200;
 
-      let cy = cardY + 62;
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "900 42px sans-serif";
-      for (const ln of wrapCanvasLines(ctx, String(d.socName || "").toUpperCase(), cardW - 72, 2)) {
-        ctx.fillText(ln, W / 2, cy);
-        cy += 48;
-      }
-
-      // Society ID highlight line
-      ctx.fillStyle = "#5b21b6";
-      ctx.font = "900 28px monospace";
-      ctx.fillText(`SOCIETY ID: ${d.socId}`, W / 2, cy + 4);
-      cy += 42;
+      ctx.font = "900 46px sans-serif";
+      const socLines = wrapCanvasLines(ctx, String(d.socName || "").toUpperCase(), maxInfoW, 2);
+      socLines.forEach((t) => infoRows.push({ txt: t, font: "900 46px sans-serif", color: "#0f172a", h: 54 }));
 
       if (d.address) {
-        ctx.fillStyle = "#334155";
-        ctx.font = "600 24px sans-serif";
-        for (const ln of wrapCanvasLines(ctx, d.address, cardW - 80, 2)) {
-          ctx.fillText(ln, W / 2, cy);
-          cy += 32;
-        }
+        ctx.font = "600 26px sans-serif";
+        wrapCanvasLines(ctx, d.address, maxInfoW, 2).forEach((t) => {
+          infoRows.push({ txt: t, font: "600 26px sans-serif", color: "#475569", h: 36 });
+        });
       }
-
       if (d.contactLine) {
-        ctx.fillStyle = "#3730a3";
-        ctx.font = "800 24px sans-serif";
-        for (const ln of wrapCanvasLines(ctx, d.contactLine, cardW - 80, 1)) {
-          ctx.fillText(ln, W / 2, cy + 4);
-          cy += 34;
-        }
+        ctx.font = "800 26px sans-serif";
+        wrapCanvasLines(ctx, d.contactLine, maxInfoW, 1).forEach((t) => {
+          infoRows.push({ txt: t, font: "800 26px sans-serif", color: "#312e81", h: 38 });
+        });
+      }
+      const detTxt = d.detailsLineOverride || d.detailsLine || "";
+      if (detTxt) {
+        ctx.font = "700 23px sans-serif";
+        wrapCanvasLines(ctx, detTxt, maxInfoW, 1).forEach((t) => {
+          infoRows.push({ txt: t, font: "700 23px sans-serif", color: "#64748b", h: 34 });
+        });
+      }
+      const linkClean = String(d.linkLine || d.displayLink || "").replace(/^🌐\s*/, "").trim();
+      if (linkClean) {
+        infoRows.push({ txt: linkClean, font: "800 22px monospace", color: "#047857", h: 34 });
       }
 
-      if (d.detailsLine) {
-        ctx.fillStyle = "#475569";
-        ctx.font = "700 22px sans-serif";
-        for (const ln of wrapCanvasLines(ctx, d.detailsLine, cardW - 80, 2)) {
-          ctx.fillText(ln, W / 2, cy + 4);
-          cy += 30;
-        }
+      const zoneTop = 1576;
+      const zoneBot = 1876;
+      const totalInfoH = infoRows.reduce((s, r) => s + r.h, 0);
+      let cy = zoneTop + Math.max(0, (zoneBot - zoneTop - totalInfoH) / 2);
+      for (const r of infoRows) {
+        cy += r.h * 0.78;
+        ctx.font = r.font;
+        ctx.fillStyle = r.color;
+        ctx.fillText(r.txt, W / 2, cy);
+        cy += r.h * 0.22;
       }
 
-      const linkTxt = d.linkLine || d.displayLink || "";
-      if (linkTxt && cy < cardY + cardH - 12) {
-        ctx.fillStyle = "#047857";
-        ctx.font = "800 22px monospace";
-        ctx.fillText(linkTxt.replace(/^🌐\s*/, ""), W / 2, cardY + cardH - 22);
-      }
-
-      // Dark Footer Brand Strip
-      ctx.fillStyle = "#020617";
-      ctx.fillRect(0, 1796, W, 124);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 28px sans-serif";
-      ctx.fillText("Powered by GharAxis  •  Zero-Ads Housing Society App", W / 2, 1842);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "600 20px sans-serif";
-      ctx.fillText(d.footerNote || "Matte print / lamination recommended • Works with phone camera & GharAxis App", W / 2, 1878);
+      // 6. Slim Minimal Footer Bar (y: 1894 -> 1975)
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 1894, W, 106);
+      ctx.font = "800 25px sans-serif";
+      const p1 = "Powered by ";
+      const p2 = "GharAxis";
+      const p3 = "  •  Zero-Ads Society App";
+      const fw = ctx.measureText(p1).width + ctx.measureText(p2).width + ctx.measureText(p3).width;
+      let fxText = (W - fw) / 2;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(p1, fxText, 1945);
+      fxText += ctx.measureText(p1).width;
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(p2, fxText, 1945);
+      fxText += ctx.measureText(p2).width;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(p3, fxText, 1945);
 
       ctx.restore();
 
@@ -8201,17 +8548,16 @@
         const qrImgEl = document.getElementById("pqr-img");
         const d = currentQrStandeeData || {
           ...buildSocietyStandeeInfo(),
-          modePill: "OFFICIAL QR",
-          ctaText: "SCAN HERE TO OPEN APP",
-          title: document.getElementById("pqr-title")?.textContent || "GharAxis",
+          modePill: "SMART SOCIETY APP",
+          title: document.getElementById("pqr-title")?.textContent || "SCAN TO OPEN APP",
           meta: document.getElementById("pqr-meta")?.textContent || "",
-          codeLabel: document.getElementById("pqr-code-label")?.textContent || "CODE:",
+          codeLabel: document.getElementById("pqr-code-label")?.textContent || "SOC ID:",
           codeText: document.getElementById("pqr-code")?.textContent || state.societyId || "0001"
         };
         await downloadGharAxisStandeePng(d, qrImgEl?.src || "");
-        showToast("HD PhonePe-style GharAxis QR Standee Downloaded ✓");
+        showToast("Clean A4/A5 GharAxis QR Standee Downloaded ✓");
       } catch (err) {
-        showToast("Print Standee button vaprun PDF save kara (QR image load problem)", "info");
+        showToast("Print A4 / A5 button vaprun PDF save kara (QR load problem)", "info");
       }
     });
 
@@ -8219,16 +8565,15 @@
       if (e.target.closest("[data-open-society-qr]")) {
         const info = buildSocietyStandeeInfo();
         openGharAxisQrStandee({
-          modalHeading: "Society Main QR Standee Poster",
-          modePill: "SOCIETY APP QR",
-          ctaText: "SCAN HERE TO OPEN GHARAXIS APP",
-          title: "Resident • Guard • Shop Login",
-          meta: "Point any phone camera to open app with Society ID pre-filled",
+          modalHeading: "Society QR Standee (A4 / A5)",
+          modePill: "SMART SOCIETY APP",
+          title: "SCAN TO OPEN APP",
+          meta: "",
           codeLabel: "SOC ID:",
           codeText: info.socId,
           qrPayload: info.appUrl,
-          linkLine: `🌐 ${info.displayLink}`,
-          footerNote: "Matte print / A4 or A5 acrylic standee recommended • Zero-Ads App",
+          linkLine: info.displayLink,
+          tipNote: "A4 / A5 exact ratio (1414 × 2000 px HD PNG) • Society ID auto-fills on scan",
           filePrefix: info.socName
         });
         return;
@@ -8237,22 +8582,22 @@
       if (!qrBtn) return;
       const sch = (state.society?.patrolSchedules || []).find((x) => x.id === qrBtn.dataset.printPatrolQr);
       if (!sch) return;
-      const gpsTxt = sch.gps ? ` • GPS Lock` : "";
+      const info = buildSocietyStandeeInfo();
+      const slotSummary = getPatrolSlots(sch).map((s) => `${s.time}${s.guardId ? `(${s.guardId})` : ""}`).join(", ");
       openGharAxisQrStandee({
-        modalHeading: "Patrol Checkpoint QR Standee",
-        modePill: String(sch.shift || "NIGHT PATROL").toUpperCase(),
-        ctaText: "SCAN WITH GUARD APP • 2m GPS LOCK",
+        modalHeading: "Multi-Slot Patrol QR (A4 / A5)",
+        modePill: `${String(sch.shift || "PATROL").toUpperCase()} QR`,
         title: sch.checkpoint,
-        meta: `${sch.shift} • Due ${sch.time} (Grace ${sch.graceMinutes || 15}m)${gpsTxt}`,
+        meta: `Slots: ${slotSummary}  •  Grace +${sch.graceMinutes || 15}m`,
         codeLabel: "CODE:",
         codeText: sch.secretCode,
+        detailsLineOverride: `SOC ID: ${info.socId}  •  Scan same QR at each slot above`,
         qrPayload: sch.secretCode,
-        linkLine: sch.gps ? `📍 GPS: ${sch.gps}` : `🌐 ${buildSocietyStandeeInfo().displayLink}`,
-        footerNote: "Anti-Photo Cheat: Live Camera Scan Only (No Gallery Upload) • Matte Print",
+        linkLine: sch.gps ? `GPS: ${sch.gps}` : info.displayLink,
+        tipNote: "Ekach QR saglya slots la scan hoto • Matte print / lamination recommended",
         filePrefix: sch.checkpoint
       });
     });
-
 
     appContent.addEventListener("submit", async (e) => {
       if (e.target.id !== "form-owner-generate-rented") return;

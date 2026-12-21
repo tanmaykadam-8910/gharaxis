@@ -1,4 +1,4 @@
-# GharAxis v18 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
+# GharAxis v20 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
 
 ## Level 1: Zero-Cost Instant Alerts (Aata Lagech Chalu!)
 - `index.html`, `super-admin.html`, `service-worker.js`, `firebase-messaging-sw.js` GitHub var upload kara aani `firestore.rules` Firebase Console madhe Publish kara.
@@ -41,3 +41,14 @@
 - **Expenses, Earnings & All Forms:** Society Ledger (Income/Expense), Festival Income/Expense, Water Tanker/Diesel/AMC, EV Sub-Meters, Payment Proof, Complaints, Gallery, Notices, Docs, Marketplace, Gate Visitor/Parcel (no visitor ID proof), Worker/Watchman KYC & Profiles, Vehicles, Parking, Tenant/NOC, Permits, Vendors, Smart Infra, Gov Compliance, Safety, Community Extras, Events, Shop Products, and Super Admin Ad Banner — sarv thikani **📷 Camera** (live + flip + native fallback) + **📁 File** + auto-compression + preview + zoom lightbox add kele aahet.
 - **Super Admin Finance Tab:** Bills, Ledger aani Festival transactions var zoomable bill/receipt thumbnails distat.
 - **Watchman Patrol Choice:** Pratyek pending checkpoint var **`📷 Scan QR`** aani **`⌨️ Code Taka`** ase donhi clear buttons dile aahet (aani modal chya aat instant tab switcher + GPS status + `verifyMethod` log). Admin checkpoint add kartana `Both / QR Only / Code Only` nivdu shaktat (default: Both).
+
+## Clean PhonePe-Style A4/A5 QR Standee Redesign (v19)
+- **Exact Print Ratio:** Canvas `1200×1920` (narrow) badlun **`1414 × 2000 px`** (exact ISO A4 / A5 $\sqrt{2}$ ratio) kela aahe — acrylic standee madhye zero cropping / stretching.
+- **Huge Dominant QR:** QR code `700px` (`58%` width) badlun **`960 × 960 px`** (`1030px` frame = **`73%` width**) kela aahe — +116% jast scan area! Center logo safe **`16.6%`** (`ecc=H`), `#111827` dark contrast on pure white.
+- **Zero Clutter (No Gichamid):** Duplicate `SOCIETY ID` kadhun ekach clean `SOC ID` pill thevla aahe, header centred **`GharAxis`** wordmark kela aahe, nested grey box kadhun white airy typography + hairline divider vaparle aahe, aani print tips poster baher (`no-print`) shift kele aahet.
+- **`@media print` Fix:** Both `index.html` aani `super-admin.html` madhye exact **`186mm × 263mm`** centered A4 print box.
+
+## Multi-Slot Patrol QR, Per-Slot Watchman Duty & Leave Backup (v20)
+- **Super Admin Limit:** Settings/Edit Pricing madhye **Max Time Slots / QR** (`0` = unlimited, default `6`) aani **Secretary Custom Times** toggle.
+- **Per-Slot Watchman Assignment:** Checkpoint add kartana 10:00, 12:00, 14:00, 16:00, 20:00 presets/slots sobat pratyek veli **Watchman Name + ID** select karta yete.
+- **Leave & Backup Swap:** Watchman app madhun sutti request pathvu shakto; Secretary **Approve** kartaach dusra **Backup Watchman** select karun tya slot var swap hoto (Reject kelyavar original duty kaayam).
