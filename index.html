@@ -27,9 +27,11 @@
     .goog-te-banner-frame.skiptranslate, .VIpgJd-ZVi9od-ORHb-OEVmcd { display: none !important; }
     body { top: 0px !important; }
     @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body * { visibility: hidden !important; }
       body.print-audit #audit-print-area, body.print-audit #audit-print-area * { visibility: visible !important; }
-      body:not(.print-audit) #receipt-print-area, body:not(.print-audit) #receipt-print-area * { visibility: visible !important; }
+      body.print-qr #pqr-poster-card, body.print-qr #pqr-poster-card * { visibility: visible !important; }
+      body:not(.print-audit):not(.print-qr) #receipt-print-area, body:not(.print-audit):not(.print-qr) #receipt-print-area * { visibility: visible !important; }
       #receipt-print-area, #audit-print-area {
         position: fixed !important;
         left: 0 !important;
@@ -37,6 +39,24 @@
         width: 100% !important;
         padding: 24px !important;
         background: #fff !important;
+      }
+      body.print-qr #patrol-qr-modal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #fff !important;
+        padding: 12px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      body.print-qr #pqr-poster-card {
+        position: fixed !important;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 92% !important;
+        max-width: 680px !important;
+        box-shadow: none !important;
       }
       .no-print { display: none !important; }
     }
@@ -550,9 +570,24 @@
           <label class="block font-semibold text-slate-700 mb-1">UTR / Transaction / Cheque No. *</label>
           <input id="proof-utr" type="text" required placeholder="e.g., 432198765432" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Payment Screenshot / Proof (Optional)</label>
-          <input id="proof-file" type="file" accept="image/*" class="w-full text-xs text-slate-600" />
+        <div class="gx-media-picker" data-gx-picker="1" data-gx-maxw="900" data-gx-q="0.72" data-gx-facing="environment">
+          <p class="font-semibold text-slate-700 mb-1">Payment Screenshot / Receipt (Camera / File — Optional)</p>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-gx-cam="1" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">📷 Camera</button>
+            <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer">
+              📁 File<input id="proof-file" type="file" accept="image/*" class="hidden" data-gx-file="1" />
+            </label>
+            <input type="file" accept="image/*" capture="environment" class="hidden" data-gx-native-cam="1" />
+            <input id="proof-image-val" name="proofImage" type="hidden" data-gx-val="1" value="" />
+            <span data-gx-info="1" class="text-[10px] text-slate-500 font-medium"></span>
+          </div>
+          <div data-gx-preview-wrap="1" class="hidden mt-1.5 inline-flex items-center gap-2 p-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <img data-gx-preview="1" src="" alt="Preview" class="w-12 h-12 rounded-lg object-cover border border-emerald-300 cursor-zoom-in" />
+            <div class="text-[10px] text-emerald-900 font-semibold pr-1">
+              <span data-gx-kb="1">Attached ✓</span>
+              <button type="button" data-gx-clear="1" class="block text-rose-600 font-bold hover:underline mt-0.5">✕ Remove</button>
+            </div>
+          </div>
         </div>
         <div class="pt-2 flex gap-2.5">
           <button id="cancel-proof-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancel</button>
@@ -650,83 +685,137 @@
 
 
   <!-- ==================== PATROL LIVE CODE VERIFY MODAL ==================== -->
-  <div id="patrol-verify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold text-slate-900">Verify Checkpoint Code</h2>
-          <p id="pv-cp-name" class="text-[11px] text-slate-500">Checkpoint</p>
+  <div id="patrol-verify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4 no-print">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-sm font-extrabold text-slate-900">Patrol Checkpoint Verify</h2>
+          <p id="pv-cp-name" class="text-[11px] text-slate-500 truncate">Checkpoint</p>
         </div>
-        <button type="button" id="close-pv-btn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+        <button type="button" id="close-pv-btn" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
       </div>
-      <div class="space-y-2 text-xs">
-        <div class="flex gap-2">
-          <button type="button" id="pv-start-qr-btn" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">📷 Scan QR with Camera</button>
-          <button type="button" id="pv-stop-qr-btn" class="hidden px-3 py-2 rounded-xl bg-rose-100 text-rose-700 font-bold">⏹ Stop</button>
-        </div>
-        <div id="pv-qr-reader-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-950 relative">
-          <video id="pv-qr-video" playsinline class="w-full max-h-56 object-cover"></video>
+
+      <!-- Watchman GPS Status Bar -->
+      <div id="pv-gps-bar" class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center justify-between gap-2">
+        <span id="pv-gps-text">Checking GPS...</span>
+        <button type="button" id="pv-recheck-gps-btn" class="hidden px-2 py-0.5 rounded-lg bg-slate-800 text-white text-[10px] font-bold shrink-0">Retry GPS</button>
+      </div>
+
+      <!-- Clear 2-Option Switcher: Scan QR vs Code Taka -->
+      <div id="pv-mode-tabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+        <button type="button" id="pv-tab-qr" class="py-2 rounded-lg font-extrabold transition bg-indigo-600 text-white shadow-xs">📷 Scan QR</button>
+        <button type="button" id="pv-tab-code" class="py-2 rounded-lg font-extrabold transition text-slate-700 hover:bg-white">⌨️ Code Taka</button>
+      </div>
+
+      <!-- Option 1: Live QR Scan Pane -->
+      <div id="pv-pane-qr" class="space-y-2.5">
+        <div id="pv-qr-reader-wrap" class="rounded-xl overflow-hidden border-2 border-indigo-200 bg-slate-950 relative min-h-[180px] flex flex-col justify-center">
+          <video id="pv-qr-video" autoplay playsinline muted class="w-full max-h-56 object-cover"></video>
           <div id="pv-qr-html5-box" class="w-full"></div>
-          <p id="pv-qr-status" class="text-[11px] text-center py-1.5 bg-slate-900 text-emerald-300 font-semibold">Point camera at Checkpoint QR Code...</p>
+          <p id="pv-qr-status" class="text-[11px] text-center py-2 px-2 bg-slate-900 text-emerald-300 font-semibold">Live camera suru karat aahe...</p>
         </div>
+        <div class="flex gap-2">
+          <button type="button" id="pv-start-qr-btn" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">📷 Start Scan</button>
+          <button type="button" id="pv-stop-qr-btn" class="hidden px-3 py-2 rounded-xl bg-rose-100 text-rose-700 font-bold">⏹ Stop</button>
+          <button type="button" id="pv-switch-to-code-btn" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">⌨️ Code</button>
+        </div>
+        <p class="text-[10px] text-slate-500 text-center">Anti-Photo Cheat: Fakt live camera QR scan (gallery upload nahi).</p>
       </div>
-      <form id="form-patrol-verify" class="space-y-3 text-xs">
+
+      <!-- Option 2: Manual Code Entry Pane -->
+      <form id="form-patrol-verify" class="hidden space-y-2.5">
         <input id="pv-sch-id" type="hidden" />
-        <input id="pv-code-inp" type="text" required placeholder="Or Enter Printed Checkpoint Code Manually" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 uppercase font-mono font-bold" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Verify &amp; Log Round ✓</button>
+        <input id="pv-verify-method" type="hidden" value="Manual Code" />
+        <label class="block text-[11px] font-bold text-slate-700">Checkpoint var chhaplela Code taka:</label>
+        <input id="pv-code-inp" type="text" required autocomplete="off" placeholder="e.g., BSM-409" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none uppercase font-mono text-base font-extrabold tracking-widest text-center bg-indigo-50/30" />
+        <button type="submit" id="pv-submit-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-xs">✓ Verify &amp; Log Round</button>
+        <button type="button" id="pv-switch-to-qr-btn" class="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">📷 Aivaji QR Scan Kara</button>
       </form>
     </div>
   </div>
 
 
-  <!-- ==================== PATROL PRINTABLE QR MODAL (BRANDED WITH APP LOGO) ==================== -->
-  <div id="patrol-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 text-center space-y-3.5 border border-slate-200">
-      <div class="flex items-center justify-between no-print">
-        <div class="flex items-center gap-2">
-          <img src="./icon-192.png" alt="Logo" class="w-6 h-6 rounded-lg shadow-xs" />
-          <h2 class="text-sm font-bold text-slate-900">Branded Checkpoint QR Poster</h2>
+  <!-- ==================== BIG PHONEPE-STYLE BRANDED QR STANDEE MODAL ==================== -->
+  <div id="patrol-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-3.5 sm:p-5 text-center space-y-3 border border-purple-200 my-auto max-h-[95vh] flex flex-col">
+      <div class="flex items-center justify-between no-print shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="./icon-192.png" alt="GharAxis" class="w-7 h-7 rounded-lg shadow-xs shrink-0" />
+          <h2 id="pqr-modal-heading" class="text-sm font-extrabold text-slate-900 truncate">GharAxis QR Standee Poster</h2>
         </div>
-        <button type="button" id="close-pqr-btn" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
+        <button type="button" id="close-pqr-btn" class="text-slate-400 hover:text-slate-800 font-bold text-2xl leading-none px-1">&times;</button>
       </div>
 
-      <!-- Branded Poster Card -->
-      <div id="pqr-poster-card" class="rounded-2xl overflow-hidden border-2 border-indigo-600 bg-white shadow-md">
-        <div class="bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 text-white px-4 py-3 flex items-center justify-center gap-2.5">
-          <img src="./icon-192.png" alt="App Logo" class="w-8 h-8 rounded-xl bg-white p-0.5 shadow-sm shrink-0" />
-          <div class="text-left min-w-0">
-            <p id="pqr-soc-name" class="text-xs font-extrabold tracking-wide truncate uppercase">GharAxis Security</p>
-            <p class="text-[10px] text-indigo-200 font-semibold">ID: <span id="pqr-soc-id" class="font-mono text-white font-bold">0001</span> • NIGHT PATROL</p>
+      <!-- Scrollable Standee Preview -->
+      <div class="overflow-y-auto flex-1 pr-0.5">
+        <div id="pqr-poster-card" class="rounded-3xl overflow-hidden border-[3px] border-purple-800 bg-white shadow-xl text-center">
+          <!-- PhonePe-Inspired Royal Purple Brand Header -->
+          <div class="bg-gradient-to-r from-[#3b0764] via-[#5b21b6] to-[#312e81] text-white px-4 py-3.5 flex items-center justify-between gap-2.5 border-b-4 border-amber-400">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-white p-1 shadow-md shrink-0">
+                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-xl object-cover" />
+              </div>
+              <div class="text-left min-w-0">
+                <p id="pqr-app-name" class="text-xl font-black tracking-tight leading-none text-white">GharAxis</p>
+                <p class="text-[9px] font-bold tracking-[0.14em] text-purple-200 uppercase mt-1">Smart Society &amp; Security</p>
+              </div>
+            </div>
+            <span id="pqr-mode-pill" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider shrink-0">Official QR</span>
           </div>
-        </div>
 
-        <div class="p-4 space-y-2.5 bg-gradient-to-b from-indigo-50/40 to-white">
-          <div>
-            <p id="pqr-title" class="text-base font-extrabold text-slate-900 leading-tight">Checkpoint</p>
-            <p id="pqr-meta" class="text-[11px] font-semibold text-slate-500 mt-0.5">Night Round</p>
-          </div>
+          <div class="px-4 pt-3.5 pb-3 bg-gradient-to-b from-purple-50/70 via-white to-white space-y-2.5">
+            <!-- Headline & CTA -->
+            <div class="space-y-0.5">
+              <p id="pqr-cta" class="inline-block px-3 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-extrabold uppercase tracking-widest border border-purple-200">SCAN HERE TO OPEN APP</p>
+              <p id="pqr-title" class="text-lg font-black text-slate-950 leading-tight pt-1">Checkpoint / Society QR</p>
+              <p id="pqr-meta" class="text-[11px] font-semibold text-slate-600">Scan with Phone Camera / GharAxis App</p>
+            </div>
 
-          <!-- QR Code with Centered App Logo Overlay -->
-          <div class="relative w-52 h-52 mx-auto rounded-2xl bg-white p-2.5 border-2 border-indigo-100 shadow-inner flex items-center justify-center">
-            <img id="pqr-img" src="" crossorigin="anonymous" alt="Checkpoint QR" class="w-full h-full object-contain rounded-lg" />
-            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div class="w-12 h-12 rounded-xl bg-white p-1 shadow-md border-2 border-indigo-600 flex items-center justify-center">
-                <img src="./icon-192.png" alt="GharAxis" class="w-full h-full rounded-lg object-cover" />
+            <!-- HUGE Crisp QR Code with Corner Brackets & Centered App Logo -->
+            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto rounded-2xl bg-white p-2.5 border-2 border-purple-200 shadow-inner flex items-center justify-center">
+              <span class="absolute top-1 left-1 w-5 h-5 border-t-4 border-l-4 border-purple-700 rounded-tl-lg pointer-events-none"></span>
+              <span class="absolute top-1 right-1 w-5 h-5 border-t-4 border-r-4 border-purple-700 rounded-tr-lg pointer-events-none"></span>
+              <span class="absolute bottom-1 left-1 w-5 h-5 border-b-4 border-l-4 border-purple-700 rounded-bl-lg pointer-events-none"></span>
+              <span class="absolute bottom-1 right-1 w-5 h-5 border-b-4 border-r-4 border-purple-700 rounded-br-lg pointer-events-none"></span>
+              <img id="pqr-img" src="" crossorigin="anonymous" alt="GharAxis QR Code" class="w-full h-full object-contain rounded-lg" />
+              <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-lg border-2 border-purple-700 flex items-center justify-center">
+                  <img src="./icon-192.png" alt="GharAxis" class="w-full h-full rounded-lg object-cover" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Big Code / Society ID Pill -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100/90 border-2 border-purple-300 shadow-xs">
+              <span id="pqr-code-label" class="text-[10px] font-black text-purple-800 uppercase tracking-wider">CODE:</span>
+              <span id="pqr-code" class="text-sm font-mono font-black text-purple-950 tracking-widest">0001</span>
+            </div>
+
+            <!-- Complete Society Information Card -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden text-center shadow-xs">
+              <div class="h-1 bg-gradient-to-r from-purple-700 via-indigo-600 to-emerald-500"></div>
+              <div class="px-3.5 py-2.5 space-y-1">
+                <p id="pqr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-snug">GharAxis Society</p>
+                <p id="pqr-soc-id-line" class="text-[11px] font-bold text-purple-900">Society ID: <span id="pqr-soc-id" class="font-mono font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-950">0001</span></p>
+                <p id="pqr-soc-address" class="text-[11px] text-slate-700 font-medium leading-snug"></p>
+                <p id="pqr-soc-contact" class="text-[11px] text-indigo-800 font-bold leading-snug"></p>
+                <p id="pqr-soc-details" class="text-[10px] text-slate-600 font-semibold leading-snug"></p>
+                <p id="pqr-link-line" class="text-[10px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
               </div>
             </div>
           </div>
 
-          <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200">
-            <span class="text-[10px] font-bold text-slate-500 uppercase">Code:</span>
-            <span id="pqr-code" class="text-xs font-mono font-extrabold text-indigo-700 tracking-widest">CODE</span>
+          <!-- Dark Footer Brand Bar -->
+          <div class="bg-slate-950 text-white px-3 py-2 text-center">
+            <p class="text-[11px] font-extrabold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
+            <p id="pqr-footer-note" class="text-[9px] text-slate-300 mt-0.5">Matte print / lamination recommended • Works with phone camera &amp; GharAxis App</p>
           </div>
-          <p class="text-[10px] text-slate-400 font-medium">Scan with Guard App at Checkpoint (2m GPS Lock)</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 no-print">
-        <button type="button" id="download-pqr-btn" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">⬇️ Download PNG</button>
-        <button type="button" id="print-pqr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">🖨️ Print Poster</button>
+      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0 pt-0.5">
+        <button type="button" id="download-pqr-btn" class="py-2.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 hover:opacity-95 text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
+        <button type="button" id="print-pqr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print Standee</button>
       </div>
     </div>
   </div>
@@ -1117,6 +1206,265 @@
       "form-add-gov": "govCompliance",
       "form-add-safety": "safetyLogs"
     };
+
+
+    // ==================== UNIVERSAL CAMERA + FILE + LIGHTBOX SYSTEM ====================
+    let _gxCamStream = null;
+    let _gxCamFacing = "environment";
+    let _gxActivePicker = null;
+
+    function gxMediaPickerHtml(name, label = "Photo / Bill Proof (Camera / File — Optional)", opts = {}) {
+      const maxW = opts.maxW || 800;
+      const q = opts.quality || 0.72;
+      const facing = opts.facing || "environment";
+      const extraCls = opts.cls || "";
+      const inputIdAttr = opts.id ? `id="${escapeHtml(opts.id)}"` : "";
+      return `
+        <div class="gx-media-picker ${extraCls}" data-gx-picker="1" data-gx-maxw="${maxW}" data-gx-q="${q}" data-gx-facing="${facing}">
+          <p class="text-[10px] font-bold text-slate-600 mb-1">${escapeHtml(label)}</p>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-gx-cam="1" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1">📷 Camera</button>
+            <label class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+              📁 File
+              <input type="file" accept="image/*" class="hidden" data-gx-file="1" />
+            </label>
+            <input type="file" accept="image/*" capture="${facing}" class="hidden" data-gx-native-cam="1" />
+            <input ${inputIdAttr} type="hidden" name="${escapeHtml(name)}" data-gx-val="1" value="" />
+            <span data-gx-info="1" class="text-[10px] text-slate-500 font-medium"></span>
+          </div>
+          <div data-gx-preview-wrap="1" class="hidden mt-1.5 inline-flex items-center gap-2 p-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <img data-gx-preview="1" src="" alt="Preview" class="w-12 h-12 rounded-lg object-cover border border-emerald-300 cursor-zoom-in" />
+            <div class="text-[10px] text-emerald-900 font-semibold pr-1">
+              <span data-gx-kb="1">Attached ✓</span>
+              <button type="button" data-gx-clear="1" class="block text-rose-600 font-bold hover:underline mt-0.5">✕ Remove</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function gxThumbHtml(dataUrl, title = "Photo", sizeCls = "w-11 h-11") {
+      if (!dataUrl || typeof dataUrl !== "string" || (!dataUrl.startsWith("data:image") && !dataUrl.startsWith("http"))) return "";
+      const safeUrl = escapeHtml(dataUrl);
+      const safeTitle = escapeHtml(title || "Photo");
+      return `<img src="${safeUrl}" alt="${safeTitle}" data-gx-zoom="${safeUrl}" data-gx-zoom-title="${safeTitle}" title="Tap to zoom" class="${sizeCls} rounded-xl object-cover border border-slate-300 shadow-xs cursor-zoom-in shrink-0 hover:opacity-90 transition" />`;
+    }
+
+    function gxApproxKb(dataUrl) {
+      if (!dataUrl) return 0;
+      const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      return Math.max(1, Math.round((b64.length * 0.75) / 1024));
+    }
+
+    function gxCompressCanvas(canvas, maxW = 800, quality = 0.72) {
+      const w = canvas.width || 640;
+      const h = canvas.height || 480;
+      const scale = Math.min(1, maxW / w);
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round(w * scale));
+      out.height = Math.max(1, Math.round(h * scale));
+      out.getContext("2d").drawImage(canvas, 0, 0, out.width, out.height);
+      let dataUrl = out.toDataURL("image/jpeg", quality);
+      if (dataUrl.length > 720000) {
+        const s2 = Math.min(1, 600 / out.width);
+        const o2 = document.createElement("canvas");
+        o2.width = Math.max(1, Math.round(out.width * s2));
+        o2.height = Math.max(1, Math.round(out.height * s2));
+        o2.getContext("2d").drawImage(out, 0, 0, o2.width, o2.height);
+        dataUrl = o2.toDataURL("image/jpeg", 0.50);
+      }
+      return dataUrl;
+    }
+
+    function gxCompressFileSmart(file, maxW = 800, quality = 0.72) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = im.naturalWidth || im.width || 640;
+            c.height = im.naturalHeight || im.height || 480;
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            resolve(gxCompressCanvas(c, maxW, quality));
+          };
+          im.onerror = () => resolve("");
+          im.src = String(reader.result || "");
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function gxApplyPickerData(picker, dataUrl) {
+      if (!picker) return;
+      const valEl = picker.querySelector("[data-gx-val]");
+      const prevWrap = picker.querySelector("[data-gx-preview-wrap]");
+      const prevImg = picker.querySelector("[data-gx-preview]");
+      const kbEl = picker.querySelector("[data-gx-kb]");
+      const infoEl = picker.querySelector("[data-gx-info]");
+      if (valEl) valEl.value = dataUrl || "";
+      if (dataUrl) {
+        if (prevImg) {
+          prevImg.src = dataUrl;
+          prevImg.setAttribute("data-gx-zoom", dataUrl);
+          prevImg.setAttribute("data-gx-zoom-title", "Attached Photo Preview");
+        }
+        if (kbEl) kbEl.textContent = `Ready ✓ (${gxApproxKb(dataUrl)} KB)`;
+        if (infoEl) infoEl.textContent = "";
+        prevWrap?.classList.remove("hidden");
+      } else {
+        if (prevImg) { prevImg.src = ""; prevImg.removeAttribute("data-gx-zoom"); }
+        if (kbEl) kbEl.textContent = "Attached ✓";
+        if (infoEl) infoEl.textContent = "";
+        prevWrap?.classList.add("hidden");
+        picker.querySelectorAll('input[type="file"]').forEach((fi) => { fi.value = ""; });
+      }
+    }
+
+    function gxStopCameraModal() {
+      if (_gxCamStream) {
+        _gxCamStream.getTracks().forEach((t) => t.stop());
+        _gxCamStream = null;
+      }
+      const vid = document.getElementById("gx-cam-video");
+      if (vid) vid.srcObject = null;
+      document.getElementById("gx-camera-modal")?.classList.add("hidden");
+    }
+
+    async function gxStartCameraStream(facing = "environment") {
+      const vid = document.getElementById("gx-cam-video");
+      const errEl = document.getElementById("gx-cam-error");
+      if (_gxCamStream) {
+        _gxCamStream.getTracks().forEach((t) => t.stop());
+        _gxCamStream = null;
+      }
+      errEl?.classList.add("hidden");
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (errEl) {
+          errEl.textContent = "Browser live camera unavailable. Tap 'Native' button below to open phone camera.";
+          errEl.classList.remove("hidden");
+        }
+        return false;
+      }
+      try {
+        _gxCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: false });
+        if (vid) {
+          vid.srcObject = _gxCamStream;
+          await vid.play().catch(() => {});
+        }
+        _gxCamFacing = facing;
+        return true;
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = "Camera permission blocked / unavailable. Tap 'Native' button below to use phone camera.";
+          errEl.classList.remove("hidden");
+        }
+        return false;
+      }
+    }
+
+    function gxOpenLightbox(src, title = "Photo Preview") {
+      if (!src) return;
+      const modal = document.getElementById("gx-lightbox-modal");
+      const img = document.getElementById("gx-lb-img");
+      const tit = document.getElementById("gx-lb-title");
+      const dl = document.getElementById("gx-lb-download");
+      if (img) img.src = src;
+      if (tit) tit.textContent = title || "Photo Preview";
+      if (dl) {
+        dl.href = src;
+        dl.download = `GharAxis-${String(title || "photo").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32)}.jpg`;
+      }
+      modal?.classList.remove("hidden");
+    }
+
+    function gxReadFormPhoto(form, fieldName = "photoData") {
+      return String(form?.querySelector(`input[name="${fieldName}"]`)?.value || "").trim();
+    }
+
+    document.addEventListener("click", async (e) => {
+      const camBtn = e.target.closest("[data-gx-cam]");
+      if (camBtn) {
+        const picker = camBtn.closest("[data-gx-picker]");
+        if (!picker) return;
+        _gxActivePicker = picker;
+        _gxCamFacing = picker.dataset.gxFacing || "environment";
+        const modal = document.getElementById("gx-camera-modal");
+        modal?.classList.remove("hidden");
+        await gxStartCameraStream(_gxCamFacing);
+        return;
+      }
+      const clrBtn = e.target.closest("[data-gx-clear]");
+      if (clrBtn) {
+        gxApplyPickerData(clrBtn.closest("[data-gx-picker]"), "");
+        return;
+      }
+      const zoomEl = e.target.closest("[data-gx-zoom]");
+      if (zoomEl) {
+        gxOpenLightbox(zoomEl.dataset.gxZoom, zoomEl.dataset.gxZoomTitle || zoomEl.alt || "Photo");
+        return;
+      }
+    });
+
+    document.addEventListener("change", async (e) => {
+      const fi = e.target;
+      if (!fi.matches?.("[data-gx-file], [data-gx-native-cam]")) return;
+      const file = fi.files?.[0];
+      const picker = fi.closest("[data-gx-picker]");
+      if (!file || !picker) return;
+      const infoEl = picker.querySelector("[data-gx-info]");
+      if (infoEl) infoEl.textContent = "Compressing...";
+      const maxW = Number(picker.dataset.gxMaxw) || 800;
+      const q = Number(picker.dataset.gxQ) || 0.72;
+      const compressed = await gxCompressFileSmart(file, maxW, q);
+      if (!compressed) {
+        if (infoEl) infoEl.textContent = "";
+        return showToast("Image read failed. Try another photo.", "error");
+      }
+      gxApplyPickerData(picker, compressed);
+      showToast(`Photo attached ✓ (${gxApproxKb(compressed)} KB)`);
+    });
+
+    document.addEventListener("reset", (e) => {
+      const form = e.target;
+      if (!form?.querySelectorAll) return;
+      setTimeout(() => {
+        form.querySelectorAll("[data-gx-picker]").forEach((p) => gxApplyPickerData(p, ""));
+      }, 0);
+    });
+
+    document.getElementById("gx-cam-close-btn")?.addEventListener("click", gxStopCameraModal);
+    document.getElementById("gx-cam-flip-btn")?.addEventListener("click", async () => {
+      await gxStartCameraStream(_gxCamFacing === "environment" ? "user" : "environment");
+    });
+    document.getElementById("gx-cam-native-btn")?.addEventListener("click", () => {
+      const picker = _gxActivePicker;
+      gxStopCameraModal();
+      picker?.querySelector("[data-gx-native-cam]")?.click();
+    });
+    document.getElementById("gx-cam-snap-btn")?.addEventListener("click", () => {
+      const vid = document.getElementById("gx-cam-video");
+      if (!vid || !_gxCamStream || !vid.videoWidth) {
+        return showToast("Camera ready nahi — 'Native' vapra.", "info");
+      }
+      const c = document.createElement("canvas");
+      c.width = vid.videoWidth;
+      c.height = vid.videoHeight;
+      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+      const maxW = Number(_gxActivePicker?.dataset.gxMaxw) || 800;
+      const q = Number(_gxActivePicker?.dataset.gxQ) || 0.72;
+      const dataUrl = gxCompressCanvas(c, maxW, q);
+      gxApplyPickerData(_gxActivePicker, dataUrl);
+      gxStopCameraModal();
+      showToast(`Captured ✓ (${gxApproxKb(dataUrl)} KB)`);
+    });
+    document.getElementById("gx-lb-close-btn")?.addEventListener("click", () => {
+      document.getElementById("gx-lightbox-modal")?.classList.add("hidden");
+    });
+    document.getElementById("gx-lightbox-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "gx-lightbox-modal") e.target.classList.add("hidden");
+    });
+
 
     function isFeatureEnabled(key) {
       if (!key) return true;
@@ -2065,7 +2413,10 @@
             <p class="font-bold text-indigo-950">Login IDs Directory</p>
             <p class="text-[11px] text-indigo-800">Secretary: <strong class="font-mono">${escapeHtml(state.society?.secretaryId || "secretary-" + state.societyId.replace(/^SOC-/i, ""))}</strong> • Flats: <strong>A-101</strong> • Guards: <strong>GATE-1</strong> • Shops: <strong>${(state.society?.shops || []).map((s) => escapeHtml(s.shopId)).join(", ") || "Added by Super Admin"}</strong></p>
           </div>
-          <button type="button" id="open-bulk-broadcast-btn-flats" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">📢 Send to All Society Members (Bulk Broadcast)</button>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" data-open-society-qr="1" class="px-3 py-2 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 hover:opacity-95 text-white text-xs font-bold shadow-xs">📱 Society QR Standee</button>
+            <button type="button" id="open-bulk-broadcast-btn-flats" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">📢 Send to All Society Members (Bulk Broadcast)</button>
+          </div>
         </div>
         <section class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-950 space-y-1">
           <p class="font-bold">🔒 Super Admin Controlled Setup</p>
@@ -2081,7 +2432,7 @@
               ${state.guards.map((g) => `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
                   <div class="flex items-start gap-2.5 min-w-0">
-                    ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Watchman Photo" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-12 h-12 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-base shrink-0">🛡️</div>`}
+                    ${g.photoData ? `${gxThumbHtml(g.photoData, g.fullName || g.guardId, "w-12 h-12")}` : `<div class="w-12 h-12 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-base shrink-0">🛡️</div>`}
                     <div class="space-y-0.5 min-w-0">
                       <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
                       <p class="text-[11px] text-slate-600">${g.phone ? `📱 ${escapeHtml(g.phone)}` : "No Phone"}${g.assignedGate ? ` • Gate: ${escapeHtml(g.assignedGate)}` : ""}${g.shift ? ` • Shift: ${escapeHtml(g.shift)}` : ""}${g.bloodGroup ? ` • Blood: <strong>${escapeHtml(g.bloodGroup)}</strong>` : ""}${g.dobOrAge ? ` • Age/DOB: ${escapeHtml(g.dobOrAge)}` : ""}${g.gender ? ` • ${escapeHtml(g.gender)}` : ""}</p>
@@ -2204,7 +2555,7 @@
                       </button>`}
                   </div>
                 </div>
-                ${b.proofImage ? `<img src="${b.proofImage}" alt="Payment Proof" class="max-h-28 rounded-xl border border-slate-200" />` : ""}
+                ${b.proofImage ? `<div class="pt-1 flex items-center gap-2">${gxThumbHtml(b.proofImage, `Bill Proof ${b.flatNo || ""}`, "w-16 h-16")}<span class="text-[10px] text-slate-500 font-semibold">Tap proof to zoom</span></div>` : ""}
               </div>`;
           }).join("") || `<p class="text-xs text-slate-500">No bills generated yet.</p>`}
         </section>`;
@@ -2233,6 +2584,7 @@
                 </select>
               </div>
               <textarea name="message" rows="2" required placeholder="Write notice details..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              ${gxMediaPickerHtml("photoData", "Notice Attachment / Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72 })}
               <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Publish Notice</button>
             </form>
           </section>` : ""}
@@ -2246,6 +2598,7 @@
               </div>
               <h4 class="text-sm font-bold text-slate-900">${escapeHtml(n.title)}</h4>
               <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(n.message)}</p>
+              ${n.photoData ? `<div class="pt-1">${gxThumbHtml(n.photoData, n.title || "Notice Photo", "max-h-40 w-auto")}</div>` : ""}
               <div class="flex gap-2 pt-1">
                 <button type="button" data-wa-notice="${escapeHtml(n.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold">WhatsApp Notice</button>
                 <button type="button" data-email-notice="${escapeHtml(n.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">Email Notice</button>
@@ -2300,10 +2653,7 @@
                 </select>
               </div>
               <textarea name="description" rows="2" required placeholder="Describe the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-              <div class="text-xs">
-                <label class="block font-semibold text-slate-600 mb-1">Attach Photo Proof (Optional — Compressed)</label>
-                <input name="photo" type="file" accept="image/*" class="w-full text-xs text-slate-600" />
-              </div>
+              ${gxMediaPickerHtml("photoData", "Complaint Photo Proof (Camera / File — Optional)", { maxW: 800, quality: 0.70 })}
               <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Submit Complaint</button>
             </form>
           </section>` : ""}
@@ -2319,7 +2669,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-900">${escapeHtml(c.title)}</h4>
                 <p class="text-xs text-slate-600">${escapeHtml(c.description)}</p>
-                ${c.photoData ? `<img src="${escapeHtml(c.photoData)}" alt="Complaint Photo" class="max-h-40 rounded-xl border border-slate-200 object-cover" />` : ""}
+                ${c.photoData ? `<div class="pt-1">${gxThumbHtml(c.photoData, c.title || "Complaint Photo", "max-h-40 w-auto")}</div>` : ""}
                 ${c.resolutionNote ? `<p class="text-xs text-emerald-700 bg-emerald-50 p-2 rounded-lg">Admin Note: ${escapeHtml(c.resolutionNote)}</p>` : ""}
                 ${isAdmin && !resolved ? `
                   <div class="flex gap-2">
@@ -2362,6 +2712,7 @@
             <input name="amount" type="number" min="1" required placeholder="Amount ₹" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input name="category" required placeholder="Category (e.g., Electricity, Water)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input name="description" required placeholder="Description" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            ${gxMediaPickerHtml("photoData", "Bill / Receipt / Earning Proof (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-2" })}
             <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save Entry</button>
           </form>
         </section>` : `<h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Society Income & Expense Statement</h3>`}
@@ -2393,10 +2744,13 @@
 
         <section class="space-y-2">
           ${state.ledger.map((l) => `
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between">
-              <div>
-                <p class="text-sm font-bold text-slate-900">${escapeHtml(l.category)} — ${escapeHtml(l.description)}</p>
-                <p class="text-[11px] text-slate-400">${escapeHtml(l.date || "")}</p>
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${gxThumbHtml(l.photoData, `${l.type}: ${l.category}`, "w-12 h-12")}
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(l.category)} — ${escapeHtml(l.description)}</p>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(l.date || "")}${l.photoData ? " • 🧾 Bill Attached" : ""}</p>
+                </div>
               </div>
               <span class="text-sm font-bold ${l.type === "Income" ? "text-emerald-600" : "text-rose-600"}">
                 ${l.type === "Income" ? "+" : "-"}${formatINR(l.amount)}
@@ -2498,7 +2852,7 @@
             <p class="text-xs font-bold text-amber-900">📦 Parcel Waiting at Gate (${myParcels.length})</p>
             ${myParcels.map((p) => `
               <div class="flex items-center justify-between gap-2 text-xs text-amber-900 bg-white/80 p-2 rounded-xl border border-amber-200">
-                <span>ID: <strong class="text-slate-900">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • ${escapeHtml(p.courier)} (${escapeHtml(p.time)}) — OTP: <strong class="text-sm text-indigo-700 font-mono">${escapeHtml(p.pickupOtp)}</strong></span>
+                <span class="flex items-center gap-2 min-w-0">${gxThumbHtml(p.photoData, `Parcel ${p.parcelCode || ""}`, "w-9 h-9")}<span>ID: <strong class="text-slate-900">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • ${escapeHtml(p.courier)} (${escapeHtml(p.time)}) — OTP: <strong class="text-sm text-indigo-700 font-mono">${escapeHtml(p.pickupOtp)}</strong></span></span>
                 <button type="button" data-copy-otp="${escapeHtml(p.pickupOtp)}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold shrink-0">Copy OTP</button>
               </div>
             `).join("")}
@@ -2511,9 +2865,12 @@
           ${myVisitors.map((v) => `
             <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5">
               <div class="flex items-start justify-between">
-                <div>
-                  <p class="text-sm font-bold text-slate-900">${escapeHtml(v.visitorName)}</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} • ${escapeHtml(v.entryTime || "")}</p>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${gxThumbHtml(v.photoData, `Visitor ${v.visitorName}`, "w-11 h-11")}
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.visitorName)}</p>
+                    <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} • ${escapeHtml(v.entryTime || "")}</p>
+                  </div>
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                   v.status === "Approved" ? "bg-emerald-50 text-emerald-700" : v.status === "Denied" ? "bg-rose-50 text-rose-700" : v.status === "Leave at Cabin" ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-700"
@@ -2656,7 +3013,7 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Registered Society Vehicles (${state.vehicles.length})</h3>
           ${state.vehicles.map((v) => `
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-900">${escapeHtml(v.plateNo)}</span>
+              <span class="flex items-center gap-2">${gxThumbHtml(v.photoData, v.plateNo, "w-9 h-9")}<span class="font-bold text-slate-900">${escapeHtml(v.plateNo)}</span></span>
               <span class="text-slate-500">${escapeHtml(v.flatNo)} • ${escapeHtml(v.type)}</span>
             </div>
           `).join("") || `<p class="text-xs text-slate-500">No vehicles registered yet.</p>`}
@@ -2682,6 +3039,7 @@
               <input type="checkbox" name="workerConsent" required class="mt-0.5 rounded text-emerald-600" />
               <span><strong>Transparent Consent (DPDP Safe):</strong> Kamgarane svatahun sahmati dili aahe. Fakt Check-In/Out vel nodavli jail (kontihi chupavleli/hidden rating system nahi).</span>
             </label>
+            ${gxMediaPickerHtml("photoData", "Worker Check-In Photo (Camera / File — Optional)", { maxW: 480, quality: 0.65, facing: "user", cls: "sm:col-span-3" })}
             <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
               Verify Consent + Biometric &amp; Check-In
             </button>
@@ -2696,10 +3054,13 @@
           <div class="space-y-1.5 pt-1">
             ${state.workerLogs.slice(0, 6).map((w) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                <div>
+                <div class="flex items-center gap-2 min-w-0">
+                  ${gxThumbHtml(w.photoData, `Worker ${w.name}`, "w-9 h-9")}
+                  <div class="min-w-0">
                   <span class="font-bold text-slate-900">${escapeHtml(w.name)}</span>
                   <span class="text-slate-500"> (${escapeHtml(w.role)} • ${escapeHtml(w.flatNo || "All")})</span>
                   <p class="text-[11px] text-emerald-700 font-semibold">In: ${escapeHtml(w.time)} ${w.outTime ? `• Out: ${escapeHtml(w.outTime)}` : ""}</p>
+                  </div>
                 </div>
                 ${!w.outTime ? `<button type="button" data-worker-out="${escapeHtml(w.id)}" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold shrink-0">Check-Out</button>` : `<span class="text-[10px] font-semibold text-slate-400">Exited</span>`}
               </div>
@@ -2742,6 +3103,7 @@
               <option>Direct Gate Delivery</option>
             </select>
             <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Parcel</button>
+            ${gxMediaPickerHtml("photoData", "Parcel Box Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-4" })}
           </form>
           ${state.lastLoggedParcel ? `
             <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2755,7 +3117,7 @@
             ${state.parcels.slice(0, 6).map((p) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
-                  <span><strong class="text-indigo-700">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • <strong>${escapeHtml(p.flatNo)}</strong> • ${escapeHtml(p.courier)}</span>
+                  <span class="flex items-center gap-2 min-w-0">${gxThumbHtml(p.photoData, `Parcel ${p.parcelCode || ""}`, "w-9 h-9")}<span class="truncate"><strong class="text-indigo-700">${escapeHtml(p.parcelCode || "#" + p.id.slice(-5))}</strong> • <strong>${escapeHtml(p.flatNo)}</strong> • ${escapeHtml(p.courier)}</span></span>
                   ${p.status !== "At Gate" ? `<span class="text-[11px] text-emerald-700 font-semibold">Collected ✓</span>` : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">At Cabin</span>`}
                 </div>
                 ${p.status === "At Gate" ? `
@@ -2785,6 +3147,7 @@
             <select name="purpose" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
               <option>Guest</option><option>Delivery</option><option>Cab / Auto</option><option>Maid / Staff</option><option>Maintenance</option>
             </select>
+            ${gxMediaPickerHtml("photoData", "Visitor Entry Photo (Camera / File — Optional, No ID Proof)", { maxW: 520, quality: 0.65, facing: "environment" })}
             <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Send Approval Request to Flat</button>
           </form>
           ${state.lastLoggedVisitor ? `
@@ -2807,9 +3170,12 @@
             return `
             <div class="bg-white rounded-2xl p-3.5 border ${isOverstay ? "border-rose-400 bg-rose-50/40" : isNoResponse ? "border-amber-400 bg-amber-50/50" : "border-slate-200"} space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${gxThumbHtml(v.photoData, `Visitor ${v.visitorName}`, "w-11 h-11")}
+                  <div class="min-w-0">
                   <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.visitorName)} → ${escapeHtml(v.flatNo)} ${isOverstay ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Overstay</span>` : ""} ${isNoResponse ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">No Reply ${ivrWaitSec}s+</span>` : ""}</p>
                   <p class="text-xs text-slate-500">${escapeHtml(v.purpose)} • ${escapeHtml(v.phone)} ${v.vehicleNo ? "• " + escapeHtml(v.vehicleNo) : ""} • In: ${escapeHtml(v.entryTime || "")}${v.exitTime ? ` • Out: ${escapeHtml(v.exitTime)}` : ""}</p>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${v.status === "Approved" && !v.exitTime ? `<button type="button" data-visitor-exit="${escapeHtml(v.id)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Mark Exit</button>` : ""}
@@ -2969,6 +3335,7 @@
                   <input name="prize2" placeholder="2nd Prize (₹/Gift)" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
                   <input name="prize3" placeholder="3rd Prize (₹/Gift)" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
                 </div>
+                ${gxMediaPickerHtml("photoData", "Event Poster / Photo (Camera / File — Optional)", { maxW: 800, quality: 0.70, cls: "sm:col-span-2" })}
                 <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Publish Vargani / Game</button>
               </form>` : ""}
             <div class="space-y-3">
@@ -2983,6 +3350,7 @@
                       <div>
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(ev.category)}</span>
                         <h4 class="text-xs sm:text-sm font-bold text-slate-900 mt-1">${escapeHtml(ev.title)}</h4>
+                        ${ev.photoData ? `<div class="pt-1.5">${gxThumbHtml(ev.photoData, ev.title, "max-h-32 w-auto")}</div>` : ""}
                         <p class="text-[11px] text-slate-500">Entry Fee: <strong class="text-slate-900">${Number(ev.fixedAmount) > 0 ? formatINR(ev.fixedAmount) : "FREE (Open)"}</strong> • Entries: ${parts.length}</p>
                         ${isGame && (ev.prize1 || ev.prize2 || ev.prize3) ? `
                           <p class="text-[11px] text-amber-700 font-semibold mt-0.5">
@@ -3092,12 +3460,13 @@
               <select name="type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
                 <option>4-Wheeler</option><option>2-Wheeler</option>
               </select>
-              <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Register Vehicle</button>
+              ${gxMediaPickerHtml("photoData", "Vehicle / RC Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
+              <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Register Vehicle</button>
             </form>
             <div class="space-y-1.5">
               ${(isAdmin ? state.vehicles : state.vehicles.filter((v) => v.flatNo === state.flatNo)).map((v) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span class="font-bold text-slate-900">${escapeHtml(v.plateNo)}</span>
+                  <span class="flex items-center gap-2">${gxThumbHtml(v.photoData, v.plateNo, "w-9 h-9")}<span class="font-bold text-slate-900">${escapeHtml(v.plateNo)}</span></span>
                   <span class="text-slate-500">${escapeHtml(v.flatNo)} • ${escapeHtml(v.type)}</span>
                 </div>
               `).join("") || `<p class="text-xs text-slate-500">No vehicles registered yet.</p>`}
@@ -3116,6 +3485,7 @@
                 <option>Maid / Househelp</option><option>Cook</option><option>Driver</option><option>Watchman</option><option>Cleaner / Sweeper</option>
               </select>
               <input name="monthlySalary" type="number" min="0" required placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Maid / Driver Photo (Camera / File — Optional)", { maxW: 480, quality: 0.65, facing: "user", cls: "sm:col-span-3" })}
               <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Add Maid / Worker</button>
             </form>
             <div class="space-y-2">
@@ -3124,9 +3494,12 @@
                 const payable = Math.round(((Number(m.monthlySalary) || 0) / 30) * (Number(m.daysPresent) || 0));
                 return `
                   <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                      <p class="font-bold text-slate-900">${escapeHtml(m.name)} <span class="text-slate-500 font-normal">(${escapeHtml(m.role)} • ${escapeHtml(m.flatNo)})</span></p>
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${gxThumbHtml(m.photoData, m.name, "w-10 h-10")}
+                      <div class="min-w-0">
+                      <p class="font-bold text-slate-900 truncate">${escapeHtml(m.name)} <span class="text-slate-500 font-normal">(${escapeHtml(m.role)} • ${escapeHtml(m.flatNo)})</span></p>
                       <p class="text-[11px] text-slate-600">Present: <strong>${m.daysPresent || 0} days</strong> • Salary: ${formatINR(m.monthlySalary)}/mo • Payable: <strong class="text-emerald-700">${formatINR(payable)}</strong></p>
+                    </div>
                     </div>
                     <button type="button" data-mark-maid="${escapeHtml(m.id)}" ${markedToday ? "disabled" : ""}
                       class="px-3 py-1.5 rounded-xl text-[11px] font-semibold shrink-0 ${markedToday ? "bg-emerald-100 text-emerald-700" : "bg-slate-900 text-white hover:bg-slate-800"}">
@@ -3160,14 +3533,18 @@
                 <option>Tenant Move-In</option><option>Move-Out NOC</option><option>Police Verification</option>
               </select>
               <input name="agreementExpiry" type="date" value="${todayStr()}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Rent Agreement / NOC Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-2" })}
               <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Submit Tenant / NOC Request</button>
             </form>${state.role === "member" ? "" : "</div>"}
             <div class="space-y-2">
               ${(isAdmin ? state.tenants : state.tenants.filter((t) => t.flatNo === state.flatNo)).map((t) => `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                  <div>
-                    <p class="font-bold text-slate-900">${escapeHtml(t.tenantName)} (${escapeHtml(t.flatNo)})</p>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${gxThumbHtml(t.photoData, `Tenant ${t.tenantName}`, "w-10 h-10")}
+                    <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(t.tenantName)} (${escapeHtml(t.flatNo)})</p>
                     <p class="text-[11px] text-slate-500">${escapeHtml(t.moveType)} • Police: <strong>${escapeHtml(t.policeStatus)}</strong> • NOC: <strong>${escapeHtml(t.nocStatus)}</strong></p>
+                    </div>
                   </div>
                   ${isAdmin && t.nocStatus !== "Approved" ? `<button type="button" data-approve-noc="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold shrink-0">Approve NOC</button>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">${escapeHtml(t.nocStatus)}</span>`}
                 </div>
@@ -3185,12 +3562,13 @@
                 <input name="flatNo" required placeholder="Flat (A-101)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs uppercase" />
                 <select name="type" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>4-Wheeler</option><option>2-Wheeler</option></select>
                 <input name="stickerNo" placeholder="Sticker No" class="px-3 py-2 rounded-xl border border-slate-300 text-xs uppercase" />
+                ${gxMediaPickerHtml("photoData", "Parking Sticker / Vehicle Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "col-span-2 sm:col-span-4" })}
                 <button type="submit" class="col-span-2 sm:col-span-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Assign Parking Slot</button>
               </form>` : ""}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${(isAdmin ? state.parking : state.parking.filter((pk) => pk.flatNo === state.flatNo)).map((pk) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span><strong>${escapeHtml(pk.slotNo)}</strong> → ${escapeHtml(pk.flatNo)} (${escapeHtml(pk.type)})</span>
+                  <span class="flex items-center gap-2">${gxThumbHtml(pk.photoData, `Parking ${pk.slotNo}`, "w-9 h-9")}<span><strong>${escapeHtml(pk.slotNo)}</strong> → ${escapeHtml(pk.flatNo)} (${escapeHtml(pk.type)})</span></span>
                   <span class="text-[11px] font-semibold text-indigo-600">${escapeHtml(pk.stickerNo || "—")}</span>
                 </div>
               `).join("")}
@@ -3209,14 +3587,18 @@
                 <input name="detail" required placeholder="Details / Vendor (e.g., 10,000L Tanker)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <input name="cost" type="number" min="0" placeholder="Cost ₹" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <input name="expiryDate" type="date" placeholder="AMC Expiry (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                ${gxMediaPickerHtml("photoData", "Tanker / Diesel / AMC Bill Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-2" })}
                 <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Tanker / Asset AMC</button>
               </form>` : ""}
             <div class="space-y-1.5">
               ${state.assetLogs.map((a) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <div>
-                    <p class="font-bold text-slate-900">${escapeHtml(a.kind)} — ${escapeHtml(a.detail)}</p>
-                    <p class="text-[11px] text-slate-500">${escapeHtml(a.date)} ${a.expiryDate ? `• AMC Exp: ${escapeHtml(a.expiryDate)}` : ""}</p>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${gxThumbHtml(a.photoData, `${a.kind} Bill`, "w-10 h-10")}
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900 truncate">${escapeHtml(a.kind)} — ${escapeHtml(a.detail)}</p>
+                      <p class="text-[11px] text-slate-500">${escapeHtml(a.date)} ${a.expiryDate ? `• AMC Exp: ${escapeHtml(a.expiryDate)}` : ""}</p>
+                    </div>
                   </div>
                   <strong class="text-slate-800">${formatINR(a.cost)}</strong>
                 </div>
@@ -3235,6 +3617,7 @@
               </select>
               <input name="price" type="number" min="0" placeholder="Price / Rent ₹" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <input name="phone" required placeholder="Contact Mobile" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Item / Flat Photo (Camera / File — Optional)", { maxW: 800, quality: 0.70, cls: "sm:col-span-2" })}
               <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Post to Society Board</button>
             </form>
             <div class="pt-2 border-t border-slate-100 space-y-2">
@@ -3256,10 +3639,13 @@
                 const waMsg = encodeURIComponent(`Namaskar! GharAxis Marketplace madhe tumchi "${cl.title}" post pahili (Flat ${cl.flatNo}). Ajun available aahe ka?`);
                 return `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                  <div class="min-w-0">
-                    <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${escapeHtml(cl.category)}</span>
-                    <p class="font-bold text-slate-900 mt-1 truncate">${escapeHtml(cl.title)} (${escapeHtml(cl.flatNo)})</p>
-                    <p class="text-[11px] text-slate-500">${cl.price ? formatINR(cl.price) : "Contact for price"}</p>
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${gxThumbHtml(cl.photoData, cl.title, "w-12 h-12")}
+                    <div class="min-w-0">
+                      <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${escapeHtml(cl.category)}</span>
+                      <p class="font-bold text-slate-900 mt-1 truncate">${escapeHtml(cl.title)} (${escapeHtml(cl.flatNo)})</p>
+                      <p class="text-[11px] text-slate-500">${cl.price ? formatINR(cl.price) : "Contact for price"}</p>
+                    </div>
                   </div>
                   <div class="flex gap-1.5 shrink-0">
                     ${ph10.length === 10 ? `<a href="https://wa.me/91${ph10}?text=${waMsg}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Chat</a>` : ""}
@@ -3279,14 +3665,18 @@
                 <input name="title" required placeholder="Document Title (e.g., AGM Minutes)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <select name="category" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>Bye-Laws</option><option>Audit</option><option>Registration</option><option>Minutes</option></select>
                 <input name="url" type="url" placeholder="Google Drive / PDF Link" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                ${gxMediaPickerHtml("photoData", "Scan Document / Page Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-3" })}
                 <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Add Document</button>
               </form>` : ""}
             <div class="space-y-1.5">
               ${state.documents.map((d) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <div>
-                    <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${escapeHtml(d.category)}</span>
-                    <span class="font-bold text-slate-900 ml-1">${escapeHtml(d.title)}</span>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${gxThumbHtml(d.photoData, d.title, "w-10 h-10")}
+                    <div class="min-w-0">
+                      <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${escapeHtml(d.category)}</span>
+                      <span class="font-bold text-slate-900 ml-1">${escapeHtml(d.title)}</span>
+                    </div>
                   </div>
                   ${d.url && d.url !== "#" ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold">Open</a>` : `<span class="text-[11px] text-slate-400">${escapeHtml(d.date)}</span>`}
                 </div>
@@ -3300,13 +3690,13 @@
             <form id="form-add-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input name="title" required placeholder="Event Name (e.g., Diwali / Sports Day)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <input name="caption" placeholder="Short Caption" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-              <input name="photo" type="file" accept="image/*" class="sm:col-span-2 text-xs text-slate-600" />
+              ${gxMediaPickerHtml("imageData", "Event Photo (Camera / File)", { maxW: 850, quality: 0.72, cls: "sm:col-span-2" })}
               <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Share Photo to Gallery</button>
             </form>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               ${state.gallery.map((g) => `
                 <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-                  ${g.imageData ? `<img src="${g.imageData}" alt="${escapeHtml(g.title)}" class="w-full h-36 object-cover" />` : `<div class="h-20 bg-gradient-to-r from-indigo-500 to-amber-500 flex items-center justify-center text-white text-xs font-bold">${escapeHtml(g.title)}</div>`}
+                  ${g.imageData ? `<img src="${g.imageData}" alt="${escapeHtml(g.title)}" data-gx-zoom="${escapeHtml(g.imageData)}" data-gx-zoom-title="${escapeHtml(g.title)}" class="w-full h-36 object-cover cursor-zoom-in" />` : `<div class="h-20 bg-gradient-to-r from-indigo-500 to-amber-500 flex items-center justify-center text-white text-xs font-bold">${escapeHtml(g.title)}</div>`}
                   <div class="p-2.5 text-xs">
                     <p class="font-bold text-slate-900">${escapeHtml(g.title)}</p>
                     <p class="text-[11px] text-slate-500">${escapeHtml(g.caption || g.date)}</p>
@@ -3326,14 +3716,18 @@
                 <select name="meterType" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>EV Charger</option><option>Water Sub-Meter</option><option>DG Power</option></select>
                 <input name="units" type="number" min="1" required placeholder="Units" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <input name="rate" type="number" min="1" required value="0" placeholder="₹/Unit" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                ${gxMediaPickerHtml("photoData", "Meter Reading Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "col-span-2 sm:col-span-4" })}
                 <button type="submit" class="col-span-2 sm:col-span-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Meter Reading</button>
               </form>` : ""}
             <div class="space-y-2">
               ${(isAdmin ? state.evMeters : state.evMeters.filter((m) => m.flatNo === state.flatNo)).map((m) => `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <div>
-                    <p class="font-bold text-slate-900">${escapeHtml(m.flatNo)} • ${escapeHtml(m.meterType)}</p>
-                    <p class="text-[11px] text-slate-500">${m.units} units × ₹${m.rate} = <strong>${formatINR(m.amount)}</strong></p>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${gxThumbHtml(m.photoData, `Meter ${m.flatNo}`, "w-10 h-10")}
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900">${escapeHtml(m.flatNo)} • ${escapeHtml(m.meterType)}</p>
+                      <p class="text-[11px] text-slate-500">${m.units} units × ₹${m.rate} = <strong>${formatINR(m.amount)}</strong></p>
+                    </div>
                   </div>
                   ${isAdmin && !m.billed ? `<button type="button" data-bill-meter="${escapeHtml(m.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Add to Bill</button>` : `<span class="text-[11px] font-semibold text-emerald-700">${m.billed ? "Billed ✓" : "Logged"}</span>`}
                 </div>
@@ -3389,12 +3783,13 @@
                 <input name="workerName" required placeholder="Contractor / Worker Name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <input name="workType" required placeholder="Work (Plumbing / AC / Carpentry)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 <input name="validUntil" type="date" value="${todayStr()}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                ${gxMediaPickerHtml("photoData", "Work Area / Contractor Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
                 <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Issue Work Permit</button>
               </form>` : ""}
             <div class="space-y-1.5">
               ${state.permits.map((pm) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span><strong>${escapeHtml(pm.workerName)}</strong> (${escapeHtml(pm.workType)} • ${escapeHtml(pm.flatNo)})</span>
+                  <span class="flex items-center gap-2">${gxThumbHtml(pm.photoData, `Permit ${pm.workerName}`, "w-9 h-9")}<span><strong>${escapeHtml(pm.workerName)}</strong> (${escapeHtml(pm.workType)} • ${escapeHtml(pm.flatNo)})</span></span>
                   <span class="text-[11px] text-emerald-700 font-semibold">Valid: ${escapeHtml(pm.validUntil)}</span>
                 </div>
               `).join("")}
@@ -3453,12 +3848,13 @@
               <select name="type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>Lost</option><option>Found</option></select>
               <input name="item" required placeholder="Item Details" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <input name="contact" required placeholder="Where / Phone" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Item Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
               <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Post Lost / Found</button>
             </form>
             <div class="space-y-1.5">
               ${state.lostFound.map((lf) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span><strong class="${lf.type === "Lost" ? "text-rose-600" : "text-emerald-700"}">[${escapeHtml(lf.type)}]</strong> ${escapeHtml(lf.item)} • ${escapeHtml(lf.contact)}</span>
+                  <span class="flex items-center gap-2 min-w-0">${gxThumbHtml(lf.photoData, lf.item, "w-9 h-9")}<span class="truncate"><strong class="${lf.type === "Lost" ? "text-rose-600" : "text-emerald-700"}">[${escapeHtml(lf.type)}]</strong> ${escapeHtml(lf.item)} • ${escapeHtml(lf.contact)}</span></span>
                   ${lf.status === "Open" ? `<button type="button" data-claim-lf="${escapeHtml(lf.id)}" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold">Claimed</button>` : `<span class="text-[11px] text-slate-400">Claimed ✓</span>`}
                 </div>
               `).join("")}
@@ -3493,12 +3889,13 @@
             <form id="form-add-sharing" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input name="item" required placeholder="Item (Ladder / Drill / Wheelchair)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <input name="phone" required placeholder="Owner Mobile" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Item Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-2" })}
               <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Share Item</button>
             </form>
             <div class="space-y-1.5">
               ${state.sharing.map((sh) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span><strong>${escapeHtml(sh.item)}</strong> (${escapeHtml(sh.flatNo)})</span>
+                  <span class="flex items-center gap-2">${gxThumbHtml(sh.photoData, sh.item, "w-9 h-9")}<span><strong>${escapeHtml(sh.item)}</strong> (${escapeHtml(sh.flatNo)})</span></span>
                   <div class="flex gap-1.5 items-center">
                     <button type="button" data-toggle-share="${escapeHtml(sh.id)}" class="px-2.5 py-1 rounded-lg ${sh.status === "Available" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"} font-semibold text-[11px]">${escapeHtml(sh.status)}</button>
                     <a href="tel:${escapeHtml(sh.phone)}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Call</a>
@@ -3514,12 +3911,13 @@
             <form id="form-add-dailyvendor" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input name="vendor" required placeholder="Vendor Name (e.g., Chitale Milk)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <select name="category" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>Milk</option><option>Newspaper</option><option>Tiffin</option><option>Water Jar</option></select>
-              <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Morning Entry</button>
+              ${gxMediaPickerHtml("photoData", "Delivery / Slip Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
+              <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Log Morning Entry</button>
             </form>
             <div class="space-y-1.5">
               ${state.dailyVendors.map((d) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span><strong>${escapeHtml(d.vendor)}</strong> (${escapeHtml(d.category)})</span>
+                  <span class="flex items-center gap-2">${gxThumbHtml(d.photoData, d.vendor, "w-9 h-9")}<span><strong>${escapeHtml(d.vendor)}</strong> (${escapeHtml(d.category)})</span></span>
                   <span class="text-[11px] text-emerald-700 font-semibold">${escapeHtml(d.time)} • ${escapeHtml(d.date)}</span>
                 </div>
               `).join("")}
@@ -3534,10 +3932,11 @@
               <form id="form-add-smartinfra" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <select name="kind" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>Water Tank Level</option><option>Solar Net-Meter</option><option>AI Expense Alert</option></select>
                 <input name="value" required placeholder="Reading / Status (e.g., 90% Full)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Update</button>
+                ${gxMediaPickerHtml("photoData", "Meter / Tank Photo (Camera / File — Optional)", { maxW: 800, quality: 0.70, cls: "sm:col-span-3" })}
+                <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Update</button>
               </form>` : ""}
             <div class="space-y-1.5">
-              ${state.smartInfra.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>${escapeHtml(x.kind)}</strong>: ${escapeHtml(x.value)}</span><span class="text-slate-400">${escapeHtml(x.date)}</span></div>`).join("")}
+              ${state.smartInfra.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span class="flex items-center gap-2">${gxThumbHtml(x.photoData, x.kind, "w-9 h-9")}<span><strong>${escapeHtml(x.kind)}</strong>: ${escapeHtml(x.value)}</span></span><span class="text-slate-400">${escapeHtml(x.date)}</span></div>`).join("")}
             </div>
           </section>` : ""}
 
@@ -3548,10 +3947,11 @@
               <select name="kind" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>FD Maturity</option><option>Contractor TDS</option><option>Share Cert (Form I/J)</option><option>Builder Snag List</option><option>Municipal Tax</option></select>
               <input name="title" required placeholder="Details / Amount" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <input name="due" type="date" value="${todayStr()}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              ${gxMediaPickerHtml("photoData", "Certificate / Receipt / Snag Photo (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-3" })}
               <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Save Record</button>
             </form>
             <div class="space-y-1.5">
-              ${state.govCompliance.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.title)}</span><span class="text-indigo-700 font-semibold">${escapeHtml(x.due)}</span></div>`).join("")}
+              ${state.govCompliance.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span class="flex items-center gap-2">${gxThumbHtml(x.photoData, x.title, "w-9 h-9")}<span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.title)}</span></span><span class="text-indigo-700 font-semibold">${escapeHtml(x.due)}</span></div>`).join("")}
             </div>
           </section>` : ""}
 
@@ -3561,10 +3961,11 @@
             <form id="form-add-safety" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select name="kind" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>Night Patrol QR</option><option>Fire Safety</option><option>Pet Registry</option><option>Staff Blacklist Alert</option></select>
               <input name="detail" required placeholder="Wing / Pet / Staff Details" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-              <button type="submit" class="py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Log Safety Record</button>
+              ${gxMediaPickerHtml("photoData", "Safety / Fire / Pet Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
+              <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Log Safety Record</button>
             </form>
             <div class="space-y-1.5">
-              ${state.safetyLogs.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.detail)}</span><span class="text-slate-400">${escapeHtml(x.date)}</span></div>`).join("")}
+              ${state.safetyLogs.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><span class="flex items-center gap-2 min-w-0">${gxThumbHtml(x.photoData, x.kind, "w-9 h-9")}<span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.detail)}</span></span><span class="text-slate-400 shrink-0">${escapeHtml(x.date)}</span></div>`).join("")}
             </div>
           </section>` : ""}
 
@@ -3574,10 +3975,11 @@
             <form id="form-add-comm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select name="kind" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"><option>School Bus Alert</option><option>Event Prasad / Thali</option><option>Renovation / Debris Pass</option><option>Hobby Club</option><option>Doctor-on-Call</option></select>
               <input name="detail" required placeholder="Details (e.g., 4 Plates / Yoga Club)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-              <button type="submit" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Post</button>
+              ${gxMediaPickerHtml("photoData", "Attachment / Photo (Camera / File — Optional)", { maxW: 640, quality: 0.68, cls: "sm:col-span-3" })}
+              <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Post</button>
             </form>
             <div class="space-y-1.5">
-              ${state.communityExtras.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.detail)}</span><span class="text-slate-400">${escapeHtml(x.date)}</span></div>`).join("")}
+              ${state.communityExtras.map((x) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><span class="flex items-center gap-2 min-w-0">${gxThumbHtml(x.photoData, x.kind, "w-9 h-9")}<span><strong>[${escapeHtml(x.kind)}]</strong> ${escapeHtml(x.detail)}</span></span><span class="text-slate-400 shrink-0">${escapeHtml(x.date)}</span></div>`).join("")}
             </div>
           </section>` : ""}
 
@@ -3814,16 +4216,13 @@
           category: fd.get("category"),
           message: fd.get("message").trim(),
           date: todayStr(),
+          photoData: gxReadFormPhoto(form),
           postedBy: "Secretary"
         });
         showToast("Notice published");
         form.reset();
       } else if (form.id === "form-add-complaint") {
-        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
-        let photoData = "";
-        if (photoFile) {
-          photoData = await compressImageToDataUrl(photoFile, 640, 0.65);
-        }
+        const photoData = gxReadFormPhoto(form);
         await addRecord("complaints", {
           flatNo: state.flatNo,
           residentName: state.userEmail,
@@ -3843,6 +4242,7 @@
           amount: Number(fd.get("amount")),
           category: fd.get("category").trim(),
           description: fd.get("description").trim(),
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         showToast("Ledger entry saved");
@@ -3855,6 +4255,7 @@
           flatNo: fd.get("flatNo").trim().toUpperCase(),
           purpose: fd.get("purpose"),
           vehicleNo: (fd.get("vehicleNo") || "").trim().toUpperCase(),
+          photoData: gxReadFormPhoto(form),
           status: "Pending",
           entryTime: now,
           entryTs: Date.now(),
@@ -3925,7 +4326,7 @@
         }
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         const flatNo = (fd.get("flatNo") || "All Society").trim().toUpperCase();
-        await addRecord("workerLogs", { name, role, flatNo, method: verifiedBy, consentGiven: true, time: now, outTime: "", status: "On Duty", date: todayStr() });
+        await addRecord("workerLogs", { name, role, flatNo, method: verifiedBy, consentGiven: true, photoData: gxReadFormPhoto(form), time: now, outTime: "", status: "On Duty", date: todayStr() });
         showToast(`${name} (${role}) verified via ${verifiedBy}!`);
         form.reset();
       } else if (form.id === "form-add-vehicle") {
@@ -3933,6 +4334,7 @@
           flatNo: state.role === "admin" ? "ADMIN" : state.flatNo,
           plateNo: fd.get("plateNo").trim().toUpperCase(),
           ownerName: state.userEmail,
+          photoData: gxReadFormPhoto(form),
           type: fd.get("type")
         });
         showToast("Vehicle registered for Auto Boom Barrier!");
@@ -3990,6 +4392,7 @@
           prize1: (fd.get("prize1") || "").trim(),
           prize2: (fd.get("prize2") || "").trim(),
           prize3: (fd.get("prize3") || "").trim(),
+          photoData: gxReadFormPhoto(form),
           dueDate: todayStr(),
           participants: []
         });
@@ -4018,6 +4421,7 @@
           role: fd.get("role"),
           flatNo: state.role === "admin" ? "ALL" : state.flatNo,
           monthlySalary: Number(fd.get("monthlySalary")) || 0,
+          photoData: gxReadFormPhoto(form),
           daysPresent: 0,
           lastMarkedDate: ""
         });
@@ -4034,6 +4438,7 @@
           phone: fd.get("phone").trim(),
           moveType: fd.get("moveType"),
           agreementExpiry: fd.get("agreementExpiry"),
+          photoData: gxReadFormPhoto(form),
           policeStatus: "Pending",
           nocStatus: "Pending"
         });
@@ -4044,7 +4449,8 @@
           slotNo: fd.get("slotNo").trim().toUpperCase(),
           flatNo: fd.get("flatNo").trim().toUpperCase(),
           type: fd.get("type"),
-          stickerNo: (fd.get("stickerNo") || "").trim().toUpperCase()
+          stickerNo: (fd.get("stickerNo") || "").trim().toUpperCase(),
+          photoData: gxReadFormPhoto(form)
         });
         showToast("Parking slot assigned!");
         form.reset();
@@ -4054,6 +4460,7 @@
           detail: fd.get("detail").trim(),
           cost: Number(fd.get("cost")) || 0,
           expiryDate: fd.get("expiryDate") || "",
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         showToast("Tanker / AMC record saved!");
@@ -4064,7 +4471,8 @@
           category: fd.get("category"),
           price: fd.get("price") || "",
           flatNo: state.role === "admin" ? "Society" : state.flatNo,
-          phone: fd.get("phone").trim()
+          phone: fd.get("phone").trim(),
+          photoData: gxReadFormPhoto(form)
         });
         showToast("Posted to Society Marketplace!");
         form.reset();
@@ -4077,6 +4485,7 @@
           flatNo: fd.get("flatNo").trim().toUpperCase(),
           courier: `${fd.get("courier").trim()} (${fd.get("location") || "Watchman Cabin"})`,
           pickupOtp: otp,
+          photoData: gxReadFormPhoto(form),
           status: "At Gate",
           time: now
         });
@@ -4094,20 +4503,13 @@
           title: fd.get("title").trim(),
           category: fd.get("category"),
           url: (fd.get("url") || "#").trim(),
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         showToast("Document added to Vault!");
         form.reset();
       } else if (form.id === "form-add-gallery") {
-        const file = form.querySelector('input[name="photo"]')?.files?.[0];
-        let imageData = "";
-        if (file) {
-          imageData = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.readAsDataURL(file);
-          });
-        }
+        const imageData = gxReadFormPhoto(form, "imageData");
         await addRecord("gallery", {
           title: fd.get("title").trim(),
           caption: (fd.get("caption") || "").trim(),
@@ -4135,6 +4537,7 @@
           units,
           rate,
           amount: units * rate,
+          photoData: gxReadFormPhoto(form),
           billed: false,
           date: todayStr()
         });
@@ -4157,6 +4560,7 @@
           workerName: fd.get("workerName").trim(),
           workType: fd.get("workType").trim(),
           validUntil: fd.get("validUntil"),
+          photoData: gxReadFormPhoto(form),
           status: "Active"
         });
         showToast("Work Permit issued!");
@@ -4187,6 +4591,7 @@
           type: fd.get("type"),
           item: fd.get("item").trim(),
           contact: fd.get("contact").trim(),
+          photoData: gxReadFormPhoto(form),
           status: "Open"
         });
         showToast("Lost & Found posted!");
@@ -4206,6 +4611,7 @@
           item: fd.get("item").trim(),
           flatNo: state.role === "admin" ? "Society" : state.flatNo,
           phone: fd.get("phone").trim(),
+          photoData: gxReadFormPhoto(form),
           status: "Available"
         });
         showToast("Item added to Sharing Board!");
@@ -4216,24 +4622,25 @@
           vendor: fd.get("vendor").trim(),
           category: fd.get("category"),
           time: now,
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         showToast("Morning vendor entry logged!");
         form.reset();
       } else if (form.id === "form-add-smartinfra") {
-        await addRecord("smartInfra", { kind: fd.get("kind"), value: fd.get("value").trim(), date: todayStr() });
+        await addRecord("smartInfra", { kind: fd.get("kind"), value: fd.get("value").trim(), photoData: gxReadFormPhoto(form), date: todayStr() });
         showToast("Smart infra updated!");
         form.reset();
       } else if (form.id === "form-add-gov") {
-        await addRecord("govCompliance", { kind: fd.get("kind"), title: fd.get("title").trim(), due: fd.get("due") });
+        await addRecord("govCompliance", { kind: fd.get("kind"), title: fd.get("title").trim(), due: fd.get("due"), photoData: gxReadFormPhoto(form) });
         showToast("Compliance record saved!");
         form.reset();
       } else if (form.id === "form-add-safety") {
-        await addRecord("safetyLogs", { kind: fd.get("kind"), detail: fd.get("detail").trim(), date: todayStr() });
+        await addRecord("safetyLogs", { kind: fd.get("kind"), detail: fd.get("detail").trim(), photoData: gxReadFormPhoto(form), date: todayStr() });
         showToast("Safety log saved!");
         form.reset();
       } else if (form.id === "form-add-comm") {
-        await addRecord("communityExtras", { kind: fd.get("kind"), detail: fd.get("detail").trim(), date: todayStr() });
+        await addRecord("communityExtras", { kind: fd.get("kind"), detail: fd.get("detail").trim(), photoData: gxReadFormPhoto(form), date: todayStr() });
         showToast("Posted!");
         form.reset();
       } else if (form.id === "form-wa-api") {
@@ -4507,7 +4914,7 @@
       document.getElementById("receipt-modal").classList.add("hidden");
     });
     document.getElementById("print-receipt-btn").addEventListener("click", () => {
-      document.body.classList.remove("print-audit");
+      document.body.classList.remove("print-audit", "print-qr");
       window.print();
     });
     document.getElementById("close-audit-btn").addEventListener("click", () => {
@@ -4515,6 +4922,7 @@
       document.getElementById("audit-modal").classList.add("hidden");
     });
     document.getElementById("print-audit-now-btn").addEventListener("click", () => {
+      document.body.classList.remove("print-qr");
       document.body.classList.add("print-audit");
       window.print();
     });
@@ -5331,14 +5739,9 @@
       if (!pendingProofBillId) return;
       const mode = document.getElementById("proof-mode").value;
       const utr = document.getElementById("proof-utr").value.trim();
-      const file = document.getElementById("proof-file").files?.[0];
-      let proofImage = "";
-      if (file) {
-        proofImage = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.readAsDataURL(file);
-        });
+      let proofImage = String(document.getElementById("proof-image-val")?.value || "").trim();
+      if (!proofImage && document.getElementById("proof-file")?.files?.[0]) {
+        proofImage = await gxCompressFileSmart(document.getElementById("proof-file").files[0], 900, 0.72);
       }
       await updateRecord("bills", pendingProofBillId, {
         status: "Pending Approval",
@@ -5346,6 +5749,8 @@
         proofUtr: utr,
         proofImage
       });
+      const proofPicker = document.getElementById("form-submit-proof")?.querySelector("[data-gx-picker]");
+      if (proofPicker) gxApplyPickerData(proofPicker, "");
       closeProofModal();
       showToast("Payment proof submitted! Secretary will approve shortly.");
     });
@@ -6124,10 +6529,13 @@
                 const inCartQty = state.shopCart?.[p.id]?.qty || 0;
                 return `
                   <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 text-xs">
-                    <div class="min-w-0">
-                      <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
-                      <p class="text-[11px] text-slate-500">${escapeHtml(p.shopName || p.shopId)} • ${escapeHtml(p.unit || "1 pc")}</p>
-                      <p class="text-sm font-extrabold text-emerald-700 mt-0.5">${formatINR(p.price)}</p>
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${gxThumbHtml(p.photoData, p.name, "w-12 h-12")}
+                      <div class="min-w-0">
+                        <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(p.shopName || p.shopId)} • ${escapeHtml(p.unit || "1 pc")}</p>
+                        <p class="text-sm font-extrabold text-emerald-700 mt-0.5">${formatINR(p.price)}</p>
+                      </div>
                     </div>
                     <div class="shrink-0">
                       ${p.inStock === false ? `<span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">Out of Stock</span>` : inCartQty > 0 ? `
@@ -6194,7 +6602,8 @@
             <input name="name" required placeholder="Product Name (e.g., Sugar)" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border border-slate-300" />
             <input name="price" type="number" min="0" required placeholder="Price ₹" class="px-3 py-2 rounded-xl border border-slate-300" />
             <input name="unit" placeholder="Unit (e.g., 1 kg)" value="1 kg" class="px-3 py-2 rounded-xl border border-slate-300" />
-            <button type="submit" class="py-2 rounded-xl bg-indigo-600 text-white font-bold">+ Add Product</button>
+            ${gxMediaPickerHtml("photoData", "Product Photo (Camera / File — Optional)", { maxW: 600, quality: 0.70, cls: "col-span-2 sm:col-span-4" })}
+            <button type="submit" class="col-span-2 sm:col-span-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">+ Add Product</button>
           </form>
         </section>
 
@@ -6238,9 +6647,12 @@
           </div>
           ${!myProducts.length ? `<p class="text-xs text-slate-400 py-3">No products added yet.</p>` : myProducts.map((p) => `
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)} <span class="text-slate-500 font-normal">(${escapeHtml(p.unit || "1 pc")})</span></p>
-                <p class="font-bold text-emerald-700">${formatINR(p.price)}</p>
+              <div class="flex items-center gap-2 min-w-0">
+                ${gxThumbHtml(p.photoData, p.name, "w-10 h-10")}
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)} <span class="text-slate-500 font-normal">(${escapeHtml(p.unit || "1 pc")})</span></p>
+                  <p class="font-bold text-emerald-700">${formatINR(p.price)}</p>
+                </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold ${p.inStock === false ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">${p.inStock === false ? "Out of Stock" : "In Stock"}</span>
@@ -6417,6 +6829,7 @@
           name: String(fd.get("name") || "").trim(),
           price: Number(fd.get("price")) || 0,
           unit: String(fd.get("unit") || "1 pc").trim(),
+          photoData: gxReadFormPhoto(form),
           inStock: true
         });
         form.reset();
@@ -6698,6 +7111,7 @@
               <option value="Cash">Cash</option>
             </select>
             <input name="refNo" placeholder="UPI Ref / Receipt Note (Optional)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+            ${gxMediaPickerHtml("photoData", "Payment Screenshot / Receipt (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-2" })}
             <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+ Save Festival Income</button>
           </form>
         </section>
@@ -6717,6 +7131,7 @@
               <input name="amount" type="number" min="1" required placeholder="Expense Amount ₹" class="px-3 py-2 rounded-xl border border-slate-300 font-bold" />
               <input name="description" required placeholder="Expense Details" class="px-3 py-2 rounded-xl border border-slate-300" />
               <input name="paidTo" placeholder="Paid To (Vendor Name)" class="px-3 py-2 rounded-xl border border-slate-300" />
+              ${gxMediaPickerHtml("photoData", "Vendor Bill / Expense Receipt (Camera / File — Optional)", { maxW: 900, quality: 0.72, cls: "sm:col-span-2" })}
               <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">+ Log Festival Expense</button>
             </form>
           </section>` : ""}
@@ -6724,10 +7139,13 @@
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
           <h3 class="text-sm font-bold text-emerald-800">Festival Collected Income (${incList.length})</h3>
           ${!incList.length ? `<p class="text-xs text-slate-400">No festival income recorded yet.</p>` : incList.map((x) => `
-            <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between text-xs">
-              <div>
-                <p class="font-bold text-slate-900">${escapeHtml(x.flatNo)} • ${escapeHtml(x.memberName)}</p>
-                <p class="text-[11px] text-slate-500">${escapeHtml(x.mode)} ${x.refNo ? "• " + escapeHtml(x.refNo) : ""} • ${escapeHtml(x.date)}</p>
+            <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                ${gxThumbHtml(x.photoData, `Festival Income ${x.flatNo}`, "w-10 h-10")}
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 truncate">${escapeHtml(x.flatNo)} • ${escapeHtml(x.memberName)}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(x.mode)} ${x.refNo ? "• " + escapeHtml(x.refNo) : ""} • ${escapeHtml(x.date)}</p>
+                </div>
               </div>
               <div class="flex items-center gap-2">
                 <strong class="text-emerald-700">+${formatINR(x.amount)}</strong>
@@ -6740,10 +7158,13 @@
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
           <h3 class="text-sm font-bold text-rose-800">Festival Expense Log (${expList.length})</h3>
           ${!expList.length ? `<p class="text-xs text-slate-400">No festival expenses logged yet.</p>` : expList.map((x) => `
-            <div class="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 flex items-center justify-between text-xs">
-              <div>
-                <p class="font-bold text-slate-900">[${escapeHtml(x.category)}] ${escapeHtml(x.description)}</p>
-                <p class="text-[11px] text-slate-500">${x.paidTo ? "Paid to: " + escapeHtml(x.paidTo) + " • " : ""}${escapeHtml(x.date)}</p>
+            <div class="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                ${gxThumbHtml(x.photoData, `Festival Expense ${x.category}`, "w-10 h-10")}
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 truncate">[${escapeHtml(x.category)}] ${escapeHtml(x.description)}</p>
+                  <p class="text-[11px] text-slate-500">${x.paidTo ? "Paid to: " + escapeHtml(x.paidTo) + " • " : ""}${escapeHtml(x.date)}</p>
+                </div>
               </div>
               <div class="flex items-center gap-2">
                 <strong class="text-rose-700">-${formatINR(x.amount)}</strong>
@@ -6901,6 +7322,7 @@
           amount: amt,
           mode: String(fd.get("mode") || "UPI / Online"),
           refNo: String(fd.get("refNo") || "").trim(),
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         form.reset();
@@ -6913,6 +7335,7 @@
           description: String(fd.get("description") || "").trim(),
           paidTo: String(fd.get("paidTo") || "").trim(),
           amount: Number(fd.get("amount")) || 0,
+          photoData: gxReadFormPhoto(form),
           date: todayStr()
         });
         form.reset();
@@ -7067,9 +7490,12 @@
       return `
         ${isAdmin ? `
           <section class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-3">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">🛡️ Set Day / Night Patrol Checkpoints &amp; Schedule</h2>
-              <p class="text-[11px] text-slate-500">Anti-Photo Cheat: Live Camera QR Scan + GPS 2m Lock (No Gallery Upload)</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">🛡️ Set Day / Night Patrol Checkpoints &amp; Schedule</h2>
+                <p class="text-[11px] text-slate-500">Anti-Photo Cheat: Live Camera QR Scan + GPS 2m Lock (No Gallery Upload)</p>
+              </div>
+              <button type="button" data-open-society-qr="1" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 text-white text-[11px] font-bold shrink-0">📱 Society QR Standee</button>
             </div>
             <form id="form-add-patrol-schedule" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <input name="checkpoint" required placeholder="Checkpoint Name (e.g., Basement Pillar 4)" class="px-3 py-2 rounded-xl border border-slate-300" />
@@ -7084,6 +7510,11 @@
                 <input id="patrol-gps-inp" name="gps" readonly placeholder="GPS Lock (Optional)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px]" />
                 <button type="button" id="capture-patrol-gps-btn" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">📍 GPS</button>
               </div>
+              <select name="verifyMode" class="sm:col-span-2 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 font-semibold text-slate-800">
+                <option value="both">Watchman Option: Both (Scan QR kiwa Code Taka)</option>
+                <option value="qr">QR Scan Only (Live Camera)</option>
+                <option value="code">Code Entry Only (Manual Code)</option>
+              </select>
               <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">+ Add Patrol Checkpoint</button>
             </form>
           </section>` : ""}
@@ -7115,8 +7546,11 @@
                       ${isDone ? "✓ Completed Today" : isMissed ? "⚠️ MISSED (Late)" : `Due by ${escapeHtml(sch.time)} (+${sch.graceMinutes || 15}m)`} ${sch.gps ? "• 📍 GPS Locked" : ""}
                     </p>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    ${!isDone ? `<button type="button" data-scan-checkpoint="${escapeHtml(sch.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">📷 Live Scan</button>` : ""}
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    ${!isDone ? `
+                      ${(sch.verifyMode || "both") !== "code" ? `<button type="button" data-patrol-action="qr" data-patrol-id="${escapeHtml(sch.id)}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">📷 Scan QR</button>` : ""}
+                      ${(sch.verifyMode || "both") !== "qr" ? `<button type="button" data-patrol-action="code" data-patrol-id="${escapeHtml(sch.id)}" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold">⌨️ Code Taka</button>` : ""}
+                    ` : ""}
                     ${isAdmin ? `<button type="button" data-print-patrol-qr="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold">🖨️ QR</button><button type="button" data-del-patrol-sch="${escapeHtml(sch.id)}" class="px-2.5 py-1.5 rounded-xl bg-rose-600/80 text-white font-semibold">Del</button>` : ""}
                   </div>
                 </div>
@@ -7130,7 +7564,7 @@
           ${!todayLogs.length ? `<p class="text-xs text-slate-400">No rounds logged today yet.</p>` : todayLogs.map((l) => `
             <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
               <span><strong>${escapeHtml(l.checkpoint)}</strong> (${escapeHtml(l.shift)}) • ${escapeHtml(l.guardId || state.flatNo)}</span>
-              <span class="text-[11px] font-bold text-emerald-700">${escapeHtml(l.date || "")} • ${escapeHtml(l.time || "")} ${l.gpsVerified ? "• 📍 GPS ✓" : "• 📷 Live ✓"}</span>
+              <span class="text-[11px] font-bold text-emerald-700">${escapeHtml(l.date || "")} • ${escapeHtml(l.time || "")} ${l.verifyMethod === "Manual Code" ? "• ⌨️ Code" : "• 📷 QR"} ${l.gpsVerified ? "• 📍 GPS ✓" : ""}</span>
             </div>
           `).join("")}
         </section>
@@ -7200,79 +7634,13 @@
         return;
       }
 
-      const scanBtn = e.target.closest("[data-scan-checkpoint]");
-      if (scanBtn) {
-        const sch = (state.society?.patrolSchedules || []).find((x) => x.id === scanBtn.dataset.scanCheckpoint);
+      const patActBtn = e.target.closest("[data-patrol-action]");
+      if (patActBtn) {
+        const sch = (state.society?.patrolSchedules || []).find((x) => x.id === patActBtn.dataset.patrolId);
         if (!sch) return;
-        const camWrap = document.getElementById("patrol-cam-wrap");
-        const vid = document.getElementById("patrol-live-video");
-        const stEl = document.getElementById("patrol-scan-status");
-        camWrap?.classList.remove("hidden");
-        try {
-          if (navigator.mediaDevices?.getUserMedia) {
-            state.patrolScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-            if (vid) vid.srcObject = state.patrolScanStream;
-          }
-        } catch (_) {}
-
-        // GPS Anti-Photo-Cheat Verification (must be within 50m if GPS locked)
-        let gpsOk = !sch.gps;
-        if (sch.gps && navigator.geolocation) {
-          if (stEl) stEl.textContent = "Verifying GPS location at checkpoint...";
-          gpsOk = await new Promise((resolve) => {
-            navigator.geolocation.getCurrentPosition((pos) => {
-              const [tLat, tLng] = sch.gps.split(",").map(Number);
-              const dist = haversineMeters(pos.coords.latitude, pos.coords.longitude, tLat, tLng);
-              if (dist <= 2) resolve(true);
-              else { showToast(`Too far from ${sch.checkpoint} (${dist.toFixed(1)}m away)! Must be within 2m of spot.`, "error"); resolve(false); }
-            }, () => { showToast("GPS required to prevent photo-cheat!", "error"); resolve(false); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-          });
-        }
-        if (!gpsOk) return;
-
-        // Live BarcodeDetector QR scan or live Checkpoint Code modal
-        let matched = false;
-        if ("BarcodeDetector" in window && vid && state.patrolScanStream) {
-          if (stEl) stEl.textContent = "Scanning live QR (no gallery allowed)...";
-          try {
-            const det = new BarcodeDetector({ formats: ["qr_code", "code_128"] });
-            for (let t = 0; t < 20; t++) {
-              await new Promise((r) => setTimeout(r, 400));
-              const codes = await det.detect(vid);
-              if (codes.some((c) => String(c.rawValue || "").trim().toUpperCase() === String(sch.secretCode || "").toUpperCase())) {
-                matched = true;
-                break;
-              }
-            }
-          } catch (_) {}
-        }
-
-        if (!matched) {
-          // Open live checkpoint code entry (still requires live GPS + live camera active)
-          const modal = document.getElementById("patrol-verify-modal");
-          if (modal) {
-            document.getElementById("pv-sch-id").value = sch.id;
-            document.getElementById("pv-cp-name").textContent = `${sch.checkpoint} (${sch.shift})`;
-            document.getElementById("pv-code-inp").value = "";
-            modal.classList.remove("hidden");
-            return;
-          }
-        }
-
-        if (matched) {
-          if (state.patrolScanStream) { state.patrolScanStream.getTracks().forEach((t) => t.stop()); state.patrolScanStream = null; }
-          await addRecord("safetyLogs", {
-            kind: "Patrol Round",
-            checkpoint: sch.checkpoint,
-            shift: sch.shift,
-            guardId: state.flatNo,
-            gpsVerified: Boolean(sch.gps),
-            time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-            date: todayStr(),
-            detail: `${sch.checkpoint} (${sch.shift}) Live Scan`
-          });
-          showToast(`${sch.checkpoint} Patrol Logged ✓`);
-        }
+        const mode = patActBtn.dataset.patrolAction === "code" ? "code" : "qr";
+        openPatrolVerifyModal(sch, mode);
+        return;
       }
     });
 
@@ -7288,7 +7656,8 @@
         time: String(fd.get("time") || "23:00"),
         graceMinutes: Number(fd.get("graceMinutes")) || 15,
         secretCode: String(fd.get("secretCode") || "").trim().toUpperCase(),
-        gps: String(fd.get("gps") || "").trim()
+        gps: String(fd.get("gps") || "").trim(),
+        verifyMode: String(fd.get("verifyMode") || "both")
       };
       if (!state.society) state.society = {};
       const next = [...(state.society.patrolSchedules || []), item];
@@ -7300,7 +7669,137 @@
       showToast(`Patrol checkpoint "${item.checkpoint}" added!`);
     });
 
+    // Unified Patrol Verify Controller (Watchman Choice: 📷 Scan QR vs ⌨️ Code Taka)
+    let pvActiveSch = null;
+    let pvGpsOk = true;
+    let pvHtml5QrInstance = null;
+
+    async function completePatrolVerification(sch, methodLabel) {
+      if (!sch) return;
+      stopAllPatrolCameras();
+      document.getElementById("patrol-verify-modal")?.classList.add("hidden");
+      await addRecord("safetyLogs", {
+        kind: "Patrol Round",
+        checkpoint: sch.checkpoint,
+        shift: sch.shift,
+        guardId: state.flatNo,
+        verifyMethod: methodLabel,
+        gpsVerified: Boolean(sch.gps && pvGpsOk),
+        time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        date: todayStr(),
+        detail: `${sch.checkpoint} (${sch.shift}) Verified via ${methodLabel}`
+      });
+      showToast(`✓ ${sch.checkpoint} Patrol Logged (${methodLabel})`);
+    }
+
+    function stopAllPatrolCameras() {
+      if (typeof stopPatrolQrCamera === "function") stopPatrolQrCamera();
+      if (pvHtml5QrInstance) {
+        try { pvHtml5QrInstance.stop().catch(() => {}); } catch (_) {}
+        pvHtml5QrInstance = null;
+      }
+      if (state.patrolScanStream) {
+        state.patrolScanStream.getTracks().forEach((t) => t.stop());
+        state.patrolScanStream = null;
+      }
+      document.getElementById("patrol-cam-wrap")?.classList.add("hidden");
+    }
+
+    async function runPatrolGpsCheck(sch) {
+      const gpsBar = document.getElementById("pv-gps-bar");
+      const gpsTxt = document.getElementById("pv-gps-text");
+      const retryBtn = document.getElementById("pv-recheck-gps-btn");
+      if (!sch?.gps) {
+        pvGpsOk = true;
+        if (gpsTxt) gpsTxt.textContent = "📍 GPS Lock Optional (Direct Verify Ready ✓)";
+        if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center justify-between gap-2";
+        retryBtn?.classList.add("hidden");
+        return true;
+      }
+      if (!navigator.geolocation) {
+        pvGpsOk = false;
+        if (gpsTxt) gpsTxt.textContent = "⚠️ Device GPS unavailable (cannot verify location).";
+        if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-800 flex items-center justify-between gap-2";
+        retryBtn?.classList.remove("hidden");
+        return false;
+      }
+      if (gpsTxt) gpsTxt.textContent = "📍 Checking GPS location at checkpoint...";
+      if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 flex items-center justify-between gap-2";
+      retryBtn?.classList.add("hidden");
+      const ok = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const [tLat, tLng] = String(sch.gps).split(",").map(Number);
+          const dist = haversineMeters(pos.coords.latitude, pos.coords.longitude, tLat, tLng);
+          if (dist <= 2) {
+            if (gpsTxt) gpsTxt.textContent = `📍 GPS Matched ✓ (${dist.toFixed(1)}m)`;
+            if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center justify-between gap-2";
+            retryBtn?.classList.add("hidden");
+            resolve(true);
+          } else {
+            if (gpsTxt) gpsTxt.textContent = `⚠️ Too far (${dist.toFixed(1)}m away — 2m required)`;
+            if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-800 flex items-center justify-between gap-2";
+            retryBtn?.classList.remove("hidden");
+            resolve(false);
+          }
+        }, () => {
+          if (gpsTxt) gpsTxt.textContent = "⚠️ Allow GPS location to verify checkpoint.";
+          if (gpsBar) gpsBar.className = "px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-800 flex items-center justify-between gap-2";
+          retryBtn?.classList.remove("hidden");
+          resolve(false);
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+      });
+      pvGpsOk = ok;
+      return ok;
+    }
+
+    function switchPatrolVerifyMode(mode) {
+      const allowed = pvActiveSch?.verifyMode || "both";
+      if (allowed === "qr") mode = "qr";
+      if (allowed === "code") mode = "code";
+      const isQr = mode === "qr";
+      const tabQr = document.getElementById("pv-tab-qr");
+      const tabCode = document.getElementById("pv-tab-code");
+      const paneQr = document.getElementById("pv-pane-qr");
+      const paneCode = document.getElementById("form-patrol-verify");
+      const methodEl = document.getElementById("pv-verify-method");
+      if (methodEl) methodEl.value = isQr ? "QR Scan" : "Manual Code";
+      if (tabQr) tabQr.className = isQr ? "py-2 rounded-lg font-extrabold transition bg-indigo-600 text-white shadow-xs" : "py-2 rounded-lg font-extrabold transition text-slate-700 hover:bg-white";
+      if (tabCode) tabCode.className = !isQr ? "py-2 rounded-lg font-extrabold transition bg-amber-400 text-slate-950 shadow-xs" : "py-2 rounded-lg font-extrabold transition text-slate-700 hover:bg-white";
+      paneQr?.classList.toggle("hidden", !isQr);
+      paneCode?.classList.toggle("hidden", isQr);
+      if (isQr) {
+        document.getElementById("pv-start-qr-btn")?.click();
+      } else {
+        stopAllPatrolCameras();
+        setTimeout(() => document.getElementById("pv-code-inp")?.focus(), 80);
+      }
+    }
+
+    function openPatrolVerifyModal(sch, startMode = "qr") {
+      pvActiveSch = sch;
+      document.getElementById("pv-sch-id").value = sch.id;
+      document.getElementById("pv-cp-name").textContent = `${sch.checkpoint} (${sch.shift} • Due ${sch.time})`;
+      document.getElementById("pv-code-inp").value = "";
+      const allowed = sch.verifyMode || "both";
+      const tabsWrap = document.getElementById("pv-mode-tabs");
+      const swToCode = document.getElementById("pv-switch-to-code-btn");
+      const swToQr = document.getElementById("pv-switch-to-qr-btn");
+      if (tabsWrap) tabsWrap.classList.toggle("hidden", allowed !== "both");
+      if (swToCode) swToCode.classList.toggle("hidden", allowed === "qr");
+      if (swToQr) swToQr.classList.toggle("hidden", allowed === "code");
+      document.getElementById("patrol-verify-modal")?.classList.remove("hidden");
+      switchPatrolVerifyMode(allowed === "both" ? startMode : allowed);
+      runPatrolGpsCheck(sch);
+    }
+
+    document.getElementById("pv-tab-qr")?.addEventListener("click", () => switchPatrolVerifyMode("qr"));
+    document.getElementById("pv-tab-code")?.addEventListener("click", () => switchPatrolVerifyMode("code"));
+    document.getElementById("pv-switch-to-code-btn")?.addEventListener("click", () => switchPatrolVerifyMode("code"));
+    document.getElementById("pv-switch-to-qr-btn")?.addEventListener("click", () => switchPatrolVerifyMode("qr"));
+    document.getElementById("pv-recheck-gps-btn")?.addEventListener("click", () => { if (pvActiveSch) runPatrolGpsCheck(pvActiveSch); });
+
     document.getElementById("close-pv-btn").addEventListener("click", () => {
+      stopAllPatrolCameras();
       document.getElementById("patrol-verify-modal").classList.add("hidden");
     });
     document.getElementById("form-patrol-verify").addEventListener("submit", async (e) => {
@@ -7310,156 +7809,448 @@
       const code = document.getElementById("pv-code-inp").value.trim().toUpperCase();
       const sch = (state.society?.patrolSchedules || []).find((x) => x.id === sid);
       if (!sch) return;
+      if (sch.gps && !pvGpsOk) {
+        const okNow = await runPatrolGpsCheck(sch);
+        if (!okNow) return showToast("GPS checkpoint chya 2m aat asane garjeche aahe!", "error");
+      }
       if (code !== String(sch.secretCode || "").toUpperCase()) {
         showToast("Wrong Checkpoint Code ✕", "error");
         return;
       }
-      if (state.patrolScanStream) { state.patrolScanStream.getTracks().forEach((t) => t.stop()); state.patrolScanStream = null; }
-      document.getElementById("patrol-verify-modal").classList.add("hidden");
-      await addRecord("safetyLogs", {
-        kind: "Patrol Round",
-        checkpoint: sch.checkpoint,
-        shift: sch.shift,
-        guardId: state.flatNo,
-        gpsVerified: Boolean(sch.gps),
-        time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        date: todayStr(),
-        detail: `${sch.checkpoint} (${sch.shift}) Verified`
-      });
-      showToast(`${sch.checkpoint} Patrol Logged ✓`);
+      const methodLabel = document.getElementById("pv-verify-method")?.value || "Manual Code";
+      await completePatrolVerification(sch, methodLabel);
     });
 
+    let currentQrStandeeData = null;
+
+    function buildSocietyStandeeInfo() {
+      const soc = state.society || {};
+      const socId = String(state.societyId || soc.society_id || "0001").toUpperCase();
+      const socName = String(soc.name || state.societyId || "GharAxis Society").trim();
+      const address = String(soc.address || "").trim();
+      const phone = String(soc.phone || soc.contactNumber || "").trim();
+      const secName = String(soc.secretaryName || "").trim();
+      const secId = String(soc.secretaryId || "").trim();
+      const flatsCount = Number(soc.totalFlats) || (state.flats || []).length || 0;
+      const blocks = Array.isArray(soc.blocks) ? soc.blocks.filter(Boolean) : [];
+      const gates = Array.isArray(soc.gates) ? soc.gates.filter(Boolean) : [];
+      const shopsCount = Array.isArray(soc.shops) ? soc.shops.length : 0;
+      const guardsCount = (state.guards || []).length;
+      const baseOrigin = window.location.protocol.startsWith("http") ? window.location.origin : "https://gharaxis.vercel.app";
+      const cleanHost = baseOrigin.replace(/^https?:\/\//, "");
+      const appUrl = `${baseOrigin}/?soc=${encodeURIComponent(socId)}`;
+
+      const contactParts = [];
+      if (secName) contactParts.push(`Secretary: ${secName}`);
+      else if (secId) contactParts.push(`Secretary ID: ${secId}`);
+      if (phone) contactParts.push(`Helpline: ${phone}`);
+
+      const detailParts = [];
+      if (flatsCount > 0) detailParts.push(`Flats: ${flatsCount}`);
+      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 5).join(", ")}${blocks.length > 5 ? "…" : ""}`);
+      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 3).join(", ")}${gates.length > 3 ? "…" : ""}`);
+      if (shopsCount > 0) detailParts.push(`Shops: ${shopsCount}`);
+      if (guardsCount > 0) detailParts.push(`Guards: ${guardsCount}`);
+
+      return {
+        socId,
+        socName,
+        address,
+        contactLine: contactParts.join("  •  "),
+        detailsLine: detailParts.join("  •  "),
+        appUrl,
+        displayLink: `${cleanHost}/?soc=${socId}`
+      };
+    }
+
+    function openGharAxisQrStandee(cfg) {
+      const info = buildSocietyStandeeInfo();
+      const dataObj = { ...info, ...cfg };
+      currentQrStandeeData = dataObj;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || ""; };
+      setTxt("pqr-modal-heading", dataObj.modalHeading || "GharAxis QR Standee Poster");
+      setTxt("pqr-mode-pill", dataObj.modePill || "OFFICIAL QR");
+      setTxt("pqr-cta", dataObj.ctaText || "SCAN HERE TO OPEN APP");
+      setTxt("pqr-title", dataObj.title || info.socName);
+      setTxt("pqr-meta", dataObj.meta || "");
+      setTxt("pqr-code-label", dataObj.codeLabel || "CODE:");
+      setTxt("pqr-code", dataObj.codeText || info.socId);
+      setTxt("pqr-soc-name", info.socName);
+      setTxt("pqr-soc-id", info.socId);
+      setTxt("pqr-soc-address", info.address ? `📍 ${info.address}` : "");
+      setTxt("pqr-soc-contact", info.contactLine);
+      setTxt("pqr-soc-details", info.detailsLine);
+      setTxt("pqr-link-line", dataObj.linkLine || `🌐 ${info.displayLink}`);
+      setTxt("pqr-footer-note", dataObj.footerNote || "Matte print / lamination recommended • Works with phone camera & GharAxis App");
+
+      const qrImgEl = document.getElementById("pqr-img");
+      if (qrImgEl) {
+        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&ecc=H&margin=4&color=1e1b4b&bgcolor=ffffff&data=${encodeURIComponent(dataObj.qrPayload)}`;
+      }
+      document.getElementById("patrol-qr-modal")?.classList.remove("hidden");
+    }
+
+    function drawRoundedRectCanvas(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines = 2) {
+      const clean = String(text || "").trim();
+      if (!clean) return [];
+      const words = clean.split(/\s+/);
+      const lines = [];
+      let cur = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = cur ? `${cur} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = words[i];
+          if (lines.length === maxLines - 1) {
+            const rest = [cur, ...words.slice(i + 1)].join(" ");
+            let finalLine = rest;
+            while (finalLine.length > 3 && ctx.measureText(finalLine + "…").width > maxWidth) {
+              finalLine = finalLine.slice(0, -1);
+            }
+            lines.push(finalLine !== rest ? finalLine + "…" : finalLine);
+            return lines;
+          }
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    async function downloadGharAxisStandeePng(d, qrImgSrc) {
+      const W = 1200;
+      const H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      const loadImg = (src) => new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = src;
+      });
+
+      // Outer white canvas & thick royal purple PhonePe-style standee frame
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      drawRoundedRectCanvas(ctx, 18, 18, W - 36, H - 36, 48);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#4c1d95";
+      ctx.stroke();
+
+      // Clip interior to rounded standee
+      ctx.save();
+      drawRoundedRectCanvas(ctx, 27, 27, W - 54, H - 54, 40);
+      ctx.clip();
+
+      // Subtle top background tint
+      const bodyGrad = ctx.createLinearGradient(0, 270, 0, 1280);
+      bodyGrad.addColorStop(0, "#f5f3ff");
+      bodyGrad.addColorStop(1, "#ffffff");
+      ctx.fillStyle = bodyGrad;
+      ctx.fillRect(0, 270, W, 1010);
+
+      // Royal purple header band
+      const hdrGrad = ctx.createLinearGradient(0, 0, W, 280);
+      hdrGrad.addColorStop(0, "#3b0764");
+      hdrGrad.addColorStop(0.55, "#5b21b6");
+      hdrGrad.addColorStop(1, "#312e81");
+      ctx.fillStyle = hdrGrad;
+      ctx.fillRect(0, 0, W, 276);
+
+      // Gold accent bar
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(0, 276, W, 14);
+
+      // Load high-res app logo
+      let logoImg = null;
+      try { logoImg = await loadImg("./icon-512.png"); } catch (_) {
+        try { logoImg = await loadImg("./icon-192.png"); } catch (_) {}
+      }
+
+      if (logoImg) {
+        drawRoundedRectCanvas(ctx, 76, 72, 146, 146, 30);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.save();
+        drawRoundedRectCanvas(ctx, 86, 82, 126, 126, 22);
+        ctx.clip();
+        ctx.drawImage(logoImg, 86, 82, 126, 126);
+        ctx.restore();
+      }
+
+      // App Name & Tagline
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 78px sans-serif";
+      ctx.fillText("GharAxis", logoImg ? 252 : 80, 148);
+      ctx.fillStyle = "#ddd6fe";
+      ctx.font = "bold 24px sans-serif";
+      ctx.fillText("SMART HOUSING SOCIETY & SECURITY", logoImg ? 254 : 80, 192);
+
+      // Top-right gold pill badge
+      const pillTxt = String(d.modePill || "OFFICIAL QR").toUpperCase();
+      ctx.font = "900 22px sans-serif";
+      const pillW = Math.max(210, ctx.measureText(pillTxt).width + 54);
+      drawRoundedRectCanvas(ctx, W - 72 - pillW, 110, pillW, 66, 33);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      ctx.fillText(pillTxt, W - 72 - pillW / 2, 151);
+
+      // CTA Pill
+      const ctaTxt = String(d.ctaText || "SCAN HERE TO OPEN APP").toUpperCase();
+      ctx.font = "900 24px sans-serif";
+      const ctaW = Math.min(920, ctx.measureText(ctaTxt).width + 72);
+      drawRoundedRectCanvas(ctx, (W - ctaW) / 2, 322, ctaW, 56, 28);
+      ctx.fillStyle = "#ede9fe";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#c4b5fd";
+      ctx.stroke();
+      ctx.fillStyle = "#4c1d95";
+      ctx.fillText(ctaTxt, W / 2, 358);
+
+      // Main Title & Meta
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 46px sans-serif";
+      const titleLines = wrapCanvasLines(ctx, d.title || d.socName, W - 140, 1);
+      ctx.fillText(titleLines[0] || "", W / 2, 444);
+
+      if (d.meta) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "700 26px sans-serif";
+        const metaLines = wrapCanvasLines(ctx, d.meta, W - 140, 1);
+        ctx.fillText(metaLines[0] || "", W / 2, 488);
+      }
+
+      // MASSIVE QR Code White Frame + Purple Corner Brackets
+      const qrSize = 700;
+      const qrX = (W - qrSize) / 2;
+      const qrY = 548;
+      drawRoundedRectCanvas(ctx, qrX - 30, qrY - 30, qrSize + 60, qrSize + 60, 34);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#ddd6fe";
+      ctx.stroke();
+
+      // Corner brackets
+      const bx = qrX - 30, by = qrY - 30, bw = qrSize + 60, bh = qrSize + 60, bl = 64;
+      ctx.strokeStyle = "#5b21b6";
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by + 26); ctx.arcTo(bx, by, bx + 26, by, 26); ctx.lineTo(bx + bl, by);
+      ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw - 26, by); ctx.arcTo(bx + bw, by, bx + bw, by + 26, 26); ctx.lineTo(bx + bw, by + bl);
+      ctx.moveTo(bx, by + bh - bl); ctx.lineTo(bx, by + bh - 26); ctx.arcTo(bx, by + bh, bx + 26, by + bh, 26); ctx.lineTo(bx + bl, by + bh);
+      ctx.moveTo(bx + bw - bl, by + bh); ctx.lineTo(bx + bw - 26, by + bh); ctx.arcTo(bx + bw, by + bh, bx + bw, by + bh - 26, 26); ctx.lineTo(bx + bw, by + bh - bl);
+      ctx.stroke();
+
+      const qrImg = await loadImg(qrImgSrc);
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+      // Safe Centered App Logo (~16% of 700px QR width for reliable ECC-H scan!)
+      if (logoImg) {
+        const lSize = 112;
+        const lx = (W - lSize) / 2;
+        const ly = qrY + (qrSize - lSize) / 2;
+        drawRoundedRectCanvas(ctx, lx - 12, ly - 12, lSize + 24, lSize + 24, 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = "#5b21b6";
+        ctx.stroke();
+        ctx.save();
+        drawRoundedRectCanvas(ctx, lx, ly, lSize, lSize, 16);
+        ctx.clip();
+        ctx.drawImage(logoImg, lx, ly, lSize, lSize);
+        ctx.restore();
+      }
+
+      // Big Code / Society ID Pill
+      const codeStr = `${d.codeLabel || "CODE:"} ${d.codeText || d.socId}`;
+      ctx.font = "900 40px monospace";
+      const codeW = Math.min(960, Math.max(460, ctx.measureText(codeStr).width + 96));
+      drawRoundedRectCanvas(ctx, (W - codeW) / 2, 1310, codeW, 82, 41);
+      ctx.fillStyle = "#f3e8ff";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#9333ea";
+      ctx.stroke();
+      ctx.fillStyle = "#3b0764";
+      ctx.fillText(codeStr, W / 2, 1364);
+
+      // Complete Society Information Card
+      const cardX = 68, cardY = 1422, cardW = W - 136, cardH = 352;
+      drawRoundedRectCanvas(ctx, cardX, cardY, cardW, cardH, 28);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.stroke();
+
+      // Card top gradient strip
+      const cGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY);
+      cGrad.addColorStop(0, "#6d28d9");
+      cGrad.addColorStop(0.5, "#4f46e5");
+      cGrad.addColorStop(1, "#059669");
+      ctx.fillStyle = cGrad;
+      ctx.fillRect(cardX + 18, cardY, cardW - 36, 10);
+
+      let cy = cardY + 62;
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 42px sans-serif";
+      for (const ln of wrapCanvasLines(ctx, String(d.socName || "").toUpperCase(), cardW - 72, 2)) {
+        ctx.fillText(ln, W / 2, cy);
+        cy += 48;
+      }
+
+      // Society ID highlight line
+      ctx.fillStyle = "#5b21b6";
+      ctx.font = "900 28px monospace";
+      ctx.fillText(`SOCIETY ID: ${d.socId}`, W / 2, cy + 4);
+      cy += 42;
+
+      if (d.address) {
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 24px sans-serif";
+        for (const ln of wrapCanvasLines(ctx, d.address, cardW - 80, 2)) {
+          ctx.fillText(ln, W / 2, cy);
+          cy += 32;
+        }
+      }
+
+      if (d.contactLine) {
+        ctx.fillStyle = "#3730a3";
+        ctx.font = "800 24px sans-serif";
+        for (const ln of wrapCanvasLines(ctx, d.contactLine, cardW - 80, 1)) {
+          ctx.fillText(ln, W / 2, cy + 4);
+          cy += 34;
+        }
+      }
+
+      if (d.detailsLine) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "700 22px sans-serif";
+        for (const ln of wrapCanvasLines(ctx, d.detailsLine, cardW - 80, 2)) {
+          ctx.fillText(ln, W / 2, cy + 4);
+          cy += 30;
+        }
+      }
+
+      const linkTxt = d.linkLine || d.displayLink || "";
+      if (linkTxt && cy < cardY + cardH - 12) {
+        ctx.fillStyle = "#047857";
+        ctx.font = "800 22px monospace";
+        ctx.fillText(linkTxt.replace(/^🌐\s*/, ""), W / 2, cardY + cardH - 22);
+      }
+
+      // Dark Footer Brand Strip
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 1796, W, 124);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px sans-serif";
+      ctx.fillText("Powered by GharAxis  •  Zero-Ads Housing Society App", W / 2, 1842);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText(d.footerNote || "Matte print / lamination recommended • Works with phone camera & GharAxis App", W / 2, 1878);
+
+      ctx.restore();
+
+      const a = document.createElement("a");
+      const safeName = String(d.filePrefix || d.socName || "GharAxis").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
+      a.download = `GharAxis-QR-${safeName}-${String(d.codeText || d.socId).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
 
     document.getElementById("close-pqr-btn").addEventListener("click", () => {
+      document.body.classList.remove("print-qr");
       document.getElementById("patrol-qr-modal").classList.add("hidden");
     });
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("print-qr");
+    });
     document.getElementById("print-pqr-btn").addEventListener("click", () => {
-      window.print();
+      document.body.classList.remove("print-audit");
+      document.body.classList.add("print-qr");
+      setTimeout(() => window.print(), 80);
     });
     document.getElementById("download-pqr-btn")?.addEventListener("click", async () => {
       try {
-        const socName = document.getElementById("pqr-soc-name")?.textContent || "GharAxis Security";
-        const socId = document.getElementById("pqr-soc-id")?.textContent || state.societyId || "0001";
-        const title = document.getElementById("pqr-title")?.textContent || "Checkpoint";
-        const meta = document.getElementById("pqr-meta")?.textContent || "Night Round";
-        const code = document.getElementById("pqr-code")?.textContent || "CODE";
         const qrImgEl = document.getElementById("pqr-img");
-
-        const canvas = document.createElement("canvas");
-        canvas.width = 720;
-        canvas.height = 940;
-        const ctx = canvas.getContext("2d");
-
-        // White background + indigo border
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "#4f46e5";
-        ctx.lineWidth = 14;
-        ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
-
-        // Top gradient header
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, 140);
-        grad.addColorStop(0, "#0f172a");
-        grad.addColorStop(1, "#4338ca");
-        ctx.fillStyle = grad;
-        ctx.fillRect(14, 14, canvas.width - 28, 136);
-
-        // Load logo
-        const loadImg = (src) => new Promise((res, rej) => {
-          const im = new Image();
-          im.crossOrigin = "anonymous";
-          im.onload = () => res(im);
-          im.onerror = rej;
-          im.src = src;
-        });
-
-        let logoImg = null;
-        try { logoImg = await loadImg("./icon-192.png"); } catch (_) {}
-        if (logoImg) {
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(46, 40, 84, 84);
-          ctx.drawImage(logoImg, 50, 44, 76, 76);
-        }
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 30px sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(socName.toUpperCase().slice(0, 26), logoImg ? 150 : 48, 82);
-        ctx.fillStyle = "#c7d2fe";
-        ctx.font = "bold 18px sans-serif";
-        ctx.fillText(`SOCIETY ID: ${socId}  •  NIGHT PATROL`, logoImg ? 150 : 48, 114);
-
-        // Checkpoint Title & Meta
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "bold 38px sans-serif";
-        ctx.fillText(title, canvas.width / 2, 220);
-        ctx.fillStyle = "#64748b";
-        ctx.font = "600 22px sans-serif";
-        ctx.fillText(meta, canvas.width / 2, 258);
-
-        // QR Code Box
-        const qrSize = 440;
-        const qrX = (canvas.width - qrSize) / 2;
-        const qrY = 295;
-        ctx.strokeStyle = "#e0e7ff";
-        ctx.lineWidth = 6;
-        ctx.strokeRect(qrX - 16, qrY - 16, qrSize + 32, qrSize + 32);
-
-        const qrImg = await loadImg(qrImgEl.src);
-        ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-
-        // Center App Logo on QR
-        if (logoImg) {
-          const lSize = 96;
-          const lx = (canvas.width - lSize) / 2;
-          const ly = qrY + (qrSize - lSize) / 2;
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(lx - 10, ly - 10, lSize + 20, lSize + 20);
-          ctx.strokeStyle = "#4f46e5";
-          ctx.lineWidth = 6;
-          ctx.strokeRect(lx - 10, ly - 10, lSize + 20, lSize + 20);
-          ctx.drawImage(logoImg, lx, ly, lSize, lSize);
-        }
-
-        // Code pill & footer
-        ctx.fillStyle = "#eef2ff";
-        ctx.fillRect(180, 775, 360, 62);
-        ctx.strokeStyle = "#c7d2fe";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(180, 775, 360, 62);
-        ctx.fillStyle = "#4338ca";
-        ctx.font = "bold 30px monospace";
-        ctx.fillText("CODE: " + code, canvas.width / 2, 816);
-
-        ctx.fillStyle = "#64748b";
-        ctx.font = "600 20px sans-serif";
-        ctx.fillText("Scan with Guard App at Checkpoint (2m GPS Lock)", canvas.width / 2, 886);
-
-        const a = document.createElement("a");
-        a.download = `QR-${title.replace(/[^a-zA-Z0-9_-]/g, "_")}-${code}.png`;
-        a.href = canvas.toDataURL("image/png");
-        a.click();
-        showToast("HD Branded QR Poster Downloaded ✓");
+        const d = currentQrStandeeData || {
+          ...buildSocietyStandeeInfo(),
+          modePill: "OFFICIAL QR",
+          ctaText: "SCAN HERE TO OPEN APP",
+          title: document.getElementById("pqr-title")?.textContent || "GharAxis",
+          meta: document.getElementById("pqr-meta")?.textContent || "",
+          codeLabel: document.getElementById("pqr-code-label")?.textContent || "CODE:",
+          codeText: document.getElementById("pqr-code")?.textContent || state.societyId || "0001"
+        };
+        await downloadGharAxisStandeePng(d, qrImgEl?.src || "");
+        showToast("HD PhonePe-style GharAxis QR Standee Downloaded ✓");
       } catch (err) {
-        showToast("Use Print Poster button to save as PDF", "info");
+        showToast("Print Standee button vaprun PDF save kara (QR image load problem)", "info");
       }
     });
 
     appContent.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-society-qr]")) {
+        const info = buildSocietyStandeeInfo();
+        openGharAxisQrStandee({
+          modalHeading: "Society Main QR Standee Poster",
+          modePill: "SOCIETY APP QR",
+          ctaText: "SCAN HERE TO OPEN GHARAXIS APP",
+          title: "Resident • Guard • Shop Login",
+          meta: "Point any phone camera to open app with Society ID pre-filled",
+          codeLabel: "SOC ID:",
+          codeText: info.socId,
+          qrPayload: info.appUrl,
+          linkLine: `🌐 ${info.displayLink}`,
+          footerNote: "Matte print / A4 or A5 acrylic standee recommended • Zero-Ads App",
+          filePrefix: info.socName
+        });
+        return;
+      }
       const qrBtn = e.target.closest("[data-print-patrol-qr]");
       if (!qrBtn) return;
       const sch = (state.society?.patrolSchedules || []).find((x) => x.id === qrBtn.dataset.printPatrolQr);
       if (!sch) return;
-      const socEl = document.getElementById("pqr-soc-name");
-      if (socEl) socEl.textContent = state.society?.name || state.societyId || "GharAxis Security";
-      const socIdEl = document.getElementById("pqr-soc-id");
-      if (socIdEl) socIdEl.textContent = state.societyId || "0001";
-      document.getElementById("pqr-title").textContent = sch.checkpoint;
-      document.getElementById("pqr-meta").textContent = `${sch.shift} • Due ${sch.time}`;
-      document.getElementById("pqr-code").textContent = sch.secretCode;
-      document.getElementById("pqr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&ecc=H&margin=2&color=0f172a&bgcolor=ffffff&data=${encodeURIComponent(sch.secretCode)}`;
-      document.getElementById("patrol-qr-modal").classList.remove("hidden");
+      const gpsTxt = sch.gps ? ` • GPS Lock` : "";
+      openGharAxisQrStandee({
+        modalHeading: "Patrol Checkpoint QR Standee",
+        modePill: String(sch.shift || "NIGHT PATROL").toUpperCase(),
+        ctaText: "SCAN WITH GUARD APP • 2m GPS LOCK",
+        title: sch.checkpoint,
+        meta: `${sch.shift} • Due ${sch.time} (Grace ${sch.graceMinutes || 15}m)${gpsTxt}`,
+        codeLabel: "CODE:",
+        codeText: sch.secretCode,
+        qrPayload: sch.secretCode,
+        linkLine: sch.gps ? `📍 GPS: ${sch.gps}` : `🌐 ${buildSocietyStandeeInfo().displayLink}`,
+        footerNote: "Anti-Photo Cheat: Live Camera Scan Only (No Gallery Upload) • Matte Print",
+        filePrefix: sch.checkpoint
+      });
     });
 
 
@@ -7982,34 +8773,51 @@
       document.getElementById("pv-stop-qr-btn")?.classList.add("hidden");
     }
 
-    document.getElementById("close-pv-btn")?.addEventListener("click", stopPatrolQrCamera);
-    document.getElementById("pv-stop-qr-btn")?.addEventListener("click", stopPatrolQrCamera);
+    document.getElementById("pv-stop-qr-btn")?.addEventListener("click", stopAllPatrolCameras);
     document.getElementById("pv-start-qr-btn")?.addEventListener("click", async () => {
       const wrap = document.getElementById("pv-qr-reader-wrap");
       const video = document.getElementById("pv-qr-video");
       const status = document.getElementById("pv-qr-status");
       const stopBtn = document.getElementById("pv-stop-qr-btn");
-      wrap.classList.remove("hidden");
-      stopBtn.classList.remove("hidden");
-      status.textContent = "Starting camera...";
+      stopAllPatrolCameras();
+      wrap?.classList.remove("hidden");
+      stopBtn?.classList.remove("hidden");
+      if (status) status.textContent = "Starting camera...";
+
+      const handleDecoded = async (rawText) => {
+        const val = String(rawText || "").trim().toUpperCase();
+        stopAllPatrolCameras();
+        if (!pvActiveSch) return;
+        const expected = String(pvActiveSch.secretCode || "").trim().toUpperCase();
+        if (val !== expected) {
+          showToast(`Wrong QR (${val}) — ha checkpoint "${pvActiveSch.checkpoint}" nahi!`, "error");
+          if (status) status.textContent = `Wrong QR scanned: ${val}`;
+          wrap?.classList.remove("hidden");
+          return;
+        }
+        if (pvActiveSch.gps && !pvGpsOk) {
+          const okNow = await runPatrolGpsCheck(pvActiveSch);
+          if (!okNow) return showToast("GPS checkpoint chya 2m aat asane garjeche aahe!", "error");
+        }
+        await completePatrolVerification(pvActiveSch, "QR Scan");
+      };
 
       try {
         if ("BarcodeDetector" in window) {
-          pvQrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-          video.srcObject = pvQrStream;
-          video.classList.remove("hidden");
-          await video.play();
-          status.textContent = "Scanning Checkpoint QR...";
-          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          pvQrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+          if (video) {
+            video.srcObject = pvQrStream;
+            video.classList.remove("hidden");
+            await video.play();
+          }
+          if (status) status.textContent = "Point camera at Checkpoint QR...";
+          const detector = new BarcodeDetector({ formats: ["qr_code", "code_128"] });
           const tick = async () => {
             if (!pvQrStream) return;
             try {
               const codes = await detector.detect(video);
               if (codes.length) {
-                const val = String(codes[0].rawValue || "").trim().toUpperCase();
-                document.getElementById("pv-code-inp").value = val;
-                stopPatrolQrCamera();
-                showToast("QR Scanned: " + val + " ✓");
+                await handleDecoded(codes[0].rawValue);
                 return;
               }
             } catch (_) {}
@@ -8017,9 +8825,8 @@
           };
           pvQrRaf = requestAnimationFrame(tick);
         } else {
-          // Fallback to Html5Qrcode CDN for browsers without native BarcodeDetector
-          video.classList.add("hidden");
-          status.textContent = "Loading QR scanner library...";
+          video?.classList.add("hidden");
+          if (status) status.textContent = "Loading QR scanner library...";
           if (!window.Html5Qrcode) {
             await new Promise((res, rej) => {
               const s = document.createElement("script");
@@ -8029,17 +8836,15 @@
             });
           }
           const qr = new window.Html5Qrcode("pv-qr-html5-box");
-          status.textContent = "Point camera at Checkpoint QR...";
-          await qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 180 }, (decodedText) => {
-            document.getElementById("pv-code-inp").value = String(decodedText || "").trim().toUpperCase();
-            qr.stop().catch(() => {});
-            stopPatrolQrCamera();
-            showToast("QR Scanned ✓");
+          pvHtml5QrInstance = qr;
+          if (status) status.textContent = "Point camera at Checkpoint QR...";
+          await qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 180 }, async (decodedText) => {
+            await handleDecoded(decodedText);
           });
-          stopBtn.onclick = () => { qr.stop().catch(() => {}); stopPatrolQrCamera(); };
         }
       } catch (err) {
-        status.textContent = "Camera unavailable: " + (err.message || "Enter code manually below.");
+        if (status) status.textContent = "Camera unavailable — 'Code Taka' button dabun code taka.";
+        stopBtn?.classList.add("hidden");
       }
     });
 
@@ -8162,7 +8967,7 @@
               ${guardProfiles.map((g) => `
                 <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
                   <div class="flex items-start gap-2.5 min-w-0">
-                    ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Watchman Photo" class="w-14 h-14 rounded-xl object-cover border border-indigo-200 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
+                    ${g.photoData ? `${gxThumbHtml(g.photoData, g.fullName || g.guardId, "w-14 h-14")}` : `<div class="w-14 h-14 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
                     <div class="space-y-0.5 min-w-0">
                       <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police Verified ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
                       <p class="text-[11px] text-slate-700">📱 ${escapeHtml(g.phone || "—")} ${g.assignedGate ? `• Gate: <strong>${escapeHtml(g.assignedGate)}</strong>` : ""} ${g.shift ? `• Shift: <strong>${escapeHtml(g.shift)}</strong>` : ""}</p>
@@ -8237,10 +9042,7 @@
             <input name="policeRef" placeholder="Police Verif Ref No / Date (Optional)" class="px-3 py-2 rounded-xl border border-slate-300" />
 
             <input name="licenceExpiry" placeholder="Driver Licence Expiry Date (If Driver)" class="px-3 py-2 rounded-xl border border-slate-300" />
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Worker Photo (Optional — Auto Compressed)</label>
-              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] text-slate-600" />
-            </div>
+            ${gxMediaPickerHtml("photoData", "Worker Photo (Camera / File — Optional)", { maxW: 480, quality: 0.65, facing: "user" })}
 
             <select id="kyc-id-type" name="idType" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
               <option value="Aadhaar">Aadhaar Card (Auto-Masked + Verhoeff Check)</option>
@@ -8273,7 +9075,7 @@
             ${!visible.length ? `<p class="text-xs text-slate-400">No worker records yet.</p>` : visible.map((r) => `
               <div class="p-3 rounded-xl border ${r.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
                 <div class="flex items-start gap-2.5 min-w-0">
-                  ${r.photoData ? `<img src="${escapeHtml(r.photoData)}" alt="Worker Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
+                  ${r.photoData ? `${gxThumbHtml(r.photoData, r.personName, "w-14 h-14")}` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
                   <div class="space-y-0.5 min-w-0">
                     <p class="font-bold text-slate-900">${r.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(r.personName)} <span class="text-[11px] font-semibold text-indigo-700">(${escapeHtml(r.personRole)} • ${escapeHtml(r.flatNo || "ALL")})</span> ${r.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : r.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(r.policeStatus)}</span>` : ""}</p>
                     <p class="text-[11px] text-slate-700">${r.phone ? `📱 ${escapeHtml(r.phone)}` : "No Phone"}${r.shift ? ` • Shift: ${escapeHtml(r.shift)}` : ""}${r.dobOrAge ? ` • Age/DOB: ${escapeHtml(r.dobOrAge)}` : ""}${r.gender ? ` • ${escapeHtml(r.gender)}` : ""}${r.bloodGroup ? ` • Blood: <strong>${escapeHtml(r.bloodGroup)}</strong>` : ""}</p>
@@ -8475,8 +9277,7 @@
         return;
       }
 
-      const photoFile = e.target.querySelector('input[name="photo"]')?.files?.[0];
-      const photoData = photoFile ? await compressImageToDataUrl(photoFile, 320, 0.65) : "";
+      const photoData = gxReadFormPhoto(e.target);
       const exp = new Date(Date.now() + 365 * 86400000).toISOString().split("T")[0];
       await addRecord("idVerifications", {
         personName,
@@ -8827,8 +9628,14 @@
     }
 
     try {
-      const pTab = new URLSearchParams(window.location.search).get("tab");
+      const usp = new URLSearchParams(window.location.search);
+      const pTab = usp.get("tab");
       if (pTab) state.pendingDeepLinkTab = pTab;
+      const pSoc = usp.get("soc") || usp.get("society") || "";
+      if (pSoc) {
+        const socInp = document.getElementById("login-society-id");
+        if (socInp) socInp.value = pSoc.trim().toUpperCase();
+      }
     } catch (_) {}
 
     try {
@@ -8891,6 +9698,42 @@
         </div>
       </div>
     </div>
+  </div>
+
+
+  <!-- ==================== UNIVERSAL LIVE CAMERA MODAL ==================== -->
+  <div id="gx-camera-modal" class="hidden fixed inset-0 z-[70] bg-black/95 flex flex-col items-center justify-between p-4 no-print">
+    <div class="w-full max-w-md flex items-center justify-between text-white">
+      <div>
+        <h3 id="gx-cam-title" class="text-sm font-extrabold">📷 Take Photo</h3>
+        <p id="gx-cam-sub" class="text-[11px] text-slate-300">Auto-compressed for fast upload</p>
+      </div>
+      <button type="button" id="gx-cam-close-btn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">✕ Close</button>
+    </div>
+    <div class="relative w-full max-w-md flex-1 my-3 flex items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-950">
+      <video id="gx-cam-video" autoplay playsinline muted class="w-full h-full max-h-[65vh] object-contain"></video>
+      <p id="gx-cam-error" class="hidden absolute inset-x-4 text-center text-xs text-amber-200 bg-black/75 rounded-xl p-3 font-semibold"></p>
+    </div>
+    <div class="w-full max-w-md flex items-center justify-center gap-4 pb-2">
+      <button type="button" id="gx-cam-flip-btn" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">🔄 Flip</button>
+      <button type="button" id="gx-cam-snap-btn" class="w-16 h-16 rounded-full bg-white border-4 border-indigo-500 shadow-xl flex items-center justify-center text-2xl active:scale-95 transition" title="Capture Photo">📸</button>
+      <button type="button" id="gx-cam-native-btn" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">📱 Native</button>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN PHOTO ZOOM LIGHTBOX ==================== -->
+  <div id="gx-lightbox-modal" class="hidden fixed inset-0 z-[80] bg-black/95 flex flex-col items-center justify-between p-4 no-print">
+    <div class="w-full max-w-3xl flex items-center justify-between gap-2 text-white">
+      <p id="gx-lb-title" class="text-sm font-bold truncate">Photo Preview</p>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="gx-lb-download" href="#" download="gharaxis-photo.jpg" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">⬇️ Download</a>
+        <button type="button" id="gx-lb-close-btn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">✕ Close</button>
+      </div>
+    </div>
+    <div class="flex-1 w-full max-w-3xl flex items-center justify-center overflow-auto py-3">
+      <img id="gx-lb-img" src="" alt="Full Preview" class="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl border border-white/15" />
+    </div>
+    <p class="text-[11px] text-slate-400">Pinch or tap Download to save full image</p>
   </div>
 
 </body>

@@ -101,6 +101,23 @@
     })();
   </script>
 
+  <style>
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body * { visibility: hidden !important; }
+      body.sa-print-qr #sa-qr-poster-card, body.sa-print-qr #sa-qr-poster-card * { visibility: visible !important; }
+      body.sa-print-qr #sa-qr-poster-card {
+        position: fixed !important;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 92% !important;
+        max-width: 680px !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
@@ -603,8 +620,9 @@
             <div class="flex gap-2 items-center">
               <input id="edit-ad-image" type="text" placeholder="https://... (or choose file)"
                 class="flex-1 px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              <label class="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold cursor-pointer shrink-0">
-                Upload<input id="edit-ad-file" type="file" accept="image/*" class="hidden" />
+              <button type="button" id="edit-ad-cam-btn" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">📷</button>
+              <label class="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer shrink-0">
+                📁 File<input id="edit-ad-file" type="file" accept="image/*" class="hidden" />
               </label>
             </div>
           </div>
@@ -1000,9 +1018,18 @@
         <input id="sa-eguard-salary" type="number" min="0" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-xl border border-slate-300" />
         <select id="sa-eguard-police" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"><option value="Pending">Police: Pending</option><option value="Applied">Police: Applied</option><option value="Verified">Police: Verified ✓</option></select>
         <input id="sa-eguard-police-ref" placeholder="Police Ref / Date" class="px-3 py-2 rounded-xl border border-slate-300" />
-        <div>
-          <label class="block text-[10px] font-semibold text-slate-600">Replace Photo (Optional)</label>
-          <input id="sa-eguard-photo" type="file" accept="image/*" class="w-full text-[11px]" />
+        <div class="sa-media-picker" data-sa-picker="1" data-sa-maxw="480" data-sa-q="0.65" data-sa-facing="user">
+          <p class="text-[10px] font-semibold text-slate-600 mb-0.5">Replace Photo (Camera / File)</p>
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" data-sa-cam="1" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">📷 Camera</button>
+            <label class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold cursor-pointer">📁 File<input id="sa-eguard-photo" type="file" accept="image/*" class="hidden" data-sa-file="1" /></label>
+            <input type="file" accept="image/*" capture="user" class="hidden" data-sa-native-cam="1" />
+            <input id="sa-eguard-photo-data" type="hidden" data-sa-val="1" value="" />
+          </div>
+          <div data-sa-preview-wrap="1" class="hidden mt-1 inline-flex items-center gap-1.5 p-1 rounded-lg bg-emerald-50 border border-emerald-200">
+            <img data-sa-preview="1" src="" alt="Preview" class="w-9 h-9 rounded object-cover cursor-zoom-in" />
+            <button type="button" data-sa-clear="1" class="text-rose-600 text-[10px] font-bold">✕</button>
+          </div>
         </div>
         <select id="sa-eguard-idtype" class="px-3 py-2 rounded-xl border border-indigo-300 bg-white font-semibold">
           <option value="Aadhaar">Aadhaar (Auto-Masked)</option><option value="Voter ID">Voter ID</option><option value="Driving Licence">Driving Licence</option><option value="PAN">PAN Card</option><option value="Passport">Passport</option>
@@ -1051,9 +1078,18 @@
         <select id="sa-eworker-police" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"><option value="Pending">Police: Pending</option><option value="Applied">Police: Applied</option><option value="Verified">Police: Verified ✓</option></select>
         <input id="sa-eworker-police-ref" placeholder="Police Ref / Date" class="px-3 py-2 rounded-xl border border-slate-300" />
         <input id="sa-eworker-licence" placeholder="Driver Licence Expiry" class="px-3 py-2 rounded-xl border border-slate-300" />
-        <div>
-          <label class="block text-[10px] font-semibold text-slate-600">Replace Photo (Optional)</label>
-          <input id="sa-eworker-photo" type="file" accept="image/*" class="w-full text-[11px]" />
+        <div class="sa-media-picker" data-sa-picker="1" data-sa-maxw="480" data-sa-q="0.65" data-sa-facing="user">
+          <p class="text-[10px] font-semibold text-slate-600 mb-0.5">Replace Photo (Camera / File)</p>
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" data-sa-cam="1" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">📷 Camera</button>
+            <label class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold cursor-pointer">📁 File<input id="sa-eworker-photo" type="file" accept="image/*" class="hidden" data-sa-file="1" /></label>
+            <input type="file" accept="image/*" capture="user" class="hidden" data-sa-native-cam="1" />
+            <input id="sa-eworker-photo-data" type="hidden" data-sa-val="1" value="" />
+          </div>
+          <div data-sa-preview-wrap="1" class="hidden mt-1 inline-flex items-center gap-1.5 p-1 rounded-lg bg-emerald-50 border border-emerald-200">
+            <img data-sa-preview="1" src="" alt="Preview" class="w-9 h-9 rounded object-cover cursor-zoom-in" />
+            <button type="button" data-sa-clear="1" class="text-rose-600 text-[10px] font-bold">✕</button>
+          </div>
         </div>
         <select id="sa-eworker-idtype" class="px-3 py-2 rounded-xl border border-indigo-300 bg-white font-semibold">
           <option value="Aadhaar">Aadhaar (Auto-Masked)</option><option value="Voter ID">Voter ID</option><option value="Driving Licence">Driving Licence</option><option value="PAN">PAN Card</option><option value="Passport">Passport</option>
@@ -1167,6 +1203,7 @@
           <p id="sv-sub" class="text-[11px] text-slate-300 truncate">Secretary-level Add / Edit / Remove Control</p>
         </div>
         <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+          <button type="button" id="sv-qr-standee-btn" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">📱 QR Standee</button>
           <button type="button" id="sv-bulk-broadcast-btn" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">📢 Send to All Society Members (Bulk Broadcast)</button>
           <button type="button" id="sv-open-app-btn" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Open User App ↗</button>
           <button type="button" id="close-sv-btn" class="p-1.5 rounded-lg text-slate-300 hover:text-white">&times;</button>
@@ -2929,10 +2966,7 @@
               <option value="Pending">Police Verif: Pending</option><option value="Applied">Police Verif: Applied</option><option value="Verified">Police Verif: Verified ✓</option>
             </select>
             <input name="policeRef" placeholder="Police Verif Ref / Date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-600">Photo (Optional)</label>
-              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] bg-white border border-slate-300 rounded-lg p-1" />
-            </div>
+${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 480, quality: 0.65, facing: "user" })}
             <select name="idType" class="px-3 py-2 rounded-lg border border-indigo-300 bg-white font-semibold">
               <option value="Aadhaar">Aadhaar (Masked + Verhoeff)</option>
               <option value="Voter ID">Voter ID</option>
@@ -2951,7 +2985,7 @@
             ${!guardsFiltered.length ? `<p class="text-slate-400 italic">No watchmen yet.</p>` : guardsFiltered.map((g) => `
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
                 <div class="flex items-start gap-2.5 min-w-0">
-                  ${g.photoData ? `<img src="${escapeHtml(g.photoData)}" alt="Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
+                  ${g.photoData ? `${saThumbHtml(g.photoData, g.fullName || g.guardId, "w-14 h-14")}` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">🛡️</div>`}
                   <div class="space-y-0.5 min-w-0">
                     <p class="font-bold text-slate-900">${escapeHtml(g.fullName || g.guardId)} <span class="font-mono text-indigo-700">(${escapeHtml(g.guardId)})</span> ${g.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : g.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(g.policeStatus)}</span>` : ""}</p>
                     <p class="text-[11px] text-slate-700">${g.phone ? `📱 ${escapeHtml(g.phone)} • ` : ""}Pass: <strong class="text-indigo-700 font-mono" data-pw-mask data-pw-shown="1" data-pw-val="${escapeHtml(g.password || "—")}">${escapeHtml(g.password || "—")}</strong> <button type="button" data-pw-eye class="ml-0.5 text-slate-600 hover:text-indigo-700" title="Show/Hide Password">👁️</button></p>
@@ -3007,10 +3041,7 @@
             </select>
             <input name="policeRef" placeholder="Police Verif Ref / Date" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
             <input name="licenceExpiry" placeholder="Driver Licence Expiry (If Driver)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-600">Photo (Optional)</label>
-              <input name="photo" type="file" accept="image/*" class="w-full text-[11px] bg-white border border-slate-300 rounded-lg p-1" />
-            </div>
+${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 480, quality: 0.65, facing: "user" })}
             <select name="idType" class="px-3 py-2 rounded-lg border border-indigo-300 bg-white font-semibold">
               <option value="Aadhaar">Aadhaar (Masked + Verhoeff)</option>
               <option value="Voter ID">Voter ID</option>
@@ -3029,7 +3060,7 @@
             ${!workersFiltered.length ? `<p class="text-slate-400 italic">No worker records yet.</p>` : workersFiltered.map((w) => `
               <div class="p-3 rounded-xl border ${w.isBlacklisted ? "bg-rose-50 border-rose-400" : "bg-slate-50 border-slate-200"} flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
                 <div class="flex items-start gap-2.5 min-w-0">
-                  ${w.photoData ? `<img src="${escapeHtml(w.photoData)}" alt="Photo" class="w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0" />` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
+                  ${w.photoData ? `${saThumbHtml(w.photoData, w.personName, "w-14 h-14")}` : `<div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-lg shrink-0">👷</div>`}
                   <div class="space-y-0.5 min-w-0">
                     <p class="font-bold text-slate-900">${w.isBlacklisted ? "🚫 [BLACKLISTED] " : "✅ "}${escapeHtml(w.personName)} <span class="text-indigo-700">(${escapeHtml(w.personRole)} • ${escapeHtml(w.flatNo || "ALL")})</span> ${w.policeStatus === "Verified" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Police ✓</span>` : w.policeStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Police: ${escapeHtml(w.policeStatus)}</span>` : ""}</p>
                     <p class="text-[11px] text-slate-700">${w.phone ? `📱 ${escapeHtml(w.phone)}` : "No Phone"}${w.shift ? ` • Shift: ${escapeHtml(w.shift)}` : ""}${w.dobOrAge ? ` • Age/DOB: ${escapeHtml(w.dobOrAge)}` : ""}${w.gender ? ` • ${escapeHtml(w.gender)}` : ""}${w.bloodGroup ? ` • Blood: <strong>${escapeHtml(w.bloodGroup)}</strong>` : ""}</p>
@@ -3109,9 +3140,12 @@
             <h3 class="font-bold text-slate-900">🧾 All Maintenance Bills (${bills.length})</h3>
             ${!bills.length ? `<p class="text-slate-400 italic">No maintenance bills generated yet.</p>` : bills.map((b) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-900">${escapeHtml(b.flatNo)} (${escapeHtml(b.residentName || "")}) • ${escapeHtml(b.month)}</p>
-                  <p class="text-[11px] text-slate-500">Due: ${escapeHtml(b.dueDate || "—")} ${b.paidDate ? `• Paid: ${escapeHtml(b.paidDate)}` : ""} ${b.paymentId || b.proofUtr ? `• Ref: ${escapeHtml(b.paymentId || b.proofUtr)}` : ""}</p>
+                <div class="flex items-center gap-2 min-w-0">
+                  ${saThumbHtml(b.proofImage, `Bill Proof ${b.flatNo}`, "w-10 h-10")}
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(b.flatNo)} (${escapeHtml(b.residentName || "")}) • ${escapeHtml(b.month)}</p>
+                    <p class="text-[11px] text-slate-500">Due: ${escapeHtml(b.dueDate || "—")} ${b.paidDate ? `• Paid: ${escapeHtml(b.paidDate)}` : ""} ${b.paymentId || b.proofUtr ? `• Ref: ${escapeHtml(b.paymentId || b.proofUtr)}` : ""}</p>
+                  </div>
                 </div>
                 <div class="text-right shrink-0">
                   <p class="font-extrabold text-slate-900">${formatINR(b.amount)}</p>
@@ -3125,9 +3159,12 @@
             <h3 class="font-bold text-slate-900">📒 Society Income &amp; Expense Ledger (${ledger.length})</h3>
             ${!ledger.length ? `<p class="text-slate-400 italic">No ledger entries yet.</p>` : ledger.map((l) => `
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-900">${escapeHtml(l.category)} — ${escapeHtml(l.description)}</p>
-                  <p class="text-[11px] text-slate-500">${escapeHtml(l.date || "")}</p>
+                <div class="flex items-center gap-2 min-w-0">
+                  ${saThumbHtml(l.photoData, `${l.type}: ${l.category}`, "w-10 h-10")}
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(l.category)} — ${escapeHtml(l.description)}</p>
+                    <p class="text-[11px] text-slate-500">${escapeHtml(l.date || "")}${l.photoData ? " • 🧾 Bill" : ""}</p>
+                  </div>
                 </div>
                 <strong class="${l.type === "Income" ? "text-emerald-700" : "text-rose-700"}">${l.type === "Income" ? "+" : "-"}${formatINR(l.amount)}</strong>
               </div>
@@ -3138,13 +3175,13 @@
             <h3 class="font-bold text-amber-900">🪔 Festival Fund Account (Income: ${festInc.length} | Expense: ${festExp.length})</h3>
             ${festInc.map((x) => `
               <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 flex justify-between">
-                <span>+${escapeHtml(x.flatNo)} (${escapeHtml(x.memberName)}) • ${escapeHtml(x.mode)} • ${escapeHtml(x.date)}</span>
+                <span class="flex items-center gap-2 min-w-0">${saThumbHtml(x.photoData, `Fest Income ${x.flatNo}`, "w-9 h-9")}<span>+${escapeHtml(x.flatNo)} (${escapeHtml(x.memberName)}) • ${escapeHtml(x.mode)} • ${escapeHtml(x.date)}</span></span>
                 <strong class="text-emerald-700">+${formatINR(x.amount)}</strong>
               </div>
             `).join("")}
             ${festExp.map((x) => `
               <div class="p-2 rounded-xl bg-rose-50/70 border border-rose-200 flex justify-between">
-                <span>-[${escapeHtml(x.category)}] ${escapeHtml(x.description)} • ${escapeHtml(x.date)}</span>
+                <span class="flex items-center gap-2 min-w-0">${saThumbHtml(x.photoData, `Fest Expense ${x.category}`, "w-9 h-9")}<span>-[${escapeHtml(x.category)}] ${escapeHtml(x.description)} • ${escapeHtml(x.date)}</span></span>
                 <strong class="text-rose-700">-${formatINR(x.amount)}</strong>
               </div>
             `).join("")}
@@ -3471,8 +3508,8 @@
         policeStatus: document.getElementById("sa-eguard-police").value,
         policeRef: document.getElementById("sa-eguard-police-ref").value.trim()
       };
-      const photoFile = document.getElementById("sa-eguard-photo")?.files?.[0];
-      if (photoFile) updates.photoData = await saCompressImage(photoFile, 320, 0.65);
+      const newGuardPhoto = String(document.getElementById("sa-eguard-photo-data")?.value || "").trim();
+      if (newGuardPhoto) updates.photoData = newGuardPhoto;
       const rawId = document.getElementById("sa-eguard-rawid").value.trim();
       if (rawId) {
         const idType = document.getElementById("sa-eguard-idtype").value || "Aadhaar";
@@ -3538,8 +3575,8 @@
         policeRef: document.getElementById("sa-eworker-police-ref").value.trim(),
         licenceExpiry: document.getElementById("sa-eworker-licence").value.trim()
       };
-      const photoFile = document.getElementById("sa-eworker-photo")?.files?.[0];
-      if (photoFile) updates.photoData = await saCompressImage(photoFile, 320, 0.65);
+      const newWorkerPhoto = String(document.getElementById("sa-eworker-photo-data")?.value || "").trim();
+      if (newWorkerPhoto) updates.photoData = newWorkerPhoto;
       const rawId = document.getElementById("sa-eworker-rawid").value.trim();
       if (rawId) {
         const idType = document.getElementById("sa-eworker-idtype").value || "Aadhaar";
@@ -3668,7 +3705,7 @@
         document.getElementById("sa-eguard-police-ref").value = g.policeRef || "";
         document.getElementById("sa-eguard-idtype").value = g.idType || "Aadhaar";
         document.getElementById("sa-eguard-rawid").value = "";
-        document.getElementById("sa-eguard-photo").value = "";
+        saApplyPickerData(document.getElementById("sa-eguard-photo")?.closest("[data-sa-picker]"), "");
         document.getElementById("sa-eguard-masked-info").textContent = g.maskedId ? `Current Masked ID (${g.idType || "ID"}): ${g.maskedId}` : "No ID proof added yet (enter above to add safely).";
         document.getElementById("sa-edit-guard-modal").classList.remove("hidden");
         return;
@@ -3699,7 +3736,7 @@
         document.getElementById("sa-eworker-licence").value = w.licenceExpiry || "";
         document.getElementById("sa-eworker-idtype").value = w.idType || "Aadhaar";
         document.getElementById("sa-eworker-rawid").value = "";
-        document.getElementById("sa-eworker-photo").value = "";
+        saApplyPickerData(document.getElementById("sa-eworker-photo")?.closest("[data-sa-picker]"), "");
         document.getElementById("sa-eworker-masked-info").textContent = w.maskedId ? `Current Masked ID (${w.idType || "ID"}): ${w.maskedId}` : "No ID proof recorded.";
         document.getElementById("sa-edit-worker-modal").classList.remove("hidden");
         return;
@@ -3837,8 +3874,7 @@
           const rawEl = form.querySelector('input[name="rawId"]');
           if (rawEl) rawEl.value = "";
         }
-        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
-        const photoData = photoFile ? await saCompressImage(photoFile, 320, 0.65) : "";
+        const photoData = String(form.querySelector('input[name="photoData"]')?.value || "").trim();
         const payload = {
           guardId,
           fullName,
@@ -3894,8 +3930,7 @@
         if (rawEl) rawEl.value = "";
         const hitBl = (svData.idVerifications || []).find((x) => x.idHash === idHash && x.isBlacklisted);
         if (hitBl) return showToast(`🚨 BLACKLISTED ID: ${hitBl.personName} (${hitBl.blacklistReason || "Flagged"})!`, "error");
-        const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
-        const photoData = photoFile ? await saCompressImage(photoFile, 320, 0.65) : "";
+        const photoData = String(form.querySelector('input[name="photoData"]')?.value || "").trim();
         const exp = new Date(Date.now() + 365 * 86400000).toISOString().split("T")[0];
         const payload = {
           personName,
@@ -4280,6 +4315,543 @@
         reader.readAsDataURL(file);
       });
     }
+
+    // ==================== SUPER ADMIN BIG PHONEPE-STYLE QR STANDEE ====================
+    let saActiveQrInfo = null;
+    function saRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+    function saWrapLines(ctx, text, maxWidth, maxLines = 2) {
+      const clean = String(text || "").trim();
+      if (!clean) return [];
+      const words = clean.split(/\s+/);
+      const lines = [];
+      let cur = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = cur ? `${cur} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = words[i];
+          if (lines.length === maxLines - 1) {
+            const rest = [cur, ...words.slice(i + 1)].join(" ");
+            let fl = rest;
+            while (fl.length > 3 && ctx.measureText(fl + "…").width > maxWidth) fl = fl.slice(0, -1);
+            lines.push(fl !== rest ? fl + "…" : fl);
+            return lines;
+          }
+        } else cur = test;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+    document.getElementById("sv-qr-standee-btn")?.addEventListener("click", () => {
+      const soc = societies.find((x) => x.id === svSocId);
+      if (!soc) return;
+      const socId = String(soc.society_id || soc.id || "0001").toUpperCase();
+      const socName = String(soc.name || socId).trim();
+      const address = String(soc.address || "").trim();
+      const phone = String(soc.phone || soc.contactNumber || "").trim();
+      const secName = String(soc.secretaryName || "").trim();
+      const secId = String(soc.secretaryId || "").trim();
+      const flatsCount = Number(soc.totalFlats) || (svData.flats || []).length || 0;
+      const blocks = Array.isArray(soc.blocks) ? soc.blocks.filter(Boolean) : [];
+      const gates = Array.isArray(soc.gates) ? soc.gates.filter(Boolean) : [];
+      const shopsCount = Array.isArray(soc.shops) ? soc.shops.length : 0;
+      const guardsCount = (svData.guards || []).length;
+      const baseOrigin = window.location.protocol.startsWith("http") ? window.location.origin : "https://gharaxis.vercel.app";
+      const cleanHost = baseOrigin.replace(/^https?:\/\//, "");
+      const appUrl = `${baseOrigin}/?soc=${encodeURIComponent(socId)}`;
+
+      const contactParts = [];
+      if (secName) contactParts.push(`Secretary: ${secName}`);
+      else if (secId) contactParts.push(`Secretary ID: ${secId}`);
+      if (phone) contactParts.push(`Helpline: ${phone}`);
+
+      const detailParts = [];
+      if (flatsCount > 0) detailParts.push(`Flats: ${flatsCount}`);
+      if (blocks.length) detailParts.push(`Wings: ${blocks.slice(0, 5).join(", ")}${blocks.length > 5 ? "…" : ""}`);
+      if (gates.length) detailParts.push(`Gates: ${gates.slice(0, 3).join(", ")}${gates.length > 3 ? "…" : ""}`);
+      if (shopsCount > 0) detailParts.push(`Shops: ${shopsCount}`);
+      if (guardsCount > 0) detailParts.push(`Guards: ${guardsCount}`);
+
+      saActiveQrInfo = {
+        socId, socName, address,
+        contactLine: contactParts.join("  •  "),
+        detailsLine: detailParts.join("  •  "),
+        appUrl,
+        displayLink: `${cleanHost}/?soc=${socId}`
+      };
+
+      document.getElementById("sa-qr-soc-id-pill").textContent = socId;
+      document.getElementById("sa-qr-soc-id").textContent = socId;
+      document.getElementById("sa-qr-soc-name").textContent = socName;
+      document.getElementById("sa-qr-soc-address").textContent = address ? `📍 ${address}` : "";
+      document.getElementById("sa-qr-soc-contact").textContent = saActiveQrInfo.contactLine;
+      document.getElementById("sa-qr-soc-details").textContent = saActiveQrInfo.detailsLine;
+      document.getElementById("sa-qr-link-line").textContent = `🌐 ${saActiveQrInfo.displayLink}`;
+      document.getElementById("sa-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&ecc=H&margin=4&color=1e1b4b&bgcolor=ffffff&data=${encodeURIComponent(appUrl)}`;
+      document.getElementById("sa-qr-modal").classList.remove("hidden");
+    });
+    document.getElementById("close-sa-qr-btn")?.addEventListener("click", () => {
+      document.body.classList.remove("sa-print-qr");
+      document.getElementById("sa-qr-modal").classList.add("hidden");
+    });
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("sa-print-qr");
+    });
+    document.getElementById("sa-print-qr-btn")?.addEventListener("click", () => {
+      document.body.classList.add("sa-print-qr");
+      setTimeout(() => window.print(), 80);
+    });
+    document.getElementById("sa-download-qr-btn")?.addEventListener("click", async () => {
+      if (!saActiveQrInfo) return;
+      try {
+        const d = saActiveQrInfo;
+        const W = 1200, H = 1920;
+        const canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        const loadImg = (src) => new Promise((res, rej) => {
+          const im = new Image(); im.crossOrigin = "anonymous";
+          im.onload = () => res(im); im.onerror = rej; im.src = src;
+        });
+
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+        saRoundedRect(ctx, 18, 18, W - 36, H - 36, 48);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#4c1d95"; ctx.stroke();
+
+        ctx.save();
+        saRoundedRect(ctx, 27, 27, W - 54, H - 54, 40);
+        ctx.clip();
+
+        const bg = ctx.createLinearGradient(0, 270, 0, 1280);
+        bg.addColorStop(0, "#f5f3ff"); bg.addColorStop(1, "#ffffff");
+        ctx.fillStyle = bg; ctx.fillRect(0, 270, W, 1010);
+
+        const hg = ctx.createLinearGradient(0, 0, W, 280);
+        hg.addColorStop(0, "#3b0764"); hg.addColorStop(0.55, "#5b21b6"); hg.addColorStop(1, "#312e81");
+        ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 276);
+        ctx.fillStyle = "#fbbf24"; ctx.fillRect(0, 276, W, 14);
+
+        let logoImg = null;
+        try { logoImg = await loadImg("./icon-512.png"); } catch (_) {
+          try { logoImg = await loadImg("./icon-192.png"); } catch (_) {}
+        }
+        if (logoImg) {
+          saRoundedRect(ctx, 76, 72, 146, 146, 30);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.save(); saRoundedRect(ctx, 86, 82, 126, 126, 22); ctx.clip();
+          ctx.drawImage(logoImg, 86, 82, 126, 126); ctx.restore();
+        }
+        ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "900 78px sans-serif";
+        ctx.fillText("GharAxis", logoImg ? 252 : 80, 148);
+        ctx.fillStyle = "#ddd6fe"; ctx.font = "bold 24px sans-serif";
+        ctx.fillText("SMART HOUSING SOCIETY & SECURITY", logoImg ? 254 : 80, 192);
+
+        ctx.font = "900 22px sans-serif";
+        const pw = 230;
+        saRoundedRect(ctx, W - 72 - pw, 110, pw, 66, 33);
+        ctx.fillStyle = "#fbbf24"; ctx.fill();
+        ctx.fillStyle = "#0f172a"; ctx.textAlign = "center";
+        ctx.fillText("SOCIETY APP QR", W - 72 - pw / 2, 151);
+
+        const cta = "SCAN HERE TO OPEN GHARAXIS APP";
+        ctx.font = "900 24px sans-serif";
+        const cw = Math.min(920, ctx.measureText(cta).width + 72);
+        saRoundedRect(ctx, (W - cw) / 2, 322, cw, 56, 28);
+        ctx.fillStyle = "#ede9fe"; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#c4b5fd"; ctx.stroke();
+        ctx.fillStyle = "#4c1d95"; ctx.fillText(cta, W / 2, 358);
+
+        ctx.fillStyle = "#0f172a"; ctx.font = "900 46px sans-serif";
+        ctx.fillText("Resident • Guard • Shop Login", W / 2, 444);
+        ctx.fillStyle = "#475569"; ctx.font = "700 25px sans-serif";
+        ctx.fillText("Point any phone camera to open app with Society ID pre-filled", W / 2, 488);
+
+        const qrSize = 700, qrX = (W - qrSize) / 2, qrY = 548;
+        saRoundedRect(ctx, qrX - 30, qrY - 30, qrSize + 60, qrSize + 60, 34);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = "#ddd6fe"; ctx.stroke();
+        const bx = qrX - 30, by = qrY - 30, bw = qrSize + 60, bh = qrSize + 60, bl = 64;
+        ctx.strokeStyle = "#5b21b6"; ctx.lineWidth = 12; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by + 26); ctx.arcTo(bx, by, bx + 26, by, 26); ctx.lineTo(bx + bl, by);
+        ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw - 26, by); ctx.arcTo(bx + bw, by, bx + bw, by + 26, 26); ctx.lineTo(bx + bw, by + bl);
+        ctx.moveTo(bx, by + bh - bl); ctx.lineTo(bx, by + bh - 26); ctx.arcTo(bx, by + bh, bx + 26, by + bh, 26); ctx.lineTo(bx + bl, by + bh);
+        ctx.moveTo(bx + bw - bl, by + bh); ctx.lineTo(bx + bw - 26, by + bh); ctx.arcTo(bx + bw, by + bh, bx + bw, by + bh - 26, 26); ctx.lineTo(bx + bw, by + bh - bl);
+        ctx.stroke();
+
+        const qrImg = await loadImg(document.getElementById("sa-qr-img").src);
+        ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+        if (logoImg) {
+          const lSize = 112, lx = (W - lSize) / 2, ly = qrY + (qrSize - lSize) / 2;
+          saRoundedRect(ctx, lx - 12, ly - 12, lSize + 24, lSize + 24, 24);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.lineWidth = 7; ctx.strokeStyle = "#5b21b6"; ctx.stroke();
+          ctx.save(); saRoundedRect(ctx, lx, ly, lSize, lSize, 16); ctx.clip();
+          ctx.drawImage(logoImg, lx, ly, lSize, lSize); ctx.restore();
+        }
+
+        const codeStr = `SOC ID: ${d.socId}`;
+        ctx.font = "900 40px monospace";
+        const codeW = Math.min(960, Math.max(460, ctx.measureText(codeStr).width + 96));
+        saRoundedRect(ctx, (W - codeW) / 2, 1310, codeW, 82, 41);
+        ctx.fillStyle = "#f3e8ff"; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = "#9333ea"; ctx.stroke();
+        ctx.fillStyle = "#3b0764"; ctx.fillText(codeStr, W / 2, 1364);
+
+        const cardX = 68, cardY = 1422, cardW = W - 136, cardH = 352;
+        saRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
+        ctx.fillStyle = "#f8fafc"; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#cbd5e1"; ctx.stroke();
+        const cg = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY);
+        cg.addColorStop(0, "#6d28d9"); cg.addColorStop(0.5, "#4f46e5"); cg.addColorStop(1, "#059669");
+        ctx.fillStyle = cg; ctx.fillRect(cardX + 18, cardY, cardW - 36, 10);
+
+        let cy = cardY + 62;
+        ctx.fillStyle = "#0f172a"; ctx.font = "900 42px sans-serif";
+        for (const ln of saWrapLines(ctx, d.socName.toUpperCase(), cardW - 72, 2)) { ctx.fillText(ln, W / 2, cy); cy += 48; }
+        ctx.fillStyle = "#5b21b6"; ctx.font = "900 28px monospace";
+        ctx.fillText(`SOCIETY ID: ${d.socId}`, W / 2, cy + 4); cy += 42;
+        if (d.address) {
+          ctx.fillStyle = "#334155"; ctx.font = "600 24px sans-serif";
+          for (const ln of saWrapLines(ctx, d.address, cardW - 80, 2)) { ctx.fillText(ln, W / 2, cy); cy += 32; }
+        }
+        if (d.contactLine) {
+          ctx.fillStyle = "#3730a3"; ctx.font = "800 24px sans-serif";
+          for (const ln of saWrapLines(ctx, d.contactLine, cardW - 80, 1)) { ctx.fillText(ln, W / 2, cy + 4); cy += 34; }
+        }
+        if (d.detailsLine) {
+          ctx.fillStyle = "#475569"; ctx.font = "700 22px sans-serif";
+          for (const ln of saWrapLines(ctx, d.detailsLine, cardW - 80, 2)) { ctx.fillText(ln, W / 2, cy + 4); cy += 30; }
+        }
+        if (d.displayLink && cy < cardY + cardH - 12) {
+          ctx.fillStyle = "#047857"; ctx.font = "800 22px monospace";
+          ctx.fillText(d.displayLink, W / 2, cardY + cardH - 22);
+        }
+
+        ctx.fillStyle = "#020617"; ctx.fillRect(0, 1796, W, 124);
+        ctx.fillStyle = "#ffffff"; ctx.font = "800 28px sans-serif";
+        ctx.fillText("Powered by GharAxis  •  Zero-Ads Housing Society App", W / 2, 1842);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "600 20px sans-serif";
+        ctx.fillText("Matte print / A4 or A5 acrylic standee recommended • Works with phone camera & GharAxis App", W / 2, 1878);
+
+        ctx.restore();
+        const a = document.createElement("a");
+        a.download = `GharAxis-Society-QR-${d.socName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40)}-${d.socId}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        showToast("HD Society QR Standee Downloaded ✓");
+      } catch (err) {
+        showToast("Print Standee button vaprun PDF save kara", "info");
+      }
+    });
+
+    // ==================== SUPER ADMIN UNIVERSAL CAMERA + FILE + LIGHTBOX ====================
+    let _saCamStream = null;
+    let _saCamFacing = "environment";
+    let _saActivePicker = null;
+    let _saTargetInputId = "";
+
+    function saMediaPickerHtml(name, label = "Photo (Camera / File — Optional)", opts = {}) {
+      const maxW = opts.maxW || 640;
+      const q = opts.quality || 0.68;
+      const facing = opts.facing || "environment";
+      return `
+        <div class="sa-media-picker" data-sa-picker="1" data-sa-maxw="${maxW}" data-sa-q="${q}" data-sa-facing="${facing}">
+          <p class="text-[10px] font-semibold text-slate-600 mb-0.5">${escapeHtml(label)}</p>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-sa-cam="1" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">📷 Camera</button>
+            <label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold cursor-pointer">📁 File<input type="file" accept="image/*" class="hidden" data-sa-file="1" /></label>
+            <input type="file" accept="image/*" capture="${facing}" class="hidden" data-sa-native-cam="1" />
+            <input type="hidden" name="${escapeHtml(name)}" data-sa-val="1" value="" />
+          </div>
+          <div data-sa-preview-wrap="1" class="hidden mt-1 inline-flex items-center gap-1.5 p-1 rounded-lg bg-emerald-50 border border-emerald-200">
+            <img data-sa-preview="1" src="" alt="Preview" class="w-10 h-10 rounded object-cover cursor-zoom-in" />
+            <span data-sa-kb="1" class="text-[10px] font-semibold text-emerald-800">Ready</span>
+            <button type="button" data-sa-clear="1" class="text-rose-600 text-[10px] font-bold">✕</button>
+          </div>
+        </div>`;
+    }
+
+    function saThumbHtml(dataUrl, title = "Photo", sizeCls = "w-10 h-10") {
+      if (!dataUrl || typeof dataUrl !== "string" || (!dataUrl.startsWith("data:image") && !dataUrl.startsWith("http"))) return "";
+      const safe = escapeHtml(dataUrl);
+      const t = escapeHtml(title || "Photo");
+      return `<img src="${safe}" alt="${t}" data-sa-zoom="${safe}" data-sa-zoom-title="${t}" title="Tap to zoom" class="${sizeCls} rounded-xl object-cover border border-slate-300 shadow-xs cursor-zoom-in shrink-0" />`;
+    }
+
+    function saApproxKb(dataUrl) {
+      if (!dataUrl) return 0;
+      const b = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      return Math.max(1, Math.round((b.length * 0.75) / 1024));
+    }
+
+    function saCompressCanvas(canvas, maxW = 800, quality = 0.72) {
+      const scale = Math.min(1, maxW / (canvas.width || maxW));
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round((canvas.width || 640) * scale));
+      out.height = Math.max(1, Math.round((canvas.height || 480) * scale));
+      out.getContext("2d").drawImage(canvas, 0, 0, out.width, out.height);
+      let d = out.toDataURL("image/jpeg", quality);
+      if (d.length > 720000) {
+        const s2 = Math.min(1, 600 / out.width);
+        const o2 = document.createElement("canvas");
+        o2.width = Math.max(1, Math.round(out.width * s2));
+        o2.height = Math.max(1, Math.round(out.height * s2));
+        o2.getContext("2d").drawImage(out, 0, 0, o2.width, o2.height);
+        d = o2.toDataURL("image/jpeg", 0.50);
+      }
+      return d;
+    }
+
+    function saApplyPickerData(picker, dataUrl) {
+      if (!picker) return;
+      const valEl = picker.querySelector("[data-sa-val]");
+      const prevWrap = picker.querySelector("[data-sa-preview-wrap]");
+      const prevImg = picker.querySelector("[data-sa-preview]");
+      const kbEl = picker.querySelector("[data-sa-kb]");
+      if (valEl) valEl.value = dataUrl || "";
+      if (dataUrl) {
+        if (prevImg) {
+          prevImg.src = dataUrl;
+          prevImg.setAttribute("data-sa-zoom", dataUrl);
+          prevImg.setAttribute("data-sa-zoom-title", "Photo Preview");
+        }
+        if (kbEl) kbEl.textContent = `${saApproxKb(dataUrl)} KB`;
+        prevWrap?.classList.remove("hidden");
+      } else {
+        if (prevImg) { prevImg.src = ""; prevImg.removeAttribute("data-sa-zoom"); }
+        prevWrap?.classList.add("hidden");
+        picker.querySelectorAll('input[type="file"]').forEach((fi) => { fi.value = ""; });
+      }
+    }
+
+    function saStopCamModal() {
+      if (_saCamStream) { _saCamStream.getTracks().forEach((t) => t.stop()); _saCamStream = null; }
+      const v = document.getElementById("sa-cam-video"); if (v) v.srcObject = null;
+      document.getElementById("sa-camera-modal")?.classList.add("hidden");
+    }
+
+    async function saStartCamStream(facing = "environment") {
+      const v = document.getElementById("sa-cam-video");
+      const errEl = document.getElementById("sa-cam-error");
+      if (_saCamStream) { _saCamStream.getTracks().forEach((t) => t.stop()); _saCamStream = null; }
+      errEl?.classList.add("hidden");
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (errEl) { errEl.textContent = "Live camera unavailable — tap 'Native' below."; errEl.classList.remove("hidden"); }
+        return;
+      }
+      try {
+        _saCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: false });
+        if (v) { v.srcObject = _saCamStream; await v.play().catch(() => {}); }
+        _saCamFacing = facing;
+      } catch (_) {
+        if (errEl) { errEl.textContent = "Camera blocked — tap 'Native' below to use phone camera."; errEl.classList.remove("hidden"); }
+      }
+    }
+
+    document.getElementById("edit-ad-cam-btn")?.addEventListener("click", async () => {
+      _saActivePicker = null;
+      _saTargetInputId = "edit-ad-image";
+      document.getElementById("sa-camera-modal")?.classList.remove("hidden");
+      await saStartCamStream("environment");
+    });
+
+    document.addEventListener("click", async (e) => {
+      const camBtn = e.target.closest("[data-sa-cam]");
+      if (camBtn) {
+        const picker = camBtn.closest("[data-sa-picker]");
+        if (!picker) return;
+        _saTargetInputId = "";
+        _saActivePicker = picker;
+        document.getElementById("sa-camera-modal")?.classList.remove("hidden");
+        await saStartCamStream(picker.dataset.saFacing || "environment");
+        return;
+      }
+      const clr = e.target.closest("[data-sa-clear]");
+      if (clr) { saApplyPickerData(clr.closest("[data-sa-picker]"), ""); return; }
+      const zoom = e.target.closest("[data-sa-zoom]");
+      if (zoom) {
+        const src = zoom.dataset.saZoom;
+        const tit = zoom.dataset.saZoomTitle || "Photo Preview";
+        document.getElementById("sa-lb-img").src = src;
+        document.getElementById("sa-lb-title").textContent = tit;
+        const dl = document.getElementById("sa-lb-download");
+        dl.href = src;
+        dl.download = `GharAxis-${tit.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32)}.jpg`;
+        document.getElementById("sa-lightbox-modal")?.classList.remove("hidden");
+      }
+    });
+
+    document.addEventListener("change", async (e) => {
+      const fi = e.target;
+      if (!fi.matches?.("[data-sa-file], [data-sa-native-cam]")) return;
+      const file = fi.files?.[0];
+      const picker = fi.closest("[data-sa-picker]");
+      if (!file || !picker) return;
+      const maxW = Number(picker.dataset.saMaxw) || 640;
+      const q = Number(picker.dataset.saQ) || 0.68;
+      const url = await saCompressImage(file, maxW, q);
+      saApplyPickerData(picker, url);
+      showToast(`Photo ready ✓ (${saApproxKb(url)} KB)`);
+    });
+
+    document.addEventListener("reset", (e) => {
+      const form = e.target;
+      if (!form?.querySelectorAll) return;
+      setTimeout(() => { form.querySelectorAll("[data-sa-picker]").forEach((p) => saApplyPickerData(p, "")); }, 0);
+    });
+
+    document.getElementById("sa-cam-close-btn")?.addEventListener("click", saStopCamModal);
+    document.getElementById("sa-cam-flip-btn")?.addEventListener("click", () => saStartCamStream(_saCamFacing === "environment" ? "user" : "environment"));
+    document.getElementById("sa-cam-native-btn")?.addEventListener("click", () => {
+      const picker = _saActivePicker;
+      const targetId = _saTargetInputId;
+      saStopCamModal();
+      if (picker) picker.querySelector("[data-sa-native-cam]")?.click();
+      else if (targetId === "edit-ad-image") document.getElementById("edit-ad-file")?.click();
+    });
+    document.getElementById("sa-cam-snap-btn")?.addEventListener("click", () => {
+      const v = document.getElementById("sa-cam-video");
+      if (!v || !_saCamStream || !v.videoWidth) return showToast("Camera ready nahi — Native vapra.", "info");
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      if (_saTargetInputId === "edit-ad-image") {
+        const d = saCompressCanvas(c, 1000, 0.76);
+        document.getElementById("edit-ad-image").value = d;
+        saStopCamModal();
+        showToast(`Ad banner captured ✓ (${saApproxKb(d)} KB)`);
+      } else {
+        const maxW = Number(_saActivePicker?.dataset.saMaxw) || 480;
+        const q = Number(_saActivePicker?.dataset.saQ) || 0.65;
+        const d = saCompressCanvas(c, maxW, q);
+        saApplyPickerData(_saActivePicker, d);
+        saStopCamModal();
+        showToast(`Captured ✓ (${saApproxKb(d)} KB)`);
+      }
+    });
+    document.getElementById("sa-lb-close-btn")?.addEventListener("click", () => document.getElementById("sa-lightbox-modal")?.classList.add("hidden"));
+    document.getElementById("sa-lightbox-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "sa-lightbox-modal") e.target.classList.add("hidden");
+    });
   </script>
+
+  <!-- ==================== SUPER ADMIN BIG PHONEPE-STYLE SOCIETY QR STANDEE MODAL ==================== -->
+  <div id="sa-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-3.5 sm:p-5 text-center space-y-3 border border-purple-200 my-auto max-h-[95vh] flex flex-col">
+      <div class="flex items-center justify-between no-print shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="./icon-192.png" alt="GharAxis" class="w-7 h-7 rounded-lg shadow-xs shrink-0" />
+          <h2 class="text-sm font-extrabold text-slate-900 truncate">Society QR Standee Poster</h2>
+        </div>
+        <button type="button" id="close-sa-qr-btn" class="text-slate-400 hover:text-slate-800 font-bold text-2xl leading-none px-1">&times;</button>
+      </div>
+      <div class="overflow-y-auto flex-1 pr-0.5">
+        <div id="sa-qr-poster-card" class="rounded-3xl overflow-hidden border-[3px] border-purple-800 bg-white shadow-xl text-center">
+          <div class="bg-gradient-to-r from-[#3b0764] via-[#5b21b6] to-[#312e81] text-white px-4 py-3.5 flex items-center justify-between gap-2.5 border-b-4 border-amber-400">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-white p-1 shadow-md shrink-0">
+                <img src="./icon-192.png" alt="GharAxis Logo" class="w-full h-full rounded-xl object-cover" />
+              </div>
+              <div class="text-left min-w-0">
+                <p class="text-xl font-black tracking-tight leading-none text-white">GharAxis</p>
+                <p class="text-[9px] font-bold tracking-[0.14em] text-purple-200 uppercase mt-1">Smart Society &amp; Security</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider shrink-0">Society App QR</span>
+          </div>
+          <div class="px-4 pt-3.5 pb-3 bg-gradient-to-b from-purple-50/70 via-white to-white space-y-2.5">
+            <div class="space-y-0.5">
+              <p class="inline-block px-3 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-extrabold uppercase tracking-widest border border-purple-200">SCAN HERE TO OPEN GHARAXIS APP</p>
+              <p class="text-lg font-black text-slate-950 leading-tight pt-1">Resident • Guard • Shop Login</p>
+              <p class="text-[11px] font-semibold text-slate-600">Point any phone camera to open with Society ID pre-filled</p>
+            </div>
+            <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto rounded-2xl bg-white p-2.5 border-2 border-purple-200 shadow-inner flex items-center justify-center">
+              <span class="absolute top-1 left-1 w-5 h-5 border-t-4 border-l-4 border-purple-700 rounded-tl-lg pointer-events-none"></span>
+              <span class="absolute top-1 right-1 w-5 h-5 border-t-4 border-r-4 border-purple-700 rounded-tr-lg pointer-events-none"></span>
+              <span class="absolute bottom-1 left-1 w-5 h-5 border-b-4 border-l-4 border-purple-700 rounded-bl-lg pointer-events-none"></span>
+              <span class="absolute bottom-1 right-1 w-5 h-5 border-b-4 border-r-4 border-purple-700 rounded-br-lg pointer-events-none"></span>
+              <img id="sa-qr-img" src="" crossorigin="anonymous" alt="Society QR Code" class="w-full h-full object-contain rounded-lg" />
+              <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-11 h-11 rounded-xl bg-white p-1 shadow-lg border-2 border-purple-700 flex items-center justify-center">
+                  <img src="./icon-192.png" alt="GharAxis" class="w-full h-full rounded-lg object-cover" />
+                </div>
+              </div>
+            </div>
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100/90 border-2 border-purple-300 shadow-xs">
+              <span class="text-[10px] font-black text-purple-800 uppercase tracking-wider">SOC ID:</span>
+              <span id="sa-qr-soc-id-pill" class="text-sm font-mono font-black text-purple-950 tracking-widest">0001</span>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden text-center shadow-xs">
+              <div class="h-1 bg-gradient-to-r from-purple-700 via-indigo-600 to-emerald-500"></div>
+              <div class="px-3.5 py-2.5 space-y-1">
+                <p id="sa-qr-soc-name" class="text-sm sm:text-base font-black text-slate-950 uppercase tracking-wide leading-snug">Society</p>
+                <p class="text-[11px] font-bold text-purple-900">Society ID: <span id="sa-qr-soc-id" class="font-mono font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-950">0001</span></p>
+                <p id="sa-qr-soc-address" class="text-[11px] text-slate-700 font-medium leading-snug"></p>
+                <p id="sa-qr-soc-contact" class="text-[11px] text-indigo-800 font-bold leading-snug"></p>
+                <p id="sa-qr-soc-details" class="text-[10px] text-slate-600 font-semibold leading-snug"></p>
+                <p id="sa-qr-link-line" class="text-[10px] font-mono text-emerald-700 font-bold truncate pt-0.5"></p>
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-950 text-white px-3 py-2 text-center">
+            <p class="text-[11px] font-extrabold tracking-wide">Powered by <span class="text-amber-400">GharAxis</span> • Zero-Ads Society App</p>
+            <p class="text-[9px] text-slate-300 mt-0.5">Matte print / A4 or A5 acrylic standee recommended • Works with phone camera &amp; GharAxis App</p>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 no-print shrink-0 pt-0.5">
+        <button type="button" id="sa-download-qr-btn" class="py-2.5 rounded-xl bg-gradient-to-r from-[#5b21b6] to-indigo-700 hover:opacity-95 text-white text-xs font-extrabold shadow-md">⬇️ Download HD PNG</button>
+        <button type="button" id="sa-print-qr-btn" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-md">🖨️ Print Standee</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== SUPER ADMIN LIVE CAMERA MODAL ==================== -->
+  <div id="sa-camera-modal" class="hidden fixed inset-0 z-[70] bg-black/95 flex flex-col items-center justify-between p-4 no-print">
+    <div class="w-full max-w-md flex items-center justify-between text-white">
+      <div>
+        <h3 class="text-sm font-extrabold">📷 Take Photo</h3>
+        <p class="text-[11px] text-slate-300">Auto-compressed for fast upload</p>
+      </div>
+      <button type="button" id="sa-cam-close-btn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">✕ Close</button>
+    </div>
+    <div class="relative w-full max-w-md flex-1 my-3 flex items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-950">
+      <video id="sa-cam-video" autoplay playsinline muted class="w-full h-full max-h-[65vh] object-contain"></video>
+      <p id="sa-cam-error" class="hidden absolute inset-x-4 text-center text-xs text-amber-200 bg-black/75 rounded-xl p-3 font-semibold"></p>
+    </div>
+    <div class="w-full max-w-md flex items-center justify-center gap-4 pb-2">
+      <button type="button" id="sa-cam-flip-btn" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">🔄 Flip</button>
+      <button type="button" id="sa-cam-snap-btn" class="w-16 h-16 rounded-full bg-white border-4 border-indigo-500 shadow-xl flex items-center justify-center text-2xl active:scale-95 transition">📸</button>
+      <button type="button" id="sa-cam-native-btn" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">📱 Native</button>
+    </div>
+  </div>
+
+  <!-- ==================== SUPER ADMIN PHOTO ZOOM LIGHTBOX ==================== -->
+  <div id="sa-lightbox-modal" class="hidden fixed inset-0 z-[80] bg-black/95 flex flex-col items-center justify-between p-4 no-print">
+    <div class="w-full max-w-3xl flex items-center justify-between gap-2 text-white">
+      <p id="sa-lb-title" class="text-sm font-bold truncate">Photo Preview</p>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="sa-lb-download" href="#" download="gharaxis-photo.jpg" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">⬇️ Download</a>
+        <button type="button" id="sa-lb-close-btn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">✕ Close</button>
+      </div>
+    </div>
+    <div class="flex-1 w-full max-w-3xl flex items-center justify-center overflow-auto py-3">
+      <img id="sa-lb-img" src="" alt="Full Preview" class="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl border border-white/15" />
+    </div>
+    <p class="text-[11px] text-slate-400">Tap Download to save full image</p>
+  </div>
+
 </body>
 </html>
