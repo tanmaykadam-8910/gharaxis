@@ -9725,11 +9725,11 @@
           if (perm.receive === "granted") {
             if (CapPush.createChannel) {
               await CapPush.createChannel({
-                id: "societysaas_doorbell",
+                id: "gharaxis_gate_ring_v1",
                 name: "Gate Visitor & Delivery Ring",
                 description: "Loud doorbell ringtone for visitors and deliveries",
                 importance: 5,
-                sound: "doorbell_ring",
+                sound: "doorbell",
                 vibration: true,
                 visibility: 1
               }).catch(() => {});
