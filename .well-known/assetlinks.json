@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "gharaxis.app",
+      "sha256_cert_fingerprints": [
+        "D1:F9:B1:B7:06:21:C0:C5:98:E1:A4:DE:CA:45:C3:0C:E7:53:0E:5E:66:1A:4C:F6:E6:B5:61:1A:B7:BD:A7:98"
+      ]
+    }
+  }
+]
