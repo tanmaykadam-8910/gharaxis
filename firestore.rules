@@ -140,4 +140,9 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
   }
+
+    match /trialLeads/{leadId} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
 }

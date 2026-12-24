@@ -329,6 +329,23 @@
         </div>
       </section>
 
+      <!-- Trial / Rate Inquiries (Super Admin) -->
+      <section id="trial-inquiries-section" class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">📩 Trial &amp; Rate Inquiries (Callback Requests)</h2>
+            <p class="text-[11px] text-slate-500">Landing page / Pricing calculator varun aalele rate &amp; 1-month trial requests</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="trial-inquiries-count" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">0</span>
+            <button type="button" id="refresh-trial-inquiries-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold">Refresh</button>
+          </div>
+        </div>
+        <div id="trial-inquiries-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+          <p class="text-slate-400">Loading inquiries...</p>
+        </div>
+      </section>
+
       <!-- Societies List -->
       <section id="societies-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-10">
         <!-- Rendered dynamically -->
@@ -1446,7 +1463,7 @@
     const DEFAULT_PLAN_TIER = "smart";
     const DEFAULT_PER_FLAT_RATE = 10;
     const DEFAULT_FEATURE_PRICES = {
-      billing: 5, visitors: 0, services: 0,
+      billing: 0, visitors: 0, services: 0,
       razorpay: 0, lateFee: 0, varganiGames: 0,
       tenants: 0, parking: 0, assets: 0, marketplace: 0, documents: 0,
       meetings: 0, biometric: 0, anprBoom: 0,
@@ -1454,13 +1471,14 @@
       whatsappAuto: 0, pushAlerts: 0, bankRecon: 0,
       bulkImport: 0, voiceCmd: 0, mcsLegal: 0, stpWtp: 0, localAds: 0, referEarn: 0
     };
+    const ADDON_MODULE_RATE = 1.5;
     const GHARAXIS_PLANS = {
       starter: {
         key: "starter",
         name: "Starter Plan",
         rate: 5,
         minMonthly: 1000,
-        badge: "Introductory / Bulk",
+        badge: "Basic Plan",
         modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"]
       },
       smart: {
@@ -1477,9 +1495,21 @@
         rate: 15,
         minMonthly: 0,
         badge: "Full AI & Hardware",
-        modules: ["billing", "visitors", "services", "razorpay", "lateFee", "varganiGames", "tenants", "parking", "assets", "marketplace", "shops", "documents", "meetings", "biometric", "anprBoom", "evMeters", "elections", "smartInfra", "govCompliance", "safetyLogs", "communityExtras", "whatsappAuto", "pushAlerts", "bankRecon", "bulkImport", "voiceCmd", "mcsLegal", "stpWtp", "localAds", "referEarn"]
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn", "meetings", "biometric", "anprBoom", "evMeters", "elections", "smartInfra", "govCompliance", "whatsappAuto", "localAds"]
       }
     };
+    function computePlanCharge(tier, flats, discountPct = 0, extraModulesCount = 0) {
+      const nFlats = Math.max(1, Number(flats) || 1);
+      const cfg = GHARAXIS_PLANS[tier] || GHARAXIS_PLANS.smart;
+      const extraCount = Math.max(0, Number(extraModulesCount) || 0);
+      const addonRate = extraCount * ADDON_MODULE_RATE;
+      const effectiveRate = cfg.rate + addonRate;
+      const raw = nFlats * effectiveRate;
+      const base = Math.max(raw, cfg.minMonthly || 0);
+      const discAmt = Math.round(base * (Math.max(0, Number(discountPct) || 0) / 100));
+      const net = Math.max(0, base - discAmt);
+      return { rate: cfg.rate, addonRate, extraCount, effectiveRate, raw, base, discAmt, net, planName: cfg.name };
+    }
     const GHARAXIS_ADDONS_INFO = "Pay-As-You-Go Add-ons (Excluded from Base Plan): WhatsApp Business Auto-API (₹0.80/msg or ₹500/mo pack), SMS Alerts, Razorpay Gateway Fees.";
 
     const DEMO_STORAGE_KEY = "societysaas_demo_societies_v1";
@@ -2611,20 +2641,20 @@
     });
     document.getElementById("cancel-features-btn").addEventListener("click", closeFeaturesModal);
     function recalcFeatureRatePreview() {
-      let sum = 0;
-      let checked = 0;
-      document.querySelectorAll("#features-form .feat-chk").forEach((c) => {
-        if (c.checked) {
-          checked += 1;
-          const pInp = document.querySelector(`#features-form .feat-price[data-price-key="${c.name}"]`);
-          sum += Number(pInp?.value || 0);
-        }
-      });
       const soc = societies.find((s) => s.id === activeFeaturesId);
-      const tierRate = Number(document.getElementById("edit-per-flat")?.value) || Number(soc?.perFlatRate) || 10;
-      const effectiveRate = sum > 0 ? sum : (checked > 0 ? tierRate : 0);
+      const tier = soc?.planTier || document.getElementById("edit-plan-tier")?.value || "starter";
+      const cfg = GHARAXIS_PLANS[tier] || GHARAXIS_PLANS.starter;
+      const baseSet = new Set(cfg.modules || []);
+      let extraCount = 0;
+      document.querySelectorAll("#features-form .feat-chk").forEach((c) => {
+        if (c.checked && !baseSet.has(c.name)) extraCount += 1;
+      });
+      const flats = Math.max(1, Number(soc?.totalFlats) || 1);
+      const calc = computePlanCharge(tier, flats, Number(soc?.discountPct) || 0, extraCount);
       const el = document.getElementById("feat-rate-total");
-      if (el) el.textContent = `₹${effectiveRate}/flat/mo`;
+      if (el) {
+        el.textContent = `₹${calc.effectiveRate}/flat/mo (${cfg.name}${extraCount ? ` + ${extraCount} extra × ₹1.5` : ""})`;
+      }
     }
     document.getElementById("features-form").addEventListener("input", recalcFeatureRatePreview);
     document.getElementById("features-form").addEventListener("change", recalcFeatureRatePreview);
@@ -2642,7 +2672,14 @@
       const soc = societies.find((item) => item.id === activeFeaturesId);
       const features = {};
       const featurePrices = {};
-      let perFlatRate = 0;
+      const tierForSave = soc?.planTier || "starter";
+      const planCfgForSave = GHARAXIS_PLANS[tierForSave] || GHARAXIS_PLANS.starter;
+      const baseSetForSave = new Set(planCfgForSave.modules || []);
+      let extraAddonModulesCount = 0;
+      document.querySelectorAll("#features-form .feat-chk").forEach((chk) => {
+        if (chk.checked && !baseSetForSave.has(chk.name)) extraAddonModulesCount += 1;
+      });
+      let perFlatRate = planCfgForSave.rate + (extraAddonModulesCount * ADDON_MODULE_RATE);
       document.querySelectorAll("#features-form .feat-price").forEach((inp) => {
         featurePrices[inp.dataset.priceKey] = Number(inp.value) || 0;
       });

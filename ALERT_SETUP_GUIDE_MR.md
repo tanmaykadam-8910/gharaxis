@@ -67,3 +67,5 @@
 - Synced `GHARAXIS_PLANS` (`starter`, `smart`, `enterprise`) with all 30 real `.feat-chk` keys in `super-admin.html`.
 - Fixed `recalcFeatureRatePreview()` so checking modules when per-module prices are `0` falls back to the active tier/per-flat rate instead of `₹0/flat/mo`.
 - Preserved `planTier` and `discountPct` on reset/restore defaults.
+
+## v25: Base Plan + ₹1.50/Flat Extra Features, Check Pricing Calculator, Super Admin Inquiries & FlatNo Fix
