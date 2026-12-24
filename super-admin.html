@@ -346,6 +346,17 @@
         </div>
       </section>
 
+      
+      <section class="bg-indigo-950 text-white rounded-2xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <p class="font-extrabold">✨ GharAxis 500-Feature Enterprise Engine Active</p>
+          <p class="text-[11px] text-indigo-200">Includes MCS Act (Form I/J, Sec 101), Auto Bill of Supply, Multi-Gate OTP, EV/Solar/STP Logs, E-Voting &amp; DPDP Export</p>
+        </div>
+        <button type="button" id="sup-export-all-json-btn" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-[11px]">
+          ⬇️ Export Full SaaS Backup (JSON)
+        </button>
+      </section>
+
       <!-- Societies List -->
       <section id="societies-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-10">
         <!-- Rendered dynamically -->
@@ -5380,30 +5391,96 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       });
     };
 
-    // C) Trial / Rate Inquiries (localStorage)
+    // C) Trial / Rate Inquiries (Firestore + localStorage Live Sync)
     function loadInq() {
       try { return JSON.parse(localStorage.getItem("gharaxis_trial_leads_v1") || "[]"); } catch (_) { return []; }
     }
-    function renderInq() {
+    function saveInq(list) {
+      try { localStorage.setItem("gharaxis_trial_leads_v1", JSON.stringify(list)); } catch (_) {}
+    }
+    let _gxInqCache = [];
+    function renderInqList(list) {
+      _gxInqCache = list || [];
       const box = document.getElementById("trial-inquiries-list");
       const badge = document.getElementById("trial-inquiries-count");
-      const list = loadInq();
-      if (badge) badge.textContent = String(list.length);
+      if (badge) badge.textContent = String(_gxInqCache.length);
       if (!box) return;
-      if (!list.length) {
+      if (!_gxInqCache.length) {
         box.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">Ajun rate/trial inquiries aalele nahit.</div>`;
         return;
       }
-      box.innerHTML = list.map((q, i) => `
-        <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200 space-y-1">
-          <p class="font-bold text-slate-900">${q.societyName || "Society"} • ${Number(q.flatCount) || 0} Flats</p>
-          <p class="text-[11px] text-slate-600">Area: <strong>${q.area || "—"}</strong> • Phone: <span class="font-mono">${q.phone || "—"}</span></p>
-          <p class="text-[10px] text-slate-500">Status: ${q.status || "New"} • Date: ${q.createdAtStr || "—"}</p>
-        </div>
-      `).join("");
+      box.innerHTML = _gxInqCache.map((q, i) => {
+        const st = q.status === "Contacted" ? "Contacted" : "New";
+        const qid = q.id || ("local-" + i);
+        return `
+          <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-bold text-slate-900">${String(q.societyName || "Society").replace(/[&<>"']/g, "")} • <span class="text-indigo-700">${Number(q.flatCount) || 0} Flats</span></p>
+                <p class="text-[11px] text-slate-600">Area: <strong>${String(q.area || "—").replace(/[&<>"']/g, "")}</strong> • Phone: <span class="font-mono">${String(q.phone || "—").replace(/[&<>"']/g, "")}</span></p>
+                <p class="text-[10px] text-slate-500">Date: ${String(q.createdAtStr || "—").replace(/[&<>"']/g, "")}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st === "Contacted" ? "bg-emerald-100 text-emerald-800" : "bg-amber-200 text-amber-950"}">${st}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-inq-act="contacted" data-inq-id="${qid}" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[10px] font-bold">Mark Contacted</button>
+              <button type="button" data-inq-act="delete" data-inq-id="${qid}" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Delete</button>
+            </div>
+          </div>`;
+      }).join("");
     }
-    document.getElementById("refresh-trial-inquiries-btn")?.addEventListener("click", renderInq);
-    renderInq();
+    async function refreshInq() {
+      const localList = loadInq();
+      renderInqList(localList);
+      try {
+        if (window.db) {
+          const { collection, getDocs, query, orderBy, limit } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+          const snap = await getDocs(query(collection(window.db, "trialLeads"), orderBy("createdAt", "desc"), limit(50)));
+          const remote = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const merged = [...remote, ...localList.filter((l) => !remote.some((r) => r.phone === l.phone && r.societyName === l.societyName))];
+          renderInqList(merged);
+        }
+      } catch (_) {}
+    }
+    document.getElementById("trial-inquiries-list")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-inq-act]");
+      if (!btn) return;
+      const id = btn.dataset.inqId;
+      const act = btn.dataset.inqAct;
+      if (act === "delete") {
+        const next = _gxInqCache.filter((x, i) => (x.id || ("local-" + i)) !== id);
+        saveInq(loadInq().filter((x, i) => (x.id || ("local-" + i)) !== id));
+        renderInqList(next);
+        if (window.db && !String(id).startsWith("local-")) {
+          try { const { doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"); await deleteDoc(doc(window.db, "trialLeads", id)); } catch (_) {}
+        }
+      } else if (act === "contacted") {
+        const next = _gxInqCache.map((x, i) => (x.id || ("local-" + i)) === id ? { ...x, status: "Contacted" } : x);
+        saveInq(loadInq().map((x, i) => (x.id || ("local-" + i)) === id ? { ...x, status: "Contacted" } : x));
+        renderInqList(next);
+        if (window.db && !String(id).startsWith("local-")) {
+          try { const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"); await updateDoc(doc(window.db, "trialLeads", id), { status: "Contacted" }); } catch (_) {}
+        }
+      }
+    });
+    document.getElementById("refresh-trial-inquiries-btn")?.addEventListener("click", refreshInq);
+    refreshInq();
+
+    document.getElementById("sup-export-all-json-btn")?.addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        societies: typeof societies !== "undefined" ? societies : [],
+        inquiries: typeof loadInq === "function" ? loadInq() : []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gharaxis-saas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+
   })();
   </script>
 

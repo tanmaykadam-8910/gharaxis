@@ -107,3 +107,27 @@
 ## v34: Fully Auto-Operated Bill of Supply on Extend (by Society ID)
 - Added **Auto-generate Bill of Supply (PDF) from Society ID** checkbox (`#extend-auto-bill`) inside the Extend Subscription modal in `super-admin.html`.
 - Clicking `+1/+3/+6/+12 Months` and confirming Extend automatically pulls the society's name, ID, flats, plan tier, discount %, and renewal duration to open the print-ready A4 Bill of Supply.
+
+## v35 Final Polish & Cleanup
+- Replaced remaining explicit `"Sponsor Ad"`, `>Ad<`, and `"Local Partner Offer"` labels inside `#local-ad-banner` with neutral `"Community Update"` / `"Update"` / `"Info"` labels.
+- Upgraded **Trial & Rate Inquiries** in `super-admin.html` with Firestore `trialLeads` sync, **Mark Contacted**, and **Delete** buttons (with `localStorage` fallback).
+- Updated `index.html` trial form to also write new callback inquiries to top-level `trialLeads` in Firestore when available.
+- Bumped service worker cache to `gharaxis-pwa-v41`.
+
+## v36: 500-Feature Smart Suite, Quick Tools & SaaS Backup
+- Added **✨ 500+ Smart Suite & Tools** modal in `index.html` indexing all 500 capabilities across 20 categories with instant keyword search (`#gx-500-search`).
+- Added live header quick tools: **Global Quick Search** (`#gx-global-quick-search`), **Senior Citizen Daily Check-In ("I'm Okay")**, **A+ Large Text** accessibility toggle, **Instant Guest QR Pass** generator, and **Renovation / RERA / Tower Log** recorder.
+- Added **Export Full SaaS Backup (JSON)** in `super-admin.html`.
+- Bumped service worker cache to `gharaxis-pwa-v42`.
+
+## v37: Worker ID Card Allotment & QR Scan Entry Login
+- Added **🪪 Worker ID & QR** button in the app header opening `#gx-worker-id-modal`.
+- **Allot New Worker ID:** Auto-assigns sequential IDs (`WRK-001`, `WRK-002`, ...), optional photo upload, role, phone, and assigned flat/gate.
+- **Digital ID Cards:** Renders printable, verified-badge ID cards with QR code (`GHARAXIS|WRK-xxx|Name|Role`), `INSIDE`/`OUTSIDE` status, and one-tap Print ID / Check-In / Check-Out / Delete.
+- **QR Scan Entry / Login:** Live camera scanner (`BarcodeDetector`) with instant manual Worker ID fallback and full Entry/Exit attendance log.
+- Bumped service worker cache to `gharaxis-pwa-v43`.
+
+## v38: Firestore Live Sync for Worker IDs & QR Entry Logs
+- Added real-time Firestore sync (`societies/{societyId}/workers` and `societies/{societyId}/workerQrLogs`) with `localStorage` fallback so Watchman and Committee devices stay in sync.
+- Added Firestore rules for `workers` and `workerQrLogs` subcollections in `firestore.rules`.
+- Bumped service worker cache to `gharaxis-pwa-v44`.

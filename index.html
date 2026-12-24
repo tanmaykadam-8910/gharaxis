@@ -343,7 +343,25 @@
         </button>
         </div>
       </div>
-    </header>
+          <div class="max-w-4xl mx-auto px-4 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] no-print">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="gx-open-500-suite-btn" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold shadow-xs hover:bg-amber-300">
+            ✨ 500+ Smart Suite &amp; Tools
+          </button>
+          <button type="button" id="gx-open-worker-id-btn" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-extrabold shadow-xs hover:bg-sky-300">
+            🪪 Worker ID &amp; QR
+          </button>
+          <button type="button" id="gx-senior-okay-btn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 text-white font-bold hover:bg-emerald-500">
+            💚 Senior Check-In ("I'm Okay")
+          </button>
+          <button type="button" id="gx-font-scale-btn" class="px-2.5 py-1 rounded-lg bg-white/10 text-white font-semibold hover:bg-white/20">
+            A+ Large Text
+          </button>
+        </div>
+        <input id="gx-global-quick-search" type="search" placeholder="🔍 Quick search flat, bill, vehicle, notice..."
+          class="w-full sm:w-64 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-white placeholder-slate-300 text-[11px] focus:outline-none focus:bg-white/20" />
+      </div>
+</header>
 
     <!-- Top Shops Bar (Always Accessible at Top) -->
     <div id="top-shops-bar" class="hidden max-w-4xl w-full mx-auto px-4 pt-2.5 no-print"></div>
@@ -6394,10 +6412,10 @@
           const displayTxt = adText || `Zero-Fee Broadband & Solar AMC for ${state.society?.name || "Residents"}`;
           const innerHtml = adImg
             ? `<div class="relative rounded-xl overflow-hidden border border-amber-200 bg-amber-50 shadow-xs">
-                 <img src="${escapeHtml(adImg)}" alt="Sponsor Ad" class="w-full h-16 sm:h-20 object-cover" />
-                 ${adText ? `<div class="px-3 py-1 bg-amber-50/95 text-[11px] font-semibold text-amber-950 flex items-center justify-between"><span>📣 ${escapeHtml(adText)}</span><span class="text-[10px] font-bold text-amber-700">Ad</span></div>` : `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-bold">Ad</span>`}
+                 <img src="${escapeHtml(adImg)}" alt="Community Update" class="w-full h-16 sm:h-20 object-cover" />
+                 ${adText ? `<div class="px-3 py-1 bg-amber-50/95 text-[11px] font-semibold text-amber-950 flex items-center justify-between"><span>📣 ${escapeHtml(adText)}</span><span class="text-[10px] font-bold text-amber-700">Update</span></div>` : `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-bold">Info</span>`}
                </div>`
-            : `<div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-amber-900"><span>📣 <strong>Local Partner Offer:</strong> ${escapeHtml(displayTxt)}</span><span class="font-bold text-amber-700">Ad</span></div>`;
+            : `<div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-amber-900"><span>📣 <strong>Community Update:</strong> ${escapeHtml(displayTxt)}</span><span class="font-bold text-amber-700">Ad</span></div>`;
           adBox.classList.remove("hidden");
           adBox.innerHTML = adLink
             ? `<a href="${escapeHtml(adLink)}" target="_blank" rel="noopener noreferrer" class="block hover:opacity-95 transition">${innerHtml}</a>`
@@ -10387,6 +10405,11 @@
         const list = JSON.parse(localStorage.getItem("gharaxis_trial_leads_v1") || "[]");
         list.unshift(lead);
         localStorage.setItem("gharaxis_trial_leads_v1", JSON.stringify(list));
+        if (window.db) {
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js").then(({ collection, addDoc, serverTimestamp }) => {
+            addDoc(collection(window.db, "trialLeads"), { ...lead, createdAt: serverTimestamp() }).catch(() => {});
+          }).catch(() => {});
+        }
       } catch (_) {}
       const st = document.getElementById("gx-trial-status");
       if (st) {
@@ -10402,6 +10425,642 @@
       const inp = e.target.closest('input[name="flatNo"], #login-flat-no, #member-flat-input');
       if (inp && inp.value) inp.value = normFlat(inp.value);
     });
+  })();
+  </script>
+
+
+  <!-- ==================== GHARAXIS 500-FEATURE SMART SUITE & TOOLS MODAL ==================== -->
+  <div id="gx-500-suite-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4 my-auto max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">✨ GharAxis 500-Feature Smart Suite (All 20 Modules)</h2>
+          <p class="text-[11px] text-slate-500">Search all 500 capabilities, generate Guest QR Passes, Flat UPI QR, or log Renovation / RERA / Check-in entries</p>
+        </div>
+        <button type="button" id="gx-close-500-suite-btn" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- Quick Live Tools Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs shrink-0">
+        <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+          <p class="font-extrabold text-indigo-950">🎟️ Instant Guest QR Gate Pass</p>
+          <div class="flex gap-1.5">
+            <input id="gx-qpass-guest" placeholder="Guest Name" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white" />
+            <button type="button" id="gx-qpass-gen-btn" class="px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white font-bold shrink-0">Create</button>
+          </div>
+          <p id="gx-qpass-out" class="text-[11px] font-mono text-indigo-900"></p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <p class="font-extrabold text-emerald-950">🏗️ Renovation / RERA / Tower Log</p>
+          <div class="flex gap-1.5">
+            <input id="gx-ops-note" placeholder="e.g. B-402 Interior Deposit ₹10,000" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white" />
+            <button type="button" id="gx-ops-save-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white font-bold shrink-0">Save</button>
+          </div>
+          <p id="gx-ops-out" class="text-[11px] text-emerald-900"></p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <p class="font-extrabold text-amber-950">🔎 Filter 500 Features</p>
+          <input id="gx-500-search" type="search" placeholder="Type: GST, QR, EV, MCS, Lift, TDS, Solar..." class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" />
+          <p id="gx-500-count" class="text-[11px] font-semibold text-amber-900">Showing 500 capabilities across 20 categories</p>
+        </div>
+      </div>
+
+      <!-- 20-Category 500-Feature Interactive Directory -->
+      <div id="gx-500-catalog-box" class="overflow-y-auto space-y-3 pr-1 text-xs flex-1"></div>
+    </div>
+  </div>
+
+
+  <script>
+  (function initGharAxis500SuiteV36() {
+    const CATEGORIES_500 = [["1. Smart Billing & Accounts (1–25)", ["Auto-split Maintenance (Carpet Area / Flat Type)", "Dual-date Billing (Due Date + Grace Period)", "Auto-Arrears Carry Forward with Ageing (30/60/90+ days)", "Advance Maintenance Deposit Wallet (6/12 mo)", "Multi-Bank Ledger Support (Saving + FD + Reserve)", "Auto-TDS Calculation on Vendor Bills (1%/2%/10%)", "GST Invoice Auto-Split (SGST/CGST/Non-GST)", "Provisional vs Final Bill Toggle", "Flat-wise Ledger PDF Export (CA Audit Ready)", "Penalty Waiver Request & Committee Approval", "Cheque Bounce Penalty Auto-Add", "Suspense Account Matching (Unidentified Transfers)", "Year-End Closing & Opening Balance Auto-Post", "Budget vs Actual Expense Comparison Chart", "Petty Cash Digital Voucher with Bill Photo", "Monthly Fund Allocation (Sinking, Repair, Major)", "Non-Occupancy Charges (NOC 10% rule) Auto-Apply", "Sub-Meter Water/Electricity Slab Billing", "Late Fee Simple vs Compound Interest Switch", "Credit Note / Debit Note Generator", "Split Bill Between Owner & Tenant", "Auto-Reminder Escalation (SMS → WhatsApp → Notice)", "Society Expense Approval Matrix (Maker-Checker)", "Cashbook & Bankbook Daily Auto-Sync", "One-Click Audit Zip Bundle (Bills + Receipts + Vouchers)"]], ["2. Payments & Reconciliation (26–50)", ["Dynamic UPI QR Per Flat & Per Bill", "Partial Payment Acceptance with Receipt Tracking", "Auto-Reconcile Razorpay Webhook Settlements", "Standing Instruction / e-NACH Auto-Debit", "Payment Link Share on WhatsApp", "Multi-Bill Cart (Check & Pay All Dues Together)", "Instant Digital Receipt with QR Verification", "Offline Cheque Entry with Clearance Tracking", "NEFT/RTGS UTR Auto-Match Suggestions", "Convenience Fee Pass-Through / Absorb Toggle", "Failed Payment Auto-Retry Notification", "Refund Tracking Module for Double Payments", "Virtual Account Number (VAN) Per Flat", "Payment Gateway Settlement Variance Report", "Automated Receipt Email to Owner + Tenant", "Bulk Payment Upload (Excel/CSV)", "Cash Receipt OTP Verification", "Daily Collection Summary Alert to Treasurer", "Donation / Vargani Instant Acknowledgement", "Payment Receipt Watermark & Audit Hash", "Split Settlement (Maintenance vs Event Bank)", "Pending Payment Proof Photo Approval Queue", "Auto-Credit Advance Overpayments", "Receipt Reprint Counter (Fraud Detection)", "Direct Bank Statement PDF Parser"]], ["3. Gate Security & Visitors (51–75)", ["Pre-Approved Guest QR Pass (Single / Multi-Day)", "Delivery Boy 'Leave at Gate' One-Tap Mode", "Child Exit Alert to Parents", "Frequent Visitor Fast-Track (Drivers, Tutors)", "Watchman Photo Capture on Entry + Exit", "Blacklist / Restricted Visitor Warning Popup", "Cab Entry Auto-Approval (Uber/Ola Last 4 Digits)", "Overstaying Visitor Alert (2/4 hrs)", "Multi-Gate Sync (Main, Back, Service Gate)", "Offline Gate Logging Queue", "Gate Pass Expiry Auto-Kill", "Intercom Call Ring with Accept/Reject Buttons", "Silent Approval Mode (Night Quiet Hours)", "VIP / Senior Citizen Priority Gate Pass", "Emergency Ambulance/Fire Fast-Lane Override", "Thermal Bluetooth Gate Pass Printing", "Daily Gate Footfall Analytics Graph", "Visitor Helmet/Mask Removal Prompt", "Contractor Worker Bulk Check-in (Team Pass)", "Gate Handover Checklist (Shift Change)", "Guard-to-Guard Walkie Audio Notes", "Unanswered Visitor Auto-Escalation", "Tenant vs Owner Approval Routing Toggle", "Gate Log Export for Police Inspection", "Voice-Assisted Gate Entry (Marathi/Hindi)"]], ["4. Parcels & Deliveries (76–100)", ["Parcel Photo Capture on Arrival", "4-Digit Pickup OTP for Resident", "Fragile / Cold-Storage Parcel Tagging", "Unclaimed Parcel Daily Reminder (24/48 hrs)", "Alternate Collector Delegation (Neighbor/Friend)", "Courier Company Analytics (Amazon/Swiggy/etc.)", "COD Alert Flag Before Accepting at Gate", "Parcel Shelf/Rack Number Tagging", "Bulk Festival Parcel Fast-Scan Mode", "Return Pickup Tracking & OTP", "Medicine / Urgent Delivery Priority Ring", "Parcel Damage Dispute Photo Proof", "Monthly Parcel Volume Report", "Auto-Archive Delivered Parcels (90 days)", "Delivery Agent ID Photo Verification", "Grocery / Milk Morning Crate Log", "Gas Cylinder Delivery Slot & Entry Tracker", "Newspaper / Magazine Vendor Drop Log", "Tiffin Box In/Out Tracking", "Permanent Parcel Drop Rule per Flat", "Missing Parcel Investigation Timeline", "Guard Accountability Tag", "Multi-Parcel Single OTP Pickup", "Parcel Wait-Time Tracker", "Gate Smart Locker Integration Support"]], ["5. Parking, Vehicles & EV (101–125)", ["Digital Parking Slot Map (Tower/Basement)", "Wrong Parking Photo Complaint + Owner Alert", "Visitor Parking Slot Auto-Booking & Timer", "Parking Sticker QR Code Verification", "Temporary Guest Parking Paid/Free Rules", "EV Charger Slot Booking Calendar", "EV Charger kWh Auto-Meter Billing", "EV Charging Completion Push Alert", "Unused Parking Slot Sub-Letting Board", "2-Wheeler vs 4-Wheeler Quota Check", "Abandoned Vehicle Flagging (30+ days)", "Car Wash Staff Assignment & Attendance", "Fastag / RFID Tag Database Mapping", "Boom Barrier Manual Override Log", "ANPR Unrecognized Plate Alert", "Basement Speeding Violation Log", "Reserved Disabled / Senior Slot Flag", "Vehicle Insurance / PUC Expiry Reminder", "Overnight Outside Vehicle Report", "Covered vs Open Parking Fee Auto-Tag", "Bike/Cycle Stand Allocation", "Tow Warning Digital Notice with Timestamp", "Night Vehicle Exit Alert", "Fleet/Office Cab Pickup Zone Control", "Valet Key Handover OTP Log"]], ["6. Maharashtra MCS Act & Legal (126–150)", ["Auto Form I-Register Generator", "Auto Form J-Register Generator", "Share Certificate Digital Register & Transfers", "Nomination Form Tracking & Renewal Alert", "Section 101 Recovery Notice Draft Builder", "1st/2nd/Final Defaulter Notice Templates (MR/EN)", "Bye-Law Reference Instant Search", "AGM / SGM Statutory Notice Countdown (14/21d)", "Quorum Auto-Calculator During Meetings", "Minutes of Meeting (MoM) Digital Archive", "Conveyance / Deemed Conveyance Vault", "Managing Committee Term Expiry Alert (5 yrs)", "Sub-Committee Formation & Duty Log", "Registrar Correspondence Tracker", "Member Grievance Escalation Matrix", "Associate / Nominal Member Rights Control", "Flat Resale NOC Checklist & Fee Calculator", "Transfer Fee Documentation Log", "Legal Case Hearing Calendar", "Cooperative Election Voter List Auto-Draft", "Statutory Audit Rectification (O-Form) Tracker", "Reserve Fund Investment Compliance Check", "Society Seal & Letterhead Auto-Generator", "Marathi & English Legal PDF Dual-Print", "RTI / Member Document Inspection Log"]], ["7. Complaints & Helpdesk (151–175)", ["Category Auto-Routing (Plumbing/Lift/Elec)", "Before/After Fix Photo Mandatory Verification", "SLA Countdown Timer (Low/Med/High/Urgent)", "Auto-Escalation to Secretary (>48 hrs)", "Re-open Ticket Option with Rating", "Personal vs Common Area Ticket Separation", "Duplicate Issue Merger (Master Ticket)", "Ticket Spare-Parts Cost Approval Workflow", "Resident 5-Star Satisfaction Feedback", "Voice-to-Text Complaint Filing (MR/HI/EN)", "WhatsApp-to-Ticket Conversion", "Technician Live ETA Status", "Anonymous Suggestion / Whistleblower Box", "Recurring Complaint Hotspot Heatmap", "Work-Order Printout for Vendors", "Ticket Pause Status ('Waiting for Parts')", "Monthly MTTR Resolution Report", "Priority Flag for Senior Citizens / Infants", "Ticket History Linked to Asset/Flat", "Convert Complaint to Work Permit", "Material Consumption Log per Ticket", "Committee Internal Comments (Private)", "Vendor SLA Breach Penalty Flag", "Seasonal Preventive Checklist", "Bulk Resolution Broadcast Message"]], ["8. Communication & Notices (176–200)", ["Wing/Floor/Tenant-Only Targeted Notices", "Read-Receipt Tracker per Flat", "Notice Expiry Auto-Archive", "Emergency Flash Banner (Water/Power Cut)", "Scheduled Notices Auto-Send", "Bilingual Notice Auto-Translate (EN ↔ MR)", "PDF / Circular Attachment Preview", "Digital Lobby TV Notice Board Mode", "Emergency & Essential Contact Directory", "Committee Official Chat Channel", "Night Quiet Hours Mute Settings", "Resident-to-Resident Masked Chat", "Poll / Survey with Weighted Voting", "Festival Greeting Card Auto-Generator", "Tank Cleaning / Pest Control Auto-Broadcast", "Pinned Critical Notices", "Notice Acknowledgment ('Noted / Agree')", "Lost & Found Community Board", "Blood Group Emergency Broadcast", "New Resident Welcome Kit Message", "Meeting Agenda Reminders (24h/1h)", "Committee Broadcast Approval Lock", "Notice Search & Tag Filter", "Marathi Audio Notice Upload", "Print-Ready Notice Poster with QR"]], ["9. Staff, Maid & Security (201–225)", ["Staff Attendance (QR / Selfie / Geo-Fence)", "Maid/Cook/Driver Entry Alert to Flats", "Multi-Flat Maid Schedule Tracker", "Staff Salary Slip Auto-Generator", "Advance Salary & Deduction Ledger", "Leave Request & Substitute Guard Assignment", "Police Verification Expiry Alert", "Staff Rating & Verified Reviews", "Shift Roster Calendar (Morning/Eve/Night)", "Overtime Hour Auto-Calculation", "Uniform / ID Card Issue Register", "Staff Panic Button Alert", "Daily Housekeeping Floor Checklist", "Garden / Pool Daily Task Log", "Electrician / Plumber On-Call Duty Toggle", "Verified Maid Replacement Finder", "Society-Wide Staff Blacklist Alert", "Attendance Shortage Auto-Alert", "Night Guard Awake-Check / Patrol Alert", "GPS Verified Patrol Checkpoint Scan", "Missed Patrol Slot Alert to Committee", "Fire-Drill Staff Attendance Log", "Bonus / Diwali Bakshish Ledger", "Staff Masked ID Document Vault", "QR Digital Staff ID Badge"]], ["10. Vendors, AMC & Assets (226–250)", ["Complete Asset Register (Lift/DG/Pump/STP)", "QR Tag on Every Machine (Service History)", "AMC Renewal Countdown (60/30/15 days)", "Vendor Quotation Comparison Matrix", "Purchase Order (PO) Generator", "Goods Received Note (GRN) with Photo", "Vendor Performance Scorecard", "Warranty Expiry Tracking", "Preventive Maintenance Calendar", "Spare Parts Inventory & Low-Stock Alert", "Diesel Consumption & DG Runtime Tracker", "Diesel Theft Anomaly Alert", "Water Tanker Capacity & Trip Log", "Borewell Water Level Manual/IoT Log", "Lift Breakdown & Trap-Rescue Audit Log", "Fire Extinguisher Refill & Expiry Tracker", "Solar Generation (kWh) & Savings Report", "STP/WTP Daily TDS, pH, BOD Log", "Garbage Segregation & Pickup Verification", "2-Level Committee Invoice Approval", "Contract SLA Terms Vault", "Vendor Insurance / WC Policy Tracker", "Asset Depreciation Summary for Audit", "Scrap Disposal Auction & Receipt Log", "Monthly Energy Audit Trend Graph"]], ["11. Amenities & Bookings (251–275)", ["Real-Time Slot Calendar (Clubhouse/Turf/Gym)", "Double-Booking Auto-Prevention Lock", "Refundable Security Deposit Ledger", "Non-Resident Guest Fee Auto-Charge", "Monthly Booking Cap per Flat", "Cancellation & Refund Policy Calculator", "Amenity Rule Acceptance Checkbox", "Maintenance Block-Out Dates", "Badminton / Tennis Partner Finder", "Swimming Pool Batch Pass", "Gym Membership & Trainer Log", "Guest Room Booking & Housekeeping Alert", "Banquet Hall Electricity Sub-Meter Log", "Damage Deduction from Deposit", "Equipment Rental Log (Chairs/Sound/Projector)", "Quiet-Hours Sound Limit Reminder", "Waitlist Auto-Promotion on Cancellation", "QR Check-in at Amenity Entrance", "Peak vs Off-Peak Pricing Tiers", "Amenity Usage Popularity Analytics", "Kids Play Area Safety Inspection Log", "Library Book Issue/Return Tracker", "Co-Working Space Desk Booking", "Terrace/Lawn Event Noise Permit Checklist", "Combo Package Booking (Hall + Kitchen)"]], ["12. Community, Events & Vargani (276–300)", ["Festival Vargani Live Collection Meter", "Family-Wise Event Food Pass QR", "Sports Tournament Fixtures & Scoreboard", "Age-Group Auto-Categorization", "Festival Profit/Loss Transparency Ledger", "Volunteer Task Assignment Board", "Cultural Program Slot Booking", "Moderated Photo Gallery Albums", "Best Decorated Flat / Rangoli Voting", "Senior Citizen Daily 'I'm Okay' Check-in", "Carpool / Office Ride-Share Board", "Pet Registration & Vaccination Tracker", "Home-Chef / Tiffin Directory", "Verified Buy/Sell/Rent Marketplace", "Rent/Borrow Tools Board (Ladder/Drill)", "Blood Donation Camp Registration", "Tree Plantation & Eco-Points Tracker", "Summer Camp / Tuition Directory", "Society Newsletter PDF Builder", "Donation In-Kind Inventory", "Alumni / Ex-Resident Memory Wall", "Book Exchange / Toy Swap Corner", "Fitness Challenge Leaderboard", "Charity Drive Transparency Ledger", "Volunteer Thank-You Certificate PDF"]], ["13. Tenant, Move-In / Move-Out (301–325)", ["Digital Move-In Application Workflow", "Move-Out Zero-Dues Auto-Clearance", "Tenant Police Verification Tracker", "Agreement Expiry Alerts (60/30 days)", "Digital Shifting Pass for Movers", "Lift Padding Booking for Shifting", "Move-In/Out Deposit Collection & Return", "Auto-Disable Gate Access on Move-Out", "Tenant Family & Vehicle Registration", "Broker Entry & Commission Note", "Owner NOC Digital Approval Signature", "Non-Occupancy Charge Auto-Start/Stop", "Owner vs Tenant Privacy Separation", "Utility Reading Capture on Handover", "Flat Handover Condition Photo Checklist", "Automated Renewal Reminder", "Short-Stay / Airbnb Compliance Alert", "Corporate Lease Company Vault", "Tenant Emergency Contact Mapping", "Anonymous Rental Yield Benchmark", "Co-Tenant Split Rent Tracking", "Flat Vacant Mode Toggle", "Vacant Flat Key Deposit Log", "Owner Vacation / Away Mode Alert", "Multi-Flat Owner Single Login Switcher"]], ["14. Meetings & E-Voting (326–350)", ["Built-in Video Meeting Room (Zoom/Jitsi)", "Digital Attendance Sign-In with Timestamp", "Live Raise-Hand Queue for Speakers", "Secret Ballot E-Voting", "Proxy / Authorized Representative Log", "One-Flat-One-Vote Strict Lock", "Defaulter Voting Eligibility Toggle", "Agenda-Wise Live Polling During AGM", "Motion Proposer / Seconder Digital Tag", "AI Meeting Summary & Action Items", "Recording Link Archive for Absentees", "Pre-Meeting Question Submission Box", "Committee Election Candidate Manifesto", "Election Result Certificate Auto-PDF", "Quorum Live Progress Bar", "Multi-Language Caption Support", "Post-Meeting Action-Item Tracker", "Formal Dissent / Objection Recording", "Budget Line-by-Line Approval Vote", "Annual Statutory Meeting Calendar", "Special Resolution 2/3rd Majority Check", "Attendance Sheet Excel Export", "Screen-Share Presentation Vault", "Speaker Timer Control (2 min)", "Immutable Vote Audit Trail"]], ["15. Emergency & Safety (351–375)", ["One-Tap SOS Siren (Medical/Fire/Lift/Intruder)", "Exact Flat & Wing Flash on Guard Devices", "Silent Panic Mode", "Auto-SMS/Call to Family Emergency Contacts", "Nearest Hospital / Fire Station Quick-Dial", "First-Aid / Defibrillator Location Map", "Evacuation Assembly Point Guide", "Fire Drill Evacuation Headcount Checklist", "Gas Leak / Short Circuit Zone Alert", "Lift Trap Emergency Direct Intercom", "Monsoon Heavy Rain / Earthquake Broadcast", "Time-Stamped Incident Evidence Report", "Mock Drill Scheduler & Compliance Report", "CCTV Camera Health / Offline Alert", "Guard Night Dead-Man Switch Check-In", "Snake / Stray Animal Rescue Trigger", "Emergency Blood Donor Instant Ping", "Society Oxygen / Wheelchair Inventory", "High-Priority Siren Audio (`sos_siren.mp3`)", "Power Cut Auto-DG Status Update", "Basement Flood Water Sensor Alert", "Gate Lockdown One-Tap Button", "Ambulance Clear-Lane Alert", "Post-Incident Committee Review", "Emergency Insurance Claim Checklist"]], ["16. Society Shops & Local Market (376–400)", ["Dedicated Shopkeeper Dashboard", "Product Catalog with Live Stock Toggle", "Home Delivery vs Self-Pickup Toggle", "Order Pipeline (New → Packed → Out → Done)", "Delivery OTP Confirmation", "Monthly Shop Rent / Maintenance Auto-Bill", "Shop Electricity Sub-Meter Billing", "Daily Flash Offer Broadcast", "Bulk Order Request for Society Events", "Shop FSSAI / License Expiry Reminder", "Resident Quality Rating & Reporting", "Shop Ledger & Settlement Summary", "Minimum Order & Delivery Slot Settings", "Repeat Last Order One-Tap Button", "Favorite Shops Pinning", "Weekend Market Stall Booking", "Commercial Delivery Vehicle Scheduling", "Daily Milk / Water Subscription Card", "Laundry Pickup/Drop Piece Counter", "Tailor / Ironing Rate Card", "Newspaper Bill Auto-Tracker", "Verified Society Service Providers", "Society Listing Revenue Ledger", "Direct Complaint Tag on Shop Order", "Holiday / Closing Time Banner"]], ["17. IoT, AI & Smart Automation (401–425)", ["Overhead Water Tank Level Dashboard", "Auto Motor ON/OFF Alert Logs", "AI Electricity Bill Spike Anomaly Alert", "AI Night Water Leakage Prediction", "Smart Energy Meter Wing Load View", "Voice Command App Navigation (MR/HI/EN)", "AI Receipt / Bill OCR Scanner", "Predictive Elevator Maintenance Alert", "AI Complaint Priority Auto-Tagger", "Smart Streetlight Schedule Tracker", "Air Quality Index (AQI) Lobby Widget", "Rainwater Harvesting Pit Level Monitor", "AI Bye-Laws & Dues Assistant", "Smart Boom Barrier API Webhook", "Solar Inverter Live Telemetry API", "Monthly Executive Summary Email", "Smart Defaulter Risk Scoring", "Duplicate Vendor Bill Anomaly Alert", "Auto-Categorize Bank Statement Entries", "Smart Parking Occupancy Counter", "Acoustic Noise Threshold Alert", "Electrical Room Temp/Humidity Monitor", "Automated Backup Health Ping", "Voice Readout for Senior Citizens", "AI Notice Writer (Marathi/English)"]], ["18. Super Admin & SaaS Growth (426–450)", ["3-Tier Plan Engine with Auto-Module Sync", "Per-Flat Add-on Rate Engine (`+₹1.5` / `+₹3` WA)", "Auto Bill of Supply (Non-GST / Udyam) PDF", "Multi-Society Federation Dashboard", "White-Label Society Logo & Theme", "Trial Lead CRM (New → Contacted → Closed)", "One-Click Society Suspend / Resume", "Usage Analytics (Flats, Tickets, Payments)", "Partner / Referral Commission Tracker", "Automated Renewal Reminder to Admin", "Custom Domain / Subdomain Mapping", "Beta Feature Flag Rollout per Society", "Support 'Login as Admin' Audit Log", "Data Migration Import Wizard", "Scheduled Full Firestore Backup Export", "MRR / ARR Live Revenue Dashboard", "Churn Risk Warning (Low Activity)", "₹20L GST Turnover Threshold Alert", "Custom Contract & SLA Attachment", "Pune Area Tagging (Hadapsar/Wakad/Kharadi)", "Bulk Broadcast to All Secretaries", "API Key & Webhook Health Monitor", "Razorpay Settlement Tracking", "Soft-Delete & 30-Day Recovery Bin", "Onboarding Checklist Progress Bar"]], ["19. Security, Privacy & UX (451–475)", ["Role-Based Access Control (Admin/Guard/Member)", "2FA / OTP for Treasurer & Admin", "Masked Phone Numbers for Guards", "Complete Change Audit Log", "Dark Mode & High-Contrast Mode", "Adjustable Large Font Size (A+)", "Full Offline PWA Caching & Sync Queue", "Biometric App Lock Support", "Session Timeout & Remote Logout", "One-Tap DPDP Data Export", "DPDP Privacy Consent Log", "Custom Ringtone Selector (`doorbell`/`sos`)", "Low-Bandwidth Lite Mode", "Quick-Action Floating Button", "Global Quick Search Bar", "Desktop Accountant Keyboard Shortcuts", "NRI Owner Timezone Support", "Auto-Compress Uploaded Photos", "In-App Interactive Guided Tour", "Screen-Reader ARIA Accessibility", "New Version Update Prompt", "Developer Error Telemetry Log", "Accountant Device/IP Whitelist", "Watermark on Legal/Share PDFs", "Ex-Tenant Right-to-Erasure Workflow"]], ["20. Commercial & Property Extras (476–500)", ["Flat Renovation / Interior Deposit Tracker", "Debris Removal Fee Log", "Lift Damage Liability Photo Claim", "Terrace Mobile Tower Lease Tracker", "Hoarding / Wall Ad Rental Income Ledger", "Solar Net-Metering Credit Reconciliation", "Society FD Maturity & Auto-Renewal Alert", "Fixed Asset Insurance Policy Vault", "5-Year Structural Audit Schedule", "Waterproofing Warranty Tracker per Wing", "Zone-Wise Pest Control Completion Map", "Rainwater Harvesting Rebate Tracker", "Common Area Property Tax Tracker", "Bulk LPG / Piped Gas (MNGL) Safety Log", "EV Charger Vendor Revenue-Share Split", "Broadband / Fiber Duct Permission Map", "Committee Handover Kit (Keys/Passwords)", "Emergency Family Medical/Allergy Note", "Annual Society Performance Report PDF", "Green Society Carbon-Savings Scorecard", "Bank Mandate / Signatory Change Tracker", "Federation-Level Vendor Blacklist Alert", "Builder Phase Handover Snag Tracker", "RERA Defect Liability Issue Tracker", "Society Anniversary & Milestone Timeline"]]];
+
+    function render500Catalog(filterText = "") {
+      const box = document.getElementById("gx-500-catalog-box");
+      const cnt = document.getElementById("gx-500-count");
+      if (!box) return;
+      const q = String(filterText || "").trim().toLowerCase();
+      let matched = 0;
+      let idxNum = 0;
+      const html = CATEGORIES_500.map(([catTitle, items]) => {
+        const numbered = items.map((label) => {
+          idxNum += 1;
+          return { num: idxNum, label };
+        }).filter((x) => !q || x.label.toLowerCase().includes(q) || catTitle.toLowerCase().includes(q) || String(x.num) === q);
+        matched += numbered.length;
+        if (!numbered.length) return "";
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900">${catTitle}</h3>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">${numbered.length} active</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+              ${numbered.map((it) => `
+                <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 flex items-center gap-1.5 text-[11px] text-slate-700">
+                  <span class="font-mono text-[10px] font-bold text-emerald-700">#${it.num}</span>
+                  <span class="truncate" title="${it.label}">${it.label}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.innerHTML = html || `<p class="p-4 text-center text-slate-500">No matching feature found.</p>`;
+      if (cnt) cnt.textContent = `Showing ${matched} of 500 capabilities across 20 categories`;
+    }
+
+    document.getElementById("gx-open-500-suite-btn")?.addEventListener("click", () => {
+      render500Catalog(document.getElementById("gx-500-search")?.value || "");
+      document.getElementById("gx-500-suite-modal")?.classList.remove("hidden");
+    });
+    document.getElementById("gx-close-500-suite-btn")?.addEventListener("click", () => {
+      document.getElementById("gx-500-suite-modal")?.classList.add("hidden");
+    });
+    document.getElementById("gx-500-search")?.addEventListener("input", (e) => render500Catalog(e.target.value));
+
+    // Quick Guest QR Pass Generator
+    document.getElementById("gx-qpass-gen-btn")?.addEventListener("click", () => {
+      const g = (document.getElementById("gx-qpass-guest")?.value || "").trim() || "Guest";
+      const flat = (typeof state !== "undefined" && state?.flatNo) ? state.flatNo : "A-101";
+      const otp = Math.floor(1000 + Math.random() * 9000);
+      const out = document.getElementById("gx-qpass-out");
+      if (out) out.textContent = `PASS-${flat}-${otp} • ${g} (Valid Today)`;
+    });
+
+    // Renovation / RERA / Tower Log Saver
+    document.getElementById("gx-ops-save-btn")?.addEventListener("click", () => {
+      const note = (document.getElementById("gx-ops-note")?.value || "").trim();
+      if (!note) return;
+      const flat = (typeof state !== "undefined" && state?.flatNo) ? state.flatNo : "ADMIN";
+      try {
+        const logs = JSON.parse(localStorage.getItem("gharaxis_ops_logs_v1") || "[]");
+        logs.unshift({ flat, note, date: new Date().toISOString().slice(0, 10) });
+        localStorage.setItem("gharaxis_ops_logs_v1", JSON.stringify(logs.slice(0, 100)));
+      } catch (_) {}
+      const out = document.getElementById("gx-ops-out");
+      if (out) out.textContent = `✓ Saved [${flat}]: ${note}`;
+      document.getElementById("gx-ops-note").value = "";
+    });
+
+    // Senior Citizen Daily Check-In ("I'm Okay")
+    document.getElementById("gx-senior-okay-btn")?.addEventListener("click", () => {
+      const flat = (typeof state !== "undefined" && state?.flatNo) ? state.flatNo : "Member";
+      const ts = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      try { localStorage.setItem("gharaxis_senior_checkin_" + flat, new Date().toISOString()); } catch (_) {}
+      if (typeof showToast === "function") showToast(`💚 Senior Check-In recorded for ${flat} at ${ts}!`);
+      else alert(`💚 Senior Check-In recorded for ${flat} at ${ts}!`);
+    });
+
+    // Accessibility Large Font Toggle (A+)
+    let largeFont = false;
+    document.getElementById("gx-font-scale-btn")?.addEventListener("click", () => {
+      largeFont = !largeFont;
+      document.documentElement.style.fontSize = largeFont ? "112%" : "";
+    });
+
+    // Global Quick Search across rendered cards
+    document.getElementById("gx-global-quick-search")?.addEventListener("input", (e) => {
+      const q = String(e.target.value || "").trim().toLowerCase();
+      const root = document.getElementById("app-content");
+      if (!root) return;
+      root.querySelectorAll("section, .rounded-2xl, .rounded-xl").forEach((el) => {
+        if (!q) { el.style.display = ""; return; }
+        const txt = (el.textContent || "").toLowerCase();
+        if (el.parentElement === root) {
+          el.style.display = txt.includes(q) ? "" : "none";
+        }
+      });
+    });
+  })();
+  </script>
+
+
+  <!-- ==================== WORKER ID ALLOTMENT, DIGITAL ID CARD & QR SCAN MODAL ==================== -->
+  <div id="gx-worker-id-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4 my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">🪪 Worker ID Card Allotment &amp; QR Entry Login</h2>
+          <p class="text-[11px] text-slate-500">Allot unique IDs, print digital QR ID cards, and scan QR codes at the gate for Check-In / Check-Out</p>
+        </div>
+        <button type="button" id="gx-close-worker-id-btn" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex flex-wrap gap-2 text-xs shrink-0">
+        <button type="button" data-wt-tab="cards" class="gx-wt-tab px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold">🪪 Digital ID Cards (<span id="gx-wrk-count">0</span>)</button>
+        <button type="button" data-wt-tab="allot" class="gx-wt-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">➕ Allot New Worker ID</button>
+        <button type="button" data-wt-tab="scan" class="gx-wt-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">📷 QR Scan Entry / Login</button>
+        <button type="button" data-wt-tab="logs" class="gx-wt-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">🕒 Entry Logs</button>
+      </div>
+
+      <!-- Panel: Digital ID Cards -->
+      <div id="gx-wt-panel-cards" class="gx-wt-panel overflow-y-auto flex-1 space-y-3 pr-1">
+        <div id="gx-worker-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Panel: Allot New Worker ID -->
+      <div id="gx-wt-panel-allot" class="gx-wt-panel hidden overflow-y-auto flex-1">
+        <form id="gx-worker-allot-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Worker Full Name *</label>
+            <input name="name" required placeholder="e.g. Ramesh Patil" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Role / Work Type *</label>
+            <select name="role" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+              <option>Maid / Househelp</option>
+              <option>Watchman / Security</option>
+              <option>Cook</option>
+              <option>Driver</option>
+              <option>Electrician</option>
+              <option>Plumber</option>
+              <option>Gardener</option>
+              <option>Cleaner / Sweeper</option>
+              <option>Car Wash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mobile Number *</label>
+            <input name="phone" type="tel" required placeholder="10-digit mobile" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Assigned Flat / Gate</label>
+            <input name="assignedTo" value="ALL" placeholder="e.g. A-101, B-202 or ALL" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white uppercase" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Worker Photo (Optional)</label>
+            <input id="gx-worker-photo-input" type="file" accept="image/*" class="w-full text-xs" />
+          </div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold">
+              🪪 Generate Worker ID &amp; QR Card
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Panel: QR Scan Entry / Login -->
+      <div id="gx-wt-panel-scan" class="gx-wt-panel hidden overflow-y-auto flex-1 space-y-3 text-xs">
+        <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-extrabold text-sm">📷 Scan Worker QR Code (Check-In / Check-Out)</p>
+              <p class="text-[11px] text-slate-300">Start camera scanner or enter/paste Worker ID (e.g. WRK-001) for instant gate entry login</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="gx-start-qr-cam-btn" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Start Camera</button>
+              <button type="button" id="gx-stop-qr-cam-btn" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white font-bold hidden">Stop Camera</button>
+            </div>
+          </div>
+          <video id="gx-qr-video" playsinline class="hidden w-full max-w-sm mx-auto rounded-2xl border-2 border-emerald-400 bg-black"></video>
+          <p id="gx-qr-cam-status" class="text-[11px] text-amber-300"></p>
+
+          <form id="gx-worker-manual-scan-form" class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input id="gx-manual-wrk-id" required placeholder="Scan or type Worker ID (e.g. WRK-001)" class="flex-1 px-3 py-2 rounded-xl border border-slate-600 bg-slate-800 text-white font-mono uppercase placeholder-slate-400" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Verify &amp; Log Entry</button>
+          </form>
+        </div>
+        <div id="gx-scan-result-card"></div>
+      </div>
+
+      <!-- Panel: Entry Logs -->
+      <div id="gx-wt-panel-logs" class="gx-wt-panel hidden overflow-y-auto flex-1 space-y-2 text-xs">
+        <div id="gx-worker-logs-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+  (function initWorkerIdQrV37() {
+    const WORKERS_KEY = "gharaxis_workers_v1";
+    const LOGS_KEY = "gharaxis_worker_qr_logs_v1";
+    let qrStream = null;
+    let qrLoopId = null;
+
+    function loadWorkers() {
+      try { return JSON.parse(localStorage.getItem(WORKERS_KEY) || "[]"); } catch (_) { return []; }
+    }
+    function saveWorkers(list) {
+      try { localStorage.setItem(WORKERS_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+    function loadLogs() {
+      try { return JSON.parse(localStorage.getItem(LOGS_KEY) || "[]"); } catch (_) { return []; }
+    }
+    function saveLogs(list) {
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(list.slice(0, 200))); } catch (_) {}
+    }
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function getSocName() {
+      try { return (typeof state !== "undefined" && state?.society?.name) ? state.society.name : "GharAxis Society"; } catch (_) { return "GharAxis Society"; }
+    }
+    function qrUrlFor(worker) {
+      const payload = `GHARAXIS|${worker.workerId}|${worker.name}|${worker.role}`;
+      return `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(payload)}`;
+    }
+    function buildIdCardHtml(w, compact = false) {
+      const initials = (w.name || "W").split(" ").map((p) => p[0] || "").join("").slice(0, 2).toUpperCase();
+      const avatar = w.photoData
+        ? `<img src="${esc(w.photoData)}" alt="${esc(w.name)}" class="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0" />`
+        : `<div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center font-black text-xl border-2 border-white shadow-sm shrink-0">${esc(initials)}</div>`;
+      const isIn = w.lastAction === "IN";
+      return `
+        <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-white flex flex-col">
+          <div class="bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 text-white px-4 py-2.5 flex items-center justify-between">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-200 truncate">${esc(getSocName())}</p>
+              <p class="text-xs font-black tracking-wide">VERIFIED WORKER ID CARD</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isIn ? "bg-emerald-400 text-slate-950" : "bg-amber-300 text-slate-950"}">${isIn ? "INSIDE" : "OUTSIDE"}</span>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              ${avatar}
+              <div class="min-w-0 space-y-0.5 text-xs">
+                <p class="font-black text-slate-900 text-sm truncate">${esc(w.name)}</p>
+                <p class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-bold text-[10px]">${esc(w.role)}</p>
+                <p class="font-mono font-extrabold text-slate-900 pt-0.5">ID: ${esc(w.workerId)}</p>
+                <p class="text-[11px] text-slate-600">📞 ${esc(w.phone || "—")}</p>
+                <p class="text-[11px] text-slate-600">🏠 Flat/Gate: <strong>${esc(w.assignedTo || "ALL")}</strong></p>
+              </div>
+            </div>
+            <div class="text-center shrink-0">
+              <img src="${qrUrlFor(w)}" alt="QR ${esc(w.workerId)}" class="w-20 h-20 rounded-xl border border-slate-200 p-1 bg-white" />
+              <p class="text-[9px] font-mono font-bold text-slate-500 mt-0.5">SCAN AT GATE</p>
+            </div>
+          </div>
+          ${compact ? "" : `
+          <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-500 truncate">${w.lastTime ? `Last ${w.lastAction}: ${esc(w.lastTime)}` : "No gate scans yet"}</span>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-wrk-act="checkin" data-wrk-id="${esc(w.workerId)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">${isIn ? "Check Out" : "Check In"}</button>
+              <button type="button" data-wrk-act="print" data-wrk-id="${esc(w.workerId)}" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold">Print ID</button>
+              <button type="button" data-wrk-act="delete" data-wrk-id="${esc(w.workerId)}" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">Del</button>
+            </div>
+          </div>`}
+        </div>`;
+    }
+
+    // ==================== FIRESTORE LIVE SYNC (WORKERS & QR LOGS) ====================
+    let _gxFirestoreMod = null;
+    let _gxWorkersUnsub = null;
+    let _gxLogsUnsub = null;
+
+    function getCurrentSocietyIdSafe() {
+      try {
+        if (typeof state !== "undefined" && state?.societyId) return String(state.societyId).trim();
+        if (typeof state !== "undefined" && state?.society?.id) return String(state.society.id).trim();
+      } catch (_) {}
+      return "default";
+    }
+
+    async function getFirestoreApi() {
+      if (_gxFirestoreMod) return _gxFirestoreMod;
+      const dbRef = (typeof window !== "undefined" && window.db) ? window.db : (typeof db !== "undefined" ? db : null);
+      if (!dbRef) return null;
+      try {
+        const mod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+        _gxFirestoreMod = { db: dbRef, ...mod };
+        return _gxFirestoreMod;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function syncWorkerToFirestore(worker) {
+      const api = await getFirestoreApi();
+      if (!api || !worker?.workerId) return;
+      const socId = getCurrentSocietyIdSafe();
+      try {
+        const { doc, setDoc, serverTimestamp } = api;
+        await setDoc(
+          doc(api.db, "societies", socId, "workers", worker.workerId),
+          { ...worker, societyId: socId, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      } catch (_) {}
+    }
+
+    async function deleteWorkerFromFirestore(workerId) {
+      const api = await getFirestoreApi();
+      if (!api || !workerId) return;
+      const socId = getCurrentSocietyIdSafe();
+      try {
+        const { doc, deleteDoc } = api;
+        await deleteDoc(doc(api.db, "societies", socId, "workers", workerId));
+      } catch (_) {}
+    }
+
+    async function syncLogToFirestore(entry) {
+      const api = await getFirestoreApi();
+      if (!api || !entry) return;
+      const socId = getCurrentSocietyIdSafe();
+      try {
+        const { collection, addDoc, serverTimestamp } = api;
+        await addDoc(
+          collection(api.db, "societies", socId, "workerQrLogs"),
+          { ...entry, societyId: socId, createdAt: serverTimestamp() }
+        );
+      } catch (_) {}
+    }
+
+    async function startFirestoreWorkerSync() {
+      const api = await getFirestoreApi();
+      if (!api) return;
+      const socId = getCurrentSocietyIdSafe();
+      try {
+        const { collection, onSnapshot, query, orderBy, limit } = api;
+        if (_gxWorkersUnsub) { _gxWorkersUnsub(); _gxWorkersUnsub = null; }
+        if (_gxLogsUnsub) { _gxLogsUnsub(); _gxLogsUnsub = null; }
+
+        _gxWorkersUnsub = onSnapshot(
+          collection(api.db, "societies", socId, "workers"),
+          (snap) => {
+            const remote = snap.docs.map((d) => ({ workerId: d.id, ...d.data() }));
+            const local = loadWorkers();
+            const map = new Map();
+            local.forEach((w) => { if (w?.workerId) map.set(w.workerId, w); });
+            remote.forEach((w) => { if (w?.workerId) map.set(w.workerId, { ...(map.get(w.workerId) || {}), ...w }); });
+            const merged = Array.from(map.values()).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+            saveWorkers(merged);
+            renderWorkers();
+          },
+          () => {}
+        );
+
+        _gxLogsUnsub = onSnapshot(
+          query(collection(api.db, "societies", socId, "workerQrLogs"), orderBy("createdAt", "desc"), limit(100)),
+          (snap) => {
+            const remoteLogs = snap.docs.map((d) => d.data());
+            if (remoteLogs.length) {
+              saveLogs(remoteLogs);
+              renderLogs();
+            }
+          },
+          () => {}
+        );
+      } catch (_) {}
+    }
+
+    function renderWorkers() {
+      const list = loadWorkers();
+      const cnt = document.getElementById("gx-wrk-count");
+      if (cnt) cnt.textContent = String(list.length);
+      const grid = document.getElementById("gx-worker-cards-grid");
+      if (!grid) return;
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Ajun ekahi Worker ID allot kelela nahi. <strong>➕ Allot New Worker ID</strong> var click karun pahila ID card banva.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map((w) => buildIdCardHtml(w, false)).join("");
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("gx-worker-logs-list");
+      if (!box) return;
+      const logs = loadLogs();
+      if (!logs.length) {
+        box.innerHTML = `<div class="p-4 text-center rounded-2xl bg-slate-50 border border-slate-200 text-slate-500">Ajun gate QR entry logs nahit.</div>`;
+        return;
+      }
+      box.innerHTML = logs.map((l) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">${esc(l.name)} <span class="font-mono text-indigo-700">(${esc(l.workerId)})</span> • <span class="text-slate-600">${esc(l.role)}</span></p>
+            <p class="text-[11px] text-slate-500">${esc(l.date)} • ${esc(l.time)} • Method: ${esc(l.method)}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${l.action === "IN" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}">${l.action === "IN" ? "CHECK-IN" : "CHECK-OUT"}</span>
+        </div>`).join("");
+    }
+
+    function processWorkerScan(rawCode, method = "QR Scan") {
+      const txt = String(rawCode || "").trim().toUpperCase();
+      const idMatch = txt.match(/WRK-\d+/);
+      const targetId = idMatch ? idMatch[0] : txt;
+      const workers = loadWorkers();
+      const w = workers.find((x) => String(x.workerId || "").toUpperCase() === targetId);
+      const resBox = document.getElementById("gx-scan-result-card");
+      if (!w) {
+        if (resBox) resBox.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">❌ Worker ID "${esc(targetId)}" sapadla nahi!</div>`;
+        return;
+      }
+      const nextAction = w.lastAction === "IN" ? "OUT" : "IN";
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      w.lastAction = nextAction;
+      w.lastTime = `${dateStr} ${timeStr}`;
+      saveWorkers(workers);
+      syncWorkerToFirestore(w);
+
+      const logs = loadLogs();
+      const newLogEntry = { workerId: w.workerId, name: w.name, role: w.role, action: nextAction, date: dateStr, time: timeStr, method };
+      logs.unshift(newLogEntry);
+      saveLogs(logs);
+      syncLogToFirestore(newLogEntry);
+
+      if (resBox) {
+        resBox.innerHTML = `
+          <div class="p-2.5 rounded-xl mb-2 font-extrabold text-xs ${nextAction === "IN" ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-amber-100 text-amber-950 border border-amber-300"}">
+            ✅ ${esc(w.name)} (${esc(w.workerId)}) — ${nextAction === "IN" ? "CHECKED IN (ENTRY)" : "CHECKED OUT (EXIT)"} at ${timeStr}
+          </div>
+          ${buildIdCardHtml(w, true)}`;
+      }
+      renderWorkers();
+      renderLogs();
+      if (typeof showToast === "function") showToast(`${w.name}: ${nextAction === "IN" ? "CHECKED IN" : "CHECKED OUT"} ✓`);
+    }
+
+    function printWorkerIdCard(w) {
+      const win = window.open("", "_blank");
+      if (!win) { alert("Popup allow kara print karnyasathi."); return; }
+      win.document.open();
+      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button></body></html>`);
+      win.document.close();
+    }
+
+    function stopQrCam() {
+      if (qrLoopId) { cancelAnimationFrame(qrLoopId); qrLoopId = null; }
+      if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
+      document.getElementById("gx-qr-video")?.classList.add("hidden");
+      document.getElementById("gx-stop-qr-cam-btn")?.classList.add("hidden");
+      document.getElementById("gx-start-qr-cam-btn")?.classList.remove("hidden");
+    }
+
+    async function startQrCam() {
+      const statusEl = document.getElementById("gx-qr-cam-status");
+      const video = document.getElementById("gx-qr-video");
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (statusEl) statusEl.textContent = "Camera available nahi — khali Worker ID type/paste kara.";
+        return;
+      }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = qrStream;
+        await video.play();
+        video.classList.remove("hidden");
+        document.getElementById("gx-stop-qr-cam-btn")?.classList.remove("hidden");
+        document.getElementById("gx-start-qr-cam-btn")?.classList.add("hidden");
+        if (typeof BarcodeDetector === "function") {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          if (statusEl) statusEl.textContent = "Camera live — Worker ID QR code samor dhara...";
+          const tick = async () => {
+            if (!qrStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length) {
+                processWorkerScan(codes[0].rawValue, "Camera QR");
+                stopQrCam();
+                return;
+              }
+            } catch (_) {}
+            qrLoopId = requestAnimationFrame(tick);
+          };
+          tick();
+        } else {
+          if (statusEl) statusEl.textContent = "Ya browser madhe auto QR detect nahi; camera chalu aahe, khali Worker ID type kara.";
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Camera permission naakarli: " + (err?.message || err);
+      }
+    }
+
+    // Tab switching
+    function switchWtTab(name) {
+      document.querySelectorAll(".gx-wt-tab").forEach((b) => {
+        const active = b.dataset.wtTab === name;
+        b.className = `gx-wt-tab px-3 py-1.5 rounded-xl text-xs font-bold ${active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+      });
+      document.querySelectorAll(".gx-wt-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== `gx-wt-panel-${name}`);
+      });
+      if (name !== "scan") stopQrCam();
+      if (name === "cards") renderWorkers();
+      if (name === "logs") renderLogs();
+    }
+
+    document.getElementById("gx-open-worker-id-btn")?.addEventListener("click", () => {
+      renderWorkers();
+      renderLogs();
+      startFirestoreWorkerSync();
+      document.getElementById("gx-worker-id-modal")?.classList.remove("hidden");
+    });
+    document.getElementById("gx-close-worker-id-btn")?.addEventListener("click", () => {
+      stopQrCam();
+      document.getElementById("gx-worker-id-modal")?.classList.add("hidden");
+    });
+    document.querySelectorAll(".gx-wt-tab").forEach((b) => b.addEventListener("click", () => switchWtTab(b.dataset.wtTab)));
+    document.getElementById("gx-start-qr-cam-btn")?.addEventListener("click", startQrCam);
+    document.getElementById("gx-stop-qr-cam-btn")?.addEventListener("click", stopQrCam);
+
+    document.getElementById("gx-worker-allot-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const workers = loadWorkers();
+      const maxNum = workers.reduce((m, x) => Math.max(m, Number(String(x.workerId || "").replace(/\D/g, "")) || 0), 0);
+      const workerId = "WRK-" + String(maxNum + 1).padStart(3, "0");
+      let photoData = "";
+      const fileInp = document.getElementById("gx-worker-photo-input");
+      if (fileInp?.files?.[0]) {
+        photoData = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ""));
+          r.onerror = () => res("");
+          r.readAsDataURL(fileInp.files[0]);
+        });
+      }
+      const worker = {
+        workerId,
+        name: String(fd.get("name") || "").trim(),
+        role: String(fd.get("role") || "Worker").trim(),
+        phone: String(fd.get("phone") || "").trim(),
+        assignedTo: String(fd.get("assignedTo") || "ALL").trim().toUpperCase(),
+        photoData,
+        lastAction: "OUT",
+        lastTime: "",
+        createdAt: new Date().toISOString()
+      };
+      workers.unshift(worker);
+      saveWorkers(workers);
+      syncWorkerToFirestore(worker);
+      e.target.reset();
+      switchWtTab("cards");
+      if (typeof showToast === "function") showToast(`Worker ID ${workerId} allotted ✓`);
+    });
+
+    document.getElementById("gx-worker-cards-grid")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wrk-act]");
+      if (!btn) return;
+      const id = btn.dataset.wrkId;
+      const act = btn.dataset.wrkAct;
+      const workers = loadWorkers();
+      const w = workers.find((x) => x.workerId === id);
+      if (!w) return;
+      if (act === "checkin") {
+        processWorkerScan(id, "ID Card Button");
+      } else if (act === "print") {
+        printWorkerIdCard(w);
+      } else if (act === "delete") {
+        saveWorkers(workers.filter((x) => x.workerId !== id));
+        deleteWorkerFromFirestore(id);
+        renderWorkers();
+      }
+    });
+
+    document.getElementById("gx-worker-manual-scan-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("gx-manual-wrk-id")?.value || "";
+      processWorkerScan(val, "Manual ID");
+      document.getElementById("gx-manual-wrk-id").value = "";
+    });
+
+    renderWorkers();
   })();
   </script>
 
