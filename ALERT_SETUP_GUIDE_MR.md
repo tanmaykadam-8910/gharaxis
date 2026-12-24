@@ -82,3 +82,16 @@
 - In `index.html` (`showLockedScreen` + `applyLockedPlanCheckboxes`), switching between Starter (6 modules), Smart Society (21 modules), and Enterprise (all 30 modules) automatically checks **only** that plan's included modules and unchecks the rest.
 - Included modules show an `Included` badge; unselected modules outside the plan show `+₹1.5/flat`. Checking any outside module adds `+₹1.50/flat/mo` to the renewal price.
 - In `super-admin.html`, changing `#edit-plan-tier` now automatically syncs the `#features-form .feat-chk` checkboxes to match the selected plan tier.
+
+## v29 Fix: Hide Ad Banner (`localAds`)
+- Excluded `localAds` from the locked-screen feature picker in `index.html` and removed it from `enterprise.modules` in `super-admin.html`.
+- Disabled rendering of `#local-ad-banner` in `index.html` so sponsor banners are not shown to societies.
+
+## v30: Silent Community/Promo Banner Support
+- Re-enabled `#local-ad-banner` in `index.html` without exposing ad/sponsor labels in the UI or locked-screen feature picker.
+
+## v31: Fixed Minimum Monthly Fees (₹1,000 / ₹1,500 / ₹2,000)
+- Starter Plan: ₹5/flat/mo (minimum ₹1,000/mo)
+- Smart Society Plan: ₹10/flat/mo (minimum ₹1,500/mo)
+- Enterprise Plan: ₹15/flat/mo (minimum ₹2,000/mo)
+- Above the minimum threshold, pricing scales automatically by `flats * (planRate + extraModules * 1.5)`.

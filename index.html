@@ -1125,7 +1125,7 @@
       { key: "voiceCmd", label: "Voice Assistant (MR/HI/EN)", tier: "Scale", defaultPrice: 0 },
       { key: "mcsLegal", label: "MCS Legal (Sec 101 & Share Cert)", tier: "Scale", defaultPrice: 0 },
       { key: "stpWtp", label: "STP / WTP & Preventive Maint", tier: "Scale", defaultPrice: 0 },
-      { key: "localAds", label: "Local Sponsor Ads Banner", tier: "Growth", defaultPrice: 0 },
+      { key: "localAds", label: "Local Community Updates", tier: "Growth", defaultPrice: 0 },
       { key: "referEarn", label: "Refer-a-Society & Partner Code", tier: "Growth", defaultPrice: 0 }
     ];
 
@@ -1776,11 +1776,11 @@
         baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"]
       },
       smart: {
-        name: "Smart Society Plan", rate: 10, minMonthly: 0,
+        name: "Smart Society Plan", rate: 10, minMonthly: 1500,
         baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"]
       },
       enterprise: {
-        name: "Enterprise Plan", rate: 15, minMonthly: 0,
+        name: "Enterprise Plan", rate: 15, minMonthly: 2000,
         baseKeys: null // null = all FEATURE_CATALOG keys
       }
     };
@@ -1820,13 +1820,13 @@
             <label for="locked-plan-select" class="block text-[11px] font-extrabold text-indigo-950">Select Plan (Auto-selects included features; extra = +₹1.50/flat)</label>
             <select id="locked-plan-select" class="w-full px-2.5 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-slate-900">
               <option value="starter" ${savedTier === "starter" ? "selected" : ""}>Starter Plan — ₹5/flat/mo (6 Core, min ₹1,000)</option>
-              <option value="smart" ${savedTier === "smart" ? "selected" : ""}>Smart Society Plan — ₹10/flat/mo (21 Modules, Popular)</option>
-              <option value="enterprise" ${savedTier === "enterprise" ? "selected" : ""}>Enterprise Plan — ₹15/flat/mo (All 30 Modules)</option>
+              <option value="smart" ${savedTier === "smart" ? "selected" : ""}>Smart Society Plan — ₹10/flat/mo (21 Modules, min ₹1,500)</option>
+              <option value="enterprise" ${savedTier === "enterprise" ? "selected" : ""}>Enterprise Plan — ₹15/flat/mo (All 30 Modules, min ₹2,000)</option>
             </select>
             <p id="locked-plan-summary" class="text-[11px] font-semibold text-indigo-800"></p>
           </div>
           <div class="space-y-1">
-            ${FEATURE_CATALOG.map((f) => {
+            ${FEATURE_CATALOG.filter((f) => f.key !== "localAds").map((f) => {
               const inc = allowed.has(f.key);
               return `
                 <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
@@ -5478,8 +5478,8 @@
       const tier = document.getElementById("locked-plan-select")?.value || ctx.planTier || socData.planTier || "smart";
       const PLAN_CFG = {
         starter: { name: "Starter Plan", rate: 5, minMonthly: 1000, baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"] },
-        smart: { name: "Smart Society Plan", rate: 10, minMonthly: 0, baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"] },
-        enterprise: { name: "Enterprise Plan", rate: 15, minMonthly: 0, baseKeys: FEATURE_CATALOG.map((x) => x.key) }
+        smart: { name: "Smart Society Plan", rate: 10, minMonthly: 1500, baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"] },
+        enterprise: { name: "Enterprise Plan", rate: 15, minMonthly: 2000, baseKeys: FEATURE_CATALOG.map((x) => x.key) }
       };
       const cfg = PLAN_CFG[tier] || PLAN_CFG.smart;
       const baseSet = new Set(cfg.baseKeys);
@@ -10221,12 +10221,12 @@
             <p id="gx-calc-starter-yr" class="text-[11px] text-emerald-300">₹12,000/yr</p>
           </div>
           <div class="p-3 rounded-xl bg-indigo-950 border-2 border-amber-400">
-            <p class="text-amber-300 font-bold">Smart Society (₹10/flat) • Popular</p>
+            <p class="text-amber-300 font-bold">Smart Society (₹10/flat, min ₹1,500) • Popular</p>
             <p id="gx-calc-smart" class="text-lg font-black text-white mt-0.5">₹2,000/mo</p>
             <p id="gx-calc-smart-yr" class="text-[11px] text-amber-200">₹24,000/yr</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-800 border border-slate-700">
-            <p class="text-slate-300 font-semibold">Enterprise (₹15/flat)</p>
+            <p class="text-slate-300 font-semibold">Enterprise (₹15/flat, min ₹2,000)</p>
             <p id="gx-calc-ent" class="text-lg font-black text-white mt-0.5">₹3,000/mo</p>
             <p id="gx-calc-ent-yr" class="text-[11px] text-emerald-300">₹36,000/yr</p>
           </div>
@@ -10267,8 +10267,8 @@
             <label for="gx-cp-plan" class="block font-semibold text-slate-700 mb-1">Plan</label>
             <select id="gx-cp-plan" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white font-bold">
               <option value="starter">Starter (₹5/flat, min ₹1,000)</option>
-              <option value="smart" selected>Smart Society (₹10/flat)</option>
-              <option value="enterprise">Enterprise (₹15/flat)</option>
+              <option value="smart" selected>Smart Society (₹10/flat, min ₹1,500)</option>
+              <option value="enterprise">Enterprise (₹15/flat, min ₹2,000)</option>
             </select>
           </div>
           <div>
@@ -10313,8 +10313,8 @@
   (function initGharAxisPublicPricingV26() {
     const PLANS = {
       starter: { rate: 5, minMonthly: 1000 },
-      smart: { rate: 10, minMonthly: 0 },
-      enterprise: { rate: 15, minMonthly: 0 }
+      smart: { rate: 10, minMonthly: 1500 },
+      enterprise: { rate: 15, minMonthly: 2000 }
     };
     const EXTRA_RATE = 1.5;
     const fmt = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -10325,7 +10325,7 @@
       const flats = Math.max(50, Math.min(2000, Number(slider?.value) || 200));
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       set("gx-flat-count-lbl", String(flats));
-      const s = Math.max(flats * 5, 1000), m = flats * 10, e = flats * 15;
+      const s = Math.max(flats * 5, 1000), m = Math.max(flats * 10, 1500), e = Math.max(flats * 15, 2000);
       set("gx-calc-starter", `${fmt(s)}/mo`); set("gx-calc-starter-yr", `${fmt(s * 12)}/yr`);
       set("gx-calc-smart", `${fmt(m)}/mo`); set("gx-calc-smart-yr", `${fmt(m * 12)}/yr`);
       set("gx-calc-ent", `${fmt(e)}/mo`); set("gx-calc-ent-yr", `${fmt(e * 12)}/yr`);
