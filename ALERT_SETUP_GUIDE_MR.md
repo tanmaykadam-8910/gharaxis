@@ -73,3 +73,7 @@
 ## v26 Fix: Wired Missing JS Listeners
 - Fixed `super-admin.html` so `#edit-plan-tier`, `#edit-discount-pct`, `#apply-plan-modules-btn`, `#open-bos-modal-btn`, `#bos-form`, and `#refresh-trial-inquiries-btn` all work reliably.
 - Fixed `index.html` so `#gx-flat-slider`, `#gx-check-pricing-box`, `#gx-lang-toggle-btn`, `#gx-trial-form`, and flat number normalization all run reliably.
+
+## v27 Fix: Locked Subscription Screen Plan Pricing
+- Replaced ₹0/flat per-feature display in `showLockedScreen()` with Starter (₹5), Smart Society (₹10), and Enterprise (₹15) plan selector + ₹1.50/flat extra-module pricing.
+- Fixed `getLockedSelectedPlan()` to read `.locked-feat-chk` and always call `updateLockedRenewLabel()`.

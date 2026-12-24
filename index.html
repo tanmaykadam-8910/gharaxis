@@ -1773,25 +1773,46 @@
     function showLockedScreen(societyId, reason, socData = null, isDemo = false, role = "admin", flatNo = "A-101", email = "") {
       document.getElementById("locked-soc-id").textContent = societyId;
       document.getElementById("locked-reason").textContent = reason;
-      lockedSocietyContext = { societyId, socData, isDemo, role, flatNo, email };
+      const savedTier = socData?.planTier || "smart";
+      lockedSocietyContext = { societyId, socData, isDemo, role, flatNo, email, planTier: savedTier };
+
       const picker = document.getElementById("locked-feature-picker");
       if (picker) {
         const curFeats = { ...(socData?.features || {}) };
-        const prices = { ...(socData?.featurePrices || {}) };
-        picker.innerHTML = FEATURE_CATALOG.map((f) => {
-          const checked = curFeats[f.key] !== false;
-          const p = Number(prices[f.key] ?? f.defaultPrice ?? 0);
-          return `
-            <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
-              <span class="flex items-center gap-1.5 font-semibold text-slate-800">
-                <input type="checkbox" class="locked-feat-chk rounded text-indigo-600" data-feat-key="${f.key}" data-feat-price="${p}" ${checked ? "checked" : ""} />
-                <span>${f.label}</span>
-              </span>
-              <span class="font-bold text-indigo-700 shrink-0">₹${p}/flat</span>
-            </label>
-          `;
-        }).join("");
+        picker.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2 mb-2">
+            <label for="locked-plan-select" class="block text-[11px] font-extrabold text-indigo-950">Select Plan (Base Rate + ₹1.50/flat Extra Features)</label>
+            <select id="locked-plan-select" class="w-full px-2.5 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-slate-900">
+              <option value="starter" ${savedTier === "starter" ? "selected" : ""}>Starter Plan — ₹5/flat/mo (min ₹1,000)</option>
+              <option value="smart" ${savedTier === "smart" ? "selected" : ""}>Smart Society Plan — ₹10/flat/mo (Popular)</option>
+              <option value="enterprise" ${savedTier === "enterprise" ? "selected" : ""}>Enterprise Plan — ₹15/flat/mo</option>
+            </select>
+            <p id="locked-plan-summary" class="text-[11px] font-semibold text-indigo-800"></p>
+          </div>
+          <div class="space-y-1">
+            ${FEATURE_CATALOG.map((f) => {
+              const checked = curFeats[f.key] !== false;
+              return `
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+                  <span class="flex items-center gap-1.5 font-semibold text-slate-800">
+                    <input type="checkbox" class="locked-feat-chk rounded text-indigo-600" data-feat-key="${f.key}" ${checked ? "checked" : ""} />
+                    <span>${f.label}</span>
+                  </span>
+                  <span class="text-[10px] font-semibold text-slate-500 shrink-0">${f.tier || "Plan"}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        `;
+        const planSel = document.getElementById("locked-plan-select");
+        if (planSel) {
+          planSel.addEventListener("change", () => {
+            if (lockedSocietyContext) lockedSocietyContext.planTier = planSel.value;
+            updateLockedRenewLabel();
+          });
+        }
       }
+      updateLockedRenewLabel();
       showView("locked-view");
     }
 
@@ -5413,44 +5434,42 @@
     let pendingSubRenewal = null;
 
     function getLockedSelectedPlan() {
-      const socData = lockedSocietyContext?.socData || {};
-      const flats = Math.max(1, Number(socData.totalFlats) || state.flats.length || 60);
-      const prices = socData.featurePrices || {};
+      const ctx = lockedSocietyContext || {};
+      const socData = ctx.socData || {};
+      const flats = Math.max(50, Number(socData.totalFlats) || state.flats.length || 100);
+      const tier = document.getElementById("locked-plan-select")?.value || ctx.planTier || socData.planTier || "smart";
+      const PLAN_CFG = {
+        starter: { name: "Starter Plan", rate: 5, minMonthly: 1000, baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"] },
+        smart: { name: "Smart Society Plan", rate: 10, minMonthly: 0, baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"] },
+        enterprise: { name: "Enterprise Plan", rate: 15, minMonthly: 0, baseKeys: FEATURE_CATALOG.map((x) => x.key) }
+      };
+      const cfg = PLAN_CFG[tier] || PLAN_CFG.smart;
+      const baseSet = new Set(cfg.baseKeys);
       const selectedFeatures = {};
-      let featureRateSum = 0;
-      let checkedCount = 0;
-      document.querySelectorAll("#locked-feature-picker [data-sub-feat]").forEach((chk) => {
-        selectedFeatures[chk.dataset.subFeat] = chk.checked;
-        if (chk.checked) {
-          checkedCount += 1;
-          const item = FEATURE_CATALOG.find((x) => x.key === chk.dataset.subFeat);
-          featureRateSum += Number(prices[chk.dataset.subFeat] ?? item?.defaultPrice ?? 0);
-        }
+      let extraModulesCount = 0;
+      document.querySelectorAll("#locked-feature-picker .locked-feat-chk").forEach((chk) => {
+        const key = chk.dataset.featKey;
+        selectedFeatures[key] = chk.checked;
+        if (chk.checked && !baseSet.has(key)) extraModulesCount += 1;
       });
-      const configuredRate = Number(socData.perFlatRate);
-      const configuredMonthly = Number(socData.monthlyFee);
-      let perFlatRate = featureRateSum;
-      if (checkedCount === 0 || featureRateSum <= 0) {
-        if (!Number.isNaN(configuredRate) && configuredRate > 0) {
-          perFlatRate = configuredRate;
-        } else if (!Number.isNaN(configuredMonthly) && configuredMonthly > 0) {
-          perFlatRate = Math.round(configuredMonthly / flats);
-        }
-      }
-      const boomFee = (Number(socData.boomCount) || 0) * (Number(socData.boomRate ?? 0));
-      const camFee = (Number(socData.camCount) || 0) * (Number(socData.camRate ?? 0));
-      let monthlyFee = (perFlatRate * flats) + boomFee + camFee;
-      if (monthlyFee <= 0 && !Number.isNaN(configuredMonthly) && configuredMonthly > 0) {
-        monthlyFee = configuredMonthly;
-      }
-      return { selectedFeatures, perFlatRate, monthlyFee };
+      const extraRate = extraModulesCount * 1.5;
+      const perFlatRate = cfg.rate + extraRate;
+      const discPct = Math.max(0, Math.min(90, Number(socData.discountPct) || 0));
+      const rawMonthly = Math.max(flats * perFlatRate, cfg.minMonthly || 0);
+      const discAmt = Math.round(rawMonthly * (discPct / 100));
+      const monthlyFee = Math.max(0, rawMonthly - discAmt);
+      return { tier, planName: cfg.name, flats, selectedFeatures, extraModulesCount, extraRate, perFlatRate, discPct, monthlyFee };
     }
 
     function updateLockedRenewLabel() {
       if (!lockedSocietyContext) return;
-      const months = Number(document.getElementById("locked-renew-months")?.value || 1);
-      const { monthlyFee, perFlatRate } = getLockedSelectedPlan();
-      const total = monthlyFee * months;
+      const months = Math.max(1, Number(document.getElementById("locked-renew-months")?.value || 1));
+      const plan = getLockedSelectedPlan();
+      const total = plan.monthlyFee * months;
+      const sumEl = document.getElementById("locked-plan-summary");
+      if (sumEl) {
+        sumEl.textContent = `${plan.planName}: ₹${plan.perFlatRate}/flat × ${plan.flats} flats${plan.extraModulesCount ? ` (${plan.extraModulesCount} extra × ₹1.5)` : ""}${plan.discPct ? ` -${plan.discPct}%` : ""} = ${formatINR(plan.monthlyFee)}/mo`;
+      }
       const btn = document.getElementById("locked-renew-btn");
       if (!btn) return;
       if (total <= 0) {
@@ -5460,7 +5479,7 @@
       } else {
         btn.disabled = false;
         btn.classList.remove("opacity-50", "cursor-not-allowed");
-        btn.textContent = `Pay ${formatINR(total)} (₹${perFlatRate}/flat × ${months} Mo) & Activate`;
+        btn.textContent = `Pay ${formatINR(total)} (${plan.planName} × ${months} Mo) & Activate`;
       }
     }
     document.getElementById("locked-renew-months").addEventListener("change", updateLockedRenewLabel);
@@ -5517,6 +5536,7 @@
         if (ctx.selectedFeatures) subUpdates.features = ctx.selectedFeatures;
         if (typeof ctx.perFlatRate === "number") subUpdates.perFlatRate = ctx.perFlatRate;
         if (typeof ctx.monthlyFee === "number") subUpdates.monthlyFee = ctx.monthlyFee;
+        if (ctx.planTier) subUpdates.planTier = ctx.planTier;
         await updateDoc(doc(db, "societies", ctx.societyId), subUpdates);
         if (state.society) {
           state.society.status = "Active";
