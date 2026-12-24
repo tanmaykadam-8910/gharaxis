@@ -77,3 +77,8 @@
 ## v27 Fix: Locked Subscription Screen Plan Pricing
 - Replaced ₹0/flat per-feature display in `showLockedScreen()` with Starter (₹5), Smart Society (₹10), and Enterprise (₹15) plan selector + ₹1.50/flat extra-module pricing.
 - Fixed `getLockedSelectedPlan()` to read `.locked-feat-chk` and always call `updateLockedRenewLabel()`.
+
+## v28 Fix: Strict Auto-Select / Auto-Unselect by Plan Tier
+- In `index.html` (`showLockedScreen` + `applyLockedPlanCheckboxes`), switching between Starter (6 modules), Smart Society (21 modules), and Enterprise (all 30 modules) automatically checks **only** that plan's included modules and unchecks the rest.
+- Included modules show an `Included` badge; unselected modules outside the plan show `+₹1.5/flat`. Checking any outside module adds `+₹1.50/flat/mo` to the renewal price.
+- In `super-admin.html`, changing `#edit-plan-tier` now automatically syncs the `#features-form .feat-chk` checkboxes to match the selected plan tier.

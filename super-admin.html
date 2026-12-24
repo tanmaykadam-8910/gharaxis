@@ -5088,7 +5088,17 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
         if (prevEl) prevEl.textContent = `${fmtINR(c.net)}/mo`;
       }
     }
-    document.getElementById("edit-plan-tier")?.addEventListener("change", syncPlanPricingFields);
+    document.getElementById("edit-plan-tier")?.addEventListener("change", () => {
+      const tier = document.getElementById("edit-plan-tier")?.value || "smart";
+      const cfg = PLANS[tier];
+      if (cfg) {
+        const allowed = new Set(cfg.modules);
+        document.querySelectorAll("#features-form .feat-chk").forEach((chk) => {
+          chk.checked = allowed.has(chk.name);
+        });
+      }
+      syncPlanPricingFields();
+    });
     document.getElementById("edit-discount-pct")?.addEventListener("input", syncPlanPricingFields);
     document.getElementById("edit-flats")?.addEventListener("input", syncPlanPricingFields);
 

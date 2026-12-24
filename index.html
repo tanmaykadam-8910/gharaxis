@@ -1770,35 +1770,71 @@
       return base.toISOString().split("T")[0];
     }
 
+    const LOCKED_PLAN_CFG = {
+      starter: {
+        name: "Starter Plan", rate: 5, minMonthly: 1000,
+        baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"]
+      },
+      smart: {
+        name: "Smart Society Plan", rate: 10, minMonthly: 0,
+        baseKeys: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"]
+      },
+      enterprise: {
+        name: "Enterprise Plan", rate: 15, minMonthly: 0,
+        baseKeys: null // null = all FEATURE_CATALOG keys
+      }
+    };
+
+    function applyLockedPlanCheckboxes(tier) {
+      const cfg = LOCKED_PLAN_CFG[tier] || LOCKED_PLAN_CFG.smart;
+      const allKeys = FEATURE_CATALOG.map((f) => f.key);
+      const allowed = new Set(cfg.baseKeys || allKeys);
+      document.querySelectorAll("#locked-feature-picker .locked-feat-chk").forEach((chk) => {
+        const key = chk.dataset.featKey;
+        chk.checked = allowed.has(key);
+        const tag = chk.closest("label")?.querySelector(".locked-feat-badge");
+        if (tag) {
+          if (allowed.has(key)) {
+            tag.textContent = "Included";
+            tag.className = "locked-feat-badge text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0";
+          } else {
+            tag.textContent = "+₹1.5/flat";
+            tag.className = "locked-feat-badge text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded shrink-0";
+          }
+        }
+      });
+    }
+
     function showLockedScreen(societyId, reason, socData = null, isDemo = false, role = "admin", flatNo = "A-101", email = "") {
       document.getElementById("locked-soc-id").textContent = societyId;
       document.getElementById("locked-reason").textContent = reason;
-      const savedTier = socData?.planTier || "smart";
+      const savedTier = LOCKED_PLAN_CFG[socData?.planTier] ? socData.planTier : "smart";
       lockedSocietyContext = { societyId, socData, isDemo, role, flatNo, email, planTier: savedTier };
 
       const picker = document.getElementById("locked-feature-picker");
       if (picker) {
-        const curFeats = { ...(socData?.features || {}) };
+        const cfg = LOCKED_PLAN_CFG[savedTier];
+        const allowed = new Set(cfg.baseKeys || FEATURE_CATALOG.map((x) => x.key));
         picker.innerHTML = `
           <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2 mb-2">
-            <label for="locked-plan-select" class="block text-[11px] font-extrabold text-indigo-950">Select Plan (Base Rate + ₹1.50/flat Extra Features)</label>
+            <label for="locked-plan-select" class="block text-[11px] font-extrabold text-indigo-950">Select Plan (Auto-selects included features; extra = +₹1.50/flat)</label>
             <select id="locked-plan-select" class="w-full px-2.5 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-slate-900">
-              <option value="starter" ${savedTier === "starter" ? "selected" : ""}>Starter Plan — ₹5/flat/mo (min ₹1,000)</option>
-              <option value="smart" ${savedTier === "smart" ? "selected" : ""}>Smart Society Plan — ₹10/flat/mo (Popular)</option>
-              <option value="enterprise" ${savedTier === "enterprise" ? "selected" : ""}>Enterprise Plan — ₹15/flat/mo</option>
+              <option value="starter" ${savedTier === "starter" ? "selected" : ""}>Starter Plan — ₹5/flat/mo (6 Core, min ₹1,000)</option>
+              <option value="smart" ${savedTier === "smart" ? "selected" : ""}>Smart Society Plan — ₹10/flat/mo (21 Modules, Popular)</option>
+              <option value="enterprise" ${savedTier === "enterprise" ? "selected" : ""}>Enterprise Plan — ₹15/flat/mo (All 30 Modules)</option>
             </select>
             <p id="locked-plan-summary" class="text-[11px] font-semibold text-indigo-800"></p>
           </div>
           <div class="space-y-1">
             ${FEATURE_CATALOG.map((f) => {
-              const checked = curFeats[f.key] !== false;
+              const inc = allowed.has(f.key);
               return `
                 <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
                   <span class="flex items-center gap-1.5 font-semibold text-slate-800">
-                    <input type="checkbox" class="locked-feat-chk rounded text-indigo-600" data-feat-key="${f.key}" ${checked ? "checked" : ""} />
+                    <input type="checkbox" class="locked-feat-chk rounded text-indigo-600" data-feat-key="${f.key}" ${inc ? "checked" : ""} />
                     <span>${f.label}</span>
                   </span>
-                  <span class="text-[10px] font-semibold text-slate-500 shrink-0">${f.tier || "Plan"}</span>
+                  <span class="locked-feat-badge text-[10px] font-bold ${inc ? "text-emerald-700 bg-emerald-50" : "text-amber-800 bg-amber-50"} px-1.5 py-0.5 rounded shrink-0">${inc ? "Included" : "+₹1.5/flat"}</span>
                 </label>
               `;
             }).join("")}
@@ -1807,7 +1843,9 @@
         const planSel = document.getElementById("locked-plan-select");
         if (planSel) {
           planSel.addEventListener("change", () => {
-            if (lockedSocietyContext) lockedSocietyContext.planTier = planSel.value;
+            const newTier = planSel.value;
+            if (lockedSocietyContext) lockedSocietyContext.planTier = newTier;
+            applyLockedPlanCheckboxes(newTier);
             updateLockedRenewLabel();
           });
         }
