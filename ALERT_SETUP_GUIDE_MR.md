@@ -95,3 +95,11 @@
 - Smart Society Plan: ₹10/flat/mo (minimum ₹1,500/mo)
 - Enterprise Plan: ₹15/flat/mo (minimum ₹2,000/mo)
 - Above the minimum threshold, pricing scales automatically by `flats * (planRate + extraModules * 1.5)`.
+
+## v32: WhatsApp Business Auto-API Rate Set to ₹3/Flat/Month
+- Updated `whatsappAuto` extra add-on charge from ₹1.50/flat/mo to **₹3/flat/mo** in both `index.html` (locked-screen picker & calculator) and `super-admin.html` (`recalcFeatureRatePreview` & save handler).
+- All other outside-plan extra modules remain **₹1.50/flat/mo**.
+
+## v33: Attractive A4 Bill of Supply & Multi-Month Calculation Fix
+- Added `#bos-months` (1, 3, 6, 12 months) selector so quarterly/annual invoices multiply the monthly fee properly (`monthlyBase * months`).
+- Replaced the plain text PDF with an attractive, print-ready A4 HTML **Bill of Supply** (gradient navy header, Non-GST badge, structured line-item table, totals card, audit-compliant Bank/UPI box, and Authorized Signatory).

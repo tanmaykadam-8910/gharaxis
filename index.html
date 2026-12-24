@@ -1798,7 +1798,8 @@
             tag.textContent = "Included";
             tag.className = "locked-feat-badge text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0";
           } else {
-            tag.textContent = "+₹1.5/flat";
+            const extraCost = key === "whatsappAuto" ? 3 : 1.5;
+            tag.textContent = `+₹${extraCost}/flat`;
             tag.className = "locked-feat-badge text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded shrink-0";
           }
         }
@@ -1834,7 +1835,7 @@
                     <input type="checkbox" class="locked-feat-chk rounded text-indigo-600" data-feat-key="${f.key}" ${inc ? "checked" : ""} />
                     <span>${f.label}</span>
                   </span>
-                  <span class="locked-feat-badge text-[10px] font-bold ${inc ? "text-emerald-700 bg-emerald-50" : "text-amber-800 bg-amber-50"} px-1.5 py-0.5 rounded shrink-0">${inc ? "Included" : "+₹1.5/flat"}</span>
+                  <span class="locked-feat-badge text-[10px] font-bold ${inc ? "text-emerald-700 bg-emerald-50" : "text-amber-800 bg-amber-50"} px-1.5 py-0.5 rounded shrink-0">${inc ? "Included" : (f.key === "whatsappAuto" ? "+₹3/flat" : "+₹1.5/flat")}</span>
                 </label>
               `;
             }).join("")}
@@ -5485,12 +5486,15 @@
       const baseSet = new Set(cfg.baseKeys);
       const selectedFeatures = {};
       let extraModulesCount = 0;
+      let extraRate = 0;
       document.querySelectorAll("#locked-feature-picker .locked-feat-chk").forEach((chk) => {
         const key = chk.dataset.featKey;
         selectedFeatures[key] = chk.checked;
-        if (chk.checked && !baseSet.has(key)) extraModulesCount += 1;
+        if (chk.checked && !baseSet.has(key)) {
+          extraModulesCount += 1;
+          extraRate += (key === "whatsappAuto" ? 3 : 1.5);
+        }
       });
-      const extraRate = extraModulesCount * 1.5;
       const perFlatRate = cfg.rate + extraRate;
       const discPct = Math.max(0, Math.min(90, Number(socData.discountPct) || 0));
       const rawMonthly = Math.max(flats * perFlatRate, cfg.minMonthly || 0);
@@ -10232,7 +10236,7 @@
           </div>
         </div>
         <p class="text-[11px] text-slate-300">
-          Pay-As-You-Go Add-ons (excluded from base): WhatsApp Business Auto-API (₹0.80/msg or ₹500/mo pack), SMS Alerts, Razorpay Gateway charges.
+          Pay-As-You-Go Add-ons (excluded from base): WhatsApp Business Auto-API (₹3/flat/mo), SMS Alerts, Razorpay Gateway charges.
         </p>
       </div>
 
