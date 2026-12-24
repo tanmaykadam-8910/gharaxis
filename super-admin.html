@@ -5042,5 +5042,178 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
     </div>
   </div>
 
+
+  <script>
+  (function initSuperAdminUpgradesV26() {
+    const ADDON_RATE = 1.5;
+    const PLANS = {
+      starter: {
+        name: "Starter Plan", rate: 5, minMonthly: 1000,
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"]
+      },
+      smart: {
+        name: "Smart Society Plan", rate: 10, minMonthly: 0,
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"]
+      },
+      enterprise: {
+        name: "Enterprise Plan", rate: 15, minMonthly: 0,
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn", "meetings", "biometric", "anprBoom", "evMeters", "elections", "smartInfra", "govCompliance", "whatsappAuto", "localAds"]
+      }
+    };
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+    const calcCharge = (tier, flats, discPct = 0, extraCnt = 0) => {
+      const f = Math.max(1, Number(flats) || 1);
+      const cfg = PLANS[tier] || PLANS.smart;
+      const ext = Math.max(0, Number(extraCnt) || 0);
+      const effRate = cfg.rate + (ext * ADDON_RATE);
+      const base = Math.max(f * effRate, cfg.minMonthly || 0);
+      const disc = Math.round(base * (Math.max(0, Math.min(90, Number(discPct) || 0)) / 100));
+      return { rate: cfg.rate, effRate, base, disc, net: Math.max(0, base - disc), name: cfg.name, minMonthly: cfg.minMonthly };
+    };
+
+    // A) Wire edit-plan-tier, edit-discount-pct, edit-flats, and apply-plan-modules-btn
+    function syncPlanPricingFields() {
+      const tierEl = document.getElementById("edit-plan-tier");
+      const flatsEl = document.getElementById("edit-flats");
+      const discEl = document.getElementById("edit-discount-pct");
+      const rateEl = document.getElementById("edit-per-flat");
+      const feeEl = document.getElementById("edit-monthly-fee");
+      const prevEl = document.getElementById("edit-fee-preview");
+      if (!tierEl) return;
+      const tier = tierEl.value;
+      if (PLANS[tier]) {
+        const c = calcCharge(tier, flatsEl?.value || 100, discEl?.value || 0, 0);
+        if (rateEl) rateEl.value = c.rate;
+        if (feeEl) feeEl.value = c.net;
+        if (prevEl) prevEl.textContent = `${fmtINR(c.net)}/mo`;
+      }
+    }
+    document.getElementById("edit-plan-tier")?.addEventListener("change", syncPlanPricingFields);
+    document.getElementById("edit-discount-pct")?.addEventListener("input", syncPlanPricingFields);
+    document.getElementById("edit-flats")?.addEventListener("input", syncPlanPricingFields);
+
+    document.getElementById("apply-plan-modules-btn")?.addEventListener("click", () => {
+      const tier = document.getElementById("edit-plan-tier")?.value || "smart";
+      const cfg = PLANS[tier];
+      if (!cfg) {
+        alert("Custom plan modules manual toggle madhun set kara.");
+        return;
+      }
+      const allowed = new Set(cfg.modules);
+      const chks = document.querySelectorAll("#features-form .feat-chk");
+      chks.forEach((chk) => { chk.checked = allowed.has(chk.name); });
+      syncPlanPricingFields();
+      const totalEl = document.getElementById("feat-rate-total");
+      if (totalEl) totalEl.textContent = `₹${cfg.rate}/flat/mo (${cfg.name})`;
+      alert(`${cfg.name} (${cfg.modules.length} modules) synced!`);
+    });
+
+    // B) Wire Bill of Supply (PDF) modal
+    function refreshBos() {
+      const flats = Number(document.getElementById("bos-flats")?.value) || 1;
+      const tier = document.getElementById("bos-plan")?.value || "smart";
+      const disc = Number(document.getElementById("bos-discount")?.value) || 0;
+      const c = calcCharge(tier, flats, disc, 0);
+      const bd = document.getElementById("bos-calc-breakdown");
+      const tot = document.getElementById("bos-calc-total");
+      if (bd) bd.textContent = `Base (₹${c.rate}/flat, min ₹${c.minMonthly}): ${fmtINR(c.base)} • Discount (${disc}%): -${fmtINR(c.disc)} • GST: ₹0 (Non-GST)`;
+      if (tot) tot.textContent = `Total: ${fmtINR(c.net)}`;
+    }
+    document.getElementById("open-bos-modal-btn")?.addEventListener("click", () => {
+      refreshBos();
+      document.getElementById("bos-modal")?.classList.remove("hidden");
+    });
+    document.getElementById("close-bos-btn")?.addEventListener("click", () => document.getElementById("bos-modal")?.classList.add("hidden"));
+    document.getElementById("cancel-bos-btn")?.addEventListener("click", () => document.getElementById("bos-modal")?.classList.add("hidden"));
+    ["bos-flats", "bos-plan", "bos-discount"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", refreshBos);
+      document.getElementById(id)?.addEventListener("change", refreshBos);
+    });
+
+    function buildMinimalPdfBlob(lines) {
+      const escPdf = (s) => String(s || "").replace(/[^\x20-\x7E]/g, "-").replace(/([()\\])/g, "\\$1");
+      const ops = ["BT", "/F1 12 Tf", "50 770 Td", "18 TL"];
+      lines.forEach((ln, i) => ops.push(i === 0 ? `(${escPdf(ln)}) Tj` : `T* (${escPdf(ln)}) Tj`));
+      ops.push("ET");
+      const stream = ops.join("\n");
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
+        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj"
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offs = [0];
+      objs.forEach((o) => { offs.push(pdf.length); pdf += o + "\n"; });
+      const xr = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+    document.getElementById("bos-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const biz = document.getElementById("bos-biz-name")?.value.trim() || "GharAxis";
+      const udyam = document.getElementById("bos-udyam")?.value.trim() || "—";
+      const socName = document.getElementById("bos-soc-name")?.value.trim() || "Society";
+      const flats = Number(document.getElementById("bos-flats")?.value) || 1;
+      const tier = document.getElementById("bos-plan")?.value || "smart";
+      const period = document.getElementById("bos-period")?.value.trim() || "";
+      const disc = Number(document.getElementById("bos-discount")?.value) || 0;
+      const bankUpi = document.getElementById("bos-bank-upi")?.value.trim() || "";
+      const c = calcCharge(tier, flats, disc, 0);
+      const invNo = "BOS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(100 + Math.random() * 900);
+      const blob = buildMinimalPdfBlob([
+        "BILL OF SUPPLY (NON-GST INVOICE - TURNOVER UNDER RS. 20 LAKH)",
+        "------------------------------------------------------------------",
+        `Invoice No: ${invNo}      Date: ${new Date().toISOString().slice(0, 10)}`,
+        `Supplier: ${biz}`,
+        `Udyam Registration No: ${udyam}`,
+        `Recipient Society: ${socName}`,
+        `Total Flats: ${flats}`,
+        `Plan: ${c.name} (Rs. ${c.rate}/flat/month)`,
+        `Billing Period: ${period}`,
+        `Base Amount: Rs. ${c.base}   Discount (${disc}%): -Rs. ${c.disc}`,
+        `GST Charged: Rs. 0.00 (Exempt / Non-GST Bill of Supply)`,
+        `NET PAYABLE AMOUNT: Rs. ${c.net}`,
+        `Payment Mode (Audit): ${bankUpi}`,
+        "Signature: Authorized Signatory (GharAxis)"
+      ]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${invNo}-${socName.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+
+    // C) Trial / Rate Inquiries (localStorage)
+    function loadInq() {
+      try { return JSON.parse(localStorage.getItem("gharaxis_trial_leads_v1") || "[]"); } catch (_) { return []; }
+    }
+    function renderInq() {
+      const box = document.getElementById("trial-inquiries-list");
+      const badge = document.getElementById("trial-inquiries-count");
+      const list = loadInq();
+      if (badge) badge.textContent = String(list.length);
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">Ajun rate/trial inquiries aalele nahit.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((q, i) => `
+        <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200 space-y-1">
+          <p class="font-bold text-slate-900">${q.societyName || "Society"} • ${Number(q.flatCount) || 0} Flats</p>
+          <p class="text-[11px] text-slate-600">Area: <strong>${q.area || "—"}</strong> • Phone: <span class="font-mono">${q.phone || "—"}</span></p>
+          <p class="text-[10px] text-slate-500">Status: ${q.status || "New"} • Date: ${q.createdAtStr || "—"}</p>
+        </div>
+      `).join("");
+    }
+    document.getElementById("refresh-trial-inquiries-btn")?.addEventListener("click", renderInq);
+    renderInq();
+  })();
+  </script>
+
 </body>
 </html>

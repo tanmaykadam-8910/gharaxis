@@ -69,3 +69,7 @@
 - Preserved `planTier` and `discountPct` on reset/restore defaults.
 
 ## v25: Base Plan + ₹1.50/Flat Extra Features, Check Pricing Calculator, Super Admin Inquiries & FlatNo Fix
+
+## v26 Fix: Wired Missing JS Listeners
+- Fixed `super-admin.html` so `#edit-plan-tier`, `#edit-discount-pct`, `#apply-plan-modules-btn`, `#open-bos-modal-btn`, `#bos-form`, and `#refresh-trial-inquiries-btn` all work reliably.
+- Fixed `index.html` so `#gx-flat-slider`, `#gx-check-pricing-box`, `#gx-lang-toggle-btn`, `#gx-trial-form`, and flat number normalization all run reliably.

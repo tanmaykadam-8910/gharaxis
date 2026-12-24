@@ -10250,5 +10250,98 @@
     </div>
   </section>
 
+
+  <script>
+  (function initGharAxisPublicPricingV26() {
+    const PLANS = {
+      starter: { rate: 5, minMonthly: 1000 },
+      smart: { rate: 10, minMonthly: 0 },
+      enterprise: { rate: 15, minMonthly: 0 }
+    };
+    const EXTRA_RATE = 1.5;
+    const fmt = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+    // Slider (50 - 2000 flats)
+    const slider = document.getElementById("gx-flat-slider");
+    const updateSlider = () => {
+      const flats = Math.max(50, Math.min(2000, Number(slider?.value) || 200));
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set("gx-flat-count-lbl", String(flats));
+      const s = Math.max(flats * 5, 1000), m = flats * 10, e = flats * 15;
+      set("gx-calc-starter", `${fmt(s)}/mo`); set("gx-calc-starter-yr", `${fmt(s * 12)}/yr`);
+      set("gx-calc-smart", `${fmt(m)}/mo`); set("gx-calc-smart-yr", `${fmt(m * 12)}/yr`);
+      set("gx-calc-ent", `${fmt(e)}/mo`); set("gx-calc-ent-yr", `${fmt(e * 12)}/yr`);
+    };
+    slider?.addEventListener("input", updateSlider);
+    updateSlider();
+
+    // Check Pricing Box (Base Plan + ₹1.50/flat extra features)
+    const updateCp = () => {
+      const pk = document.getElementById("gx-cp-plan")?.value || "smart";
+      const flats = Math.max(50, Math.min(2000, Number(document.getElementById("gx-cp-flats")?.value) || 50));
+      const extra = Math.max(0, Number(document.getElementById("gx-cp-extra")?.value) || 0);
+      const disc = Math.max(0, Math.min(90, Number(document.getElementById("gx-cp-disc")?.value) || 0));
+      const cfg = PLANS[pk] || PLANS.smart;
+      const extraAmt = extra * EXTRA_RATE;
+      const gross = Math.max(flats * (cfg.rate + extraAmt), cfg.minMonthly);
+      const discAmt = Math.round(gross * (disc / 100));
+      const net = Math.max(0, gross - discAmt);
+      const bd = document.getElementById("gx-cp-breakdown");
+      const mo = document.getElementById("gx-cp-monthly");
+      const yr = document.getElementById("gx-cp-annual");
+      if (bd) bd.textContent = `Base ₹${cfg.rate}/flat + Extra ₹${extraAmt}/flat (${extra}×₹1.5) • Disc ${disc}% (-${fmt(discAmt)})`;
+      if (mo) mo.textContent = `${fmt(net)} / month`;
+      if (yr) yr.textContent = `${fmt(net * 12)} / year`;
+    };
+    ["gx-cp-plan", "gx-cp-flats", "gx-cp-extra", "gx-cp-disc"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", updateCp);
+      document.getElementById(id)?.addEventListener("change", updateCp);
+    });
+    updateCp();
+
+    // Bilingual EN/MR toggle
+    let mr = false;
+    document.getElementById("gx-lang-toggle-btn")?.addEventListener("click", () => {
+      mr = !mr;
+      const t = document.getElementById("gx-pricing-title");
+      const sub = document.getElementById("gx-pricing-sub");
+      if (t) t.textContent = mr ? "सोसायटी प्लॅन्स (₹5 / ₹10 / ₹15 प्रति फ्लॅट — मराठी व इंग्रजी)" : "Transparent Society Plans (₹5 / ₹10 / ₹15 per flat)";
+      if (sub) sub.textContent = mr ? "१००% जाहिरातमुक्त • महाराष्ट्र MCS कायद्यानुसार • पुणे स्थानिक सपोर्ट" : "Zero loan/credit card spam • Local Pune support • Keep all 30 modules controllable from Super Admin";
+    });
+
+    // Free Trial / Callback Form
+    document.getElementById("gx-trial-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const lead = {
+        societyName: String(fd.get("societyName") || "").trim(),
+        flatCount: Number(fd.get("flatCount")) || 0,
+        area: String(fd.get("area") || "").trim(),
+        phone: String(fd.get("phone") || "").trim(),
+        status: "New",
+        createdAtStr: new Date().toISOString().slice(0, 10)
+      };
+      try {
+        const list = JSON.parse(localStorage.getItem("gharaxis_trial_leads_v1") || "[]");
+        list.unshift(lead);
+        localStorage.setItem("gharaxis_trial_leads_v1", JSON.stringify(list));
+      } catch (_) {}
+      const st = document.getElementById("gx-trial-status");
+      if (st) {
+        st.textContent = `✓ Callback requested for ${lead.societyName} (${lead.flatCount} flats, ${lead.area}).`;
+        st.classList.remove("hidden");
+      }
+      e.target.reset();
+    });
+
+    // Flat number normalization
+    const normFlat = (v) => String(v || "").trim().toUpperCase().replace(/\s+/g, "-");
+    document.addEventListener("change", (e) => {
+      const inp = e.target.closest('input[name="flatNo"], #login-flat-no, #member-flat-input');
+      if (inp && inp.value) inp.value = normFlat(inp.value);
+    });
+  })();
+  </script>
+
 </body>
 </html>
