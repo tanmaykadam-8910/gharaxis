@@ -1,4 +1,4 @@
-# GharAxis v20 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
+# GharAxis v23 — 3-Level Alerts Setup Guide (Marathi / Hinglish)
 
 ## Level 1: Zero-Cost Instant Alerts (Aata Lagech Chalu!)
 - `index.html`, `super-admin.html`, `service-worker.js`, `firebase-messaging-sw.js` GitHub var upload kara aani `firestore.rules` Firebase Console madhe Publish kara.
@@ -52,3 +52,13 @@
 - **Super Admin Limit:** Settings/Edit Pricing madhye **Max Time Slots / QR** (`0` = unlimited, default `6`) aani **Secretary Custom Times** toggle.
 - **Per-Slot Watchman Assignment:** Checkpoint add kartana 10:00, 12:00, 14:00, 16:00, 20:00 presets/slots sobat pratyek veli **Watchman Name + ID** select karta yete.
 - **Leave & Backup Swap:** Watchman app madhun sutti request pathvu shakto; Secretary **Approve** kartaach dusra **Backup Watchman** select karun tya slot var swap hoto (Reject kelyavar original duty kaayam).
+
+## Subscription Billing & Renewal Lock Fix (v22)
+- `getLockedSelectedPlan()` now falls back to `socData.perFlatRate` and `socData.monthlyFee` when checkboxes are unchecked or `0`, preventing `₹0` totals.
+- `updateLockedRenewLabel()` disables the renewal button when `total <= 0`.
+- `openPlatformSubscriptionCheckout()` blocks unpaid demo auto-renewals when no live Razorpay key is configured, and `completeSubscriptionRenewal()` requires a valid non-demo `razorpay_payment_id`.
+
+## 3-Tier Pricing, Bill of Supply PDF & Landing Calculator (v23)
+- Replaced per-module ₹2 framing with Starter (₹5/flat, min ₹1,000), Smart Society (₹10/flat), and Enterprise (₹15/flat) plans while keeping all 30 modules and Super Admin manual toggles + custom discount %.
+- Added non-GST **Bill of Supply** PDF generator in `super-admin.html` with Udyam number, billing period, Bank/UPI QR details, and automatic total calculation.
+- Added bilingual (EN/MR) pricing section, 50–2000 flat cost slider, USPs, and 1-month free trial callback form in `index.html`.

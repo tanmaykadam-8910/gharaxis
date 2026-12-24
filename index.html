@@ -5414,20 +5414,36 @@
 
     function getLockedSelectedPlan() {
       const socData = lockedSocietyContext?.socData || {};
-      const flats = Number(socData.totalFlats) || state.flats.length || 60;
+      const flats = Math.max(1, Number(socData.totalFlats) || state.flats.length || 60);
       const prices = socData.featurePrices || {};
       const selectedFeatures = {};
-      let perFlatRate = 0;
+      let featureRateSum = 0;
+      let checkedCount = 0;
       document.querySelectorAll("#locked-feature-picker [data-sub-feat]").forEach((chk) => {
         selectedFeatures[chk.dataset.subFeat] = chk.checked;
         if (chk.checked) {
+          checkedCount += 1;
           const item = FEATURE_CATALOG.find((x) => x.key === chk.dataset.subFeat);
-          perFlatRate += Number(prices[chk.dataset.subFeat] ?? item?.defaultPrice ?? 0);
+          featureRateSum += Number(prices[chk.dataset.subFeat] ?? item?.defaultPrice ?? 0);
         }
       });
+      const configuredRate = Number(socData.perFlatRate);
+      const configuredMonthly = Number(socData.monthlyFee);
+      let perFlatRate = featureRateSum;
+      if (checkedCount === 0 || featureRateSum <= 0) {
+        if (!Number.isNaN(configuredRate) && configuredRate > 0) {
+          perFlatRate = configuredRate;
+        } else if (!Number.isNaN(configuredMonthly) && configuredMonthly > 0) {
+          perFlatRate = Math.round(configuredMonthly / flats);
+        }
+      }
       const boomFee = (Number(socData.boomCount) || 0) * (Number(socData.boomRate ?? 0));
       const camFee = (Number(socData.camCount) || 0) * (Number(socData.camRate ?? 0));
-      return { selectedFeatures, perFlatRate, monthlyFee: (perFlatRate * flats) + boomFee + camFee };
+      let monthlyFee = (perFlatRate * flats) + boomFee + camFee;
+      if (monthlyFee <= 0 && !Number.isNaN(configuredMonthly) && configuredMonthly > 0) {
+        monthlyFee = configuredMonthly;
+      }
+      return { selectedFeatures, perFlatRate, monthlyFee };
     }
 
     function updateLockedRenewLabel() {
@@ -5435,12 +5451,27 @@
       const months = Number(document.getElementById("locked-renew-months")?.value || 1);
       const { monthlyFee, perFlatRate } = getLockedSelectedPlan();
       const total = monthlyFee * months;
-      document.getElementById("locked-renew-btn").textContent = `Pay ${formatINR(total)} (₹${perFlatRate}/flat × ${months} Mo) & Activate`;
+      const btn = document.getElementById("locked-renew-btn");
+      if (!btn) return;
+      if (total <= 0) {
+        btn.disabled = true;
+        btn.classList.add("opacity-50", "cursor-not-allowed");
+        btn.textContent = "Subscription Fee ₹0 — Contact Super Admin";
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
+        btn.textContent = `Pay ${formatINR(total)} (₹${perFlatRate}/flat × ${months} Mo) & Activate`;
+      }
     }
     document.getElementById("locked-renew-months").addEventListener("change", updateLockedRenewLabel);
     document.getElementById("locked-feature-picker").addEventListener("change", updateLockedRenewLabel);
 
     async function completeSubscriptionRenewal(ctx, paymentId) {
+      const cleanPayId = String(paymentId || "").trim();
+      if (!cleanPayId || cleanPayId.toUpperCase().startsWith("DEMO")) {
+        showToast("Valid Razorpay payment ID shivay subscription renew honar nahi.", "error");
+        return;
+      }
       const months = Number(ctx.months || 1);
       const curExp = ctx.socData?.expiryDate;
       const baseDate = curExp && curExp >= todayStr() ? curExp : todayStr();
@@ -5504,8 +5535,12 @@
       const months = Number(ctx.months || 1);
       const monthlyFee = Number(ctx.monthlyFee ?? ctx.socData?.monthlyFee ?? 0);
       const fee = monthlyFee * months;
+      if (!Number.isFinite(fee) || fee <= 0) {
+        showToast("Renewal fee ₹0 aahe — Super Admin madhe Per-Flat Rate / Monthly Fee set kara.", "error");
+        return;
+      }
       const activePlatformKey = (ctx.socData?.platformRazorpayKey || PLATFORM_RAZORPAY_KEY || "").trim();
-      const platformReady = Boolean(activePlatformKey && !activePlatformKey.includes("YOUR_"));
+      const platformReady = Boolean(activePlatformKey && !activePlatformKey.includes("YOUR_") && !activePlatformKey.includes("REPLACE_"));
       if (platformReady && typeof window.Razorpay === "function") {
         try {
           const rzp = new window.Razorpay({
@@ -5515,20 +5550,23 @@
             name: "GharAxis Subscription",
             description: `${months}-Month Renewal (${ctx.societyId})`,
             theme: { color: "#059669" },
-            handler: async (res) => completeSubscriptionRenewal(ctx, res.razorpay_payment_id)
+            handler: async (res) => {
+              if (!res || !res.razorpay_payment_id) {
+                showToast("Payment verification failed.", "error");
+                return;
+              }
+              await completeSubscriptionRenewal(ctx, res.razorpay_payment_id);
+            }
           });
           rzp.open();
           return;
-        } catch (_) {}
+        } catch (err) {
+          showToast("Razorpay checkout open jhala nahi: " + (err.message || err), "error");
+          return;
+        }
       }
-      pendingPayBill = null;
-      pendingPayEvent = null;
-      pendingSubRenewal = ctx;
-      document.getElementById("rzp-demo-soc").textContent = "GharAxis Owner Billing";
-      document.getElementById("rzp-demo-desc").textContent = `${months}-Month Subscription (${ctx.societyId})`;
-      document.getElementById("rzp-demo-amount").textContent = formatINR(fee);
-      document.getElementById("rzp-demo-pay-btn").textContent = `Pay ${formatINR(fee)} & Activate`;
-      document.getElementById("rzp-demo-modal").classList.remove("hidden");
+      // Strict lock: do NOT allow unpaid demo auto-renewal when live Razorpay key is not configured
+      showToast("Razorpay Payment Gateway configure kelele nahiye. Real payment shivay auto-renew honar nahi; Super Admin la contact kara.", "error");
     }
 
     document.getElementById("locked-renew-btn").addEventListener("click", () => {
@@ -10080,6 +10118,99 @@
     </div>
     <p class="text-[11px] text-slate-400">Pinch or tap Download to save full image</p>
   </div>
+
+
+  <!-- ==================== GHARAXIS 3-TIER PRICING & CALCULATOR (EN + MR) ==================== -->
+  <section id="gharaxis-pricing-section" class="max-w-5xl mx-auto my-8 px-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-5 sm:p-7 space-y-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-[11px] font-extrabold uppercase tracking-wider border border-indigo-200">
+            Maharashtra MCS Act Ready • 100% Ad-Free
+          </span>
+          <h2 id="gx-pricing-title" class="text-xl sm:text-2xl font-black text-slate-900 mt-2">
+            Transparent Society Plans (₹5 / ₹10 / ₹15 per flat)
+          </h2>
+          <p id="gx-pricing-sub" class="text-xs sm:text-sm text-slate-600 mt-1">
+            Zero loan/credit card spam • Local Pune support • Keep all 30 modules controllable from Super Admin
+          </p>
+        </div>
+        <button type="button" id="gx-lang-toggle-btn" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+          मराठी / English
+        </button>
+      </div>
+
+      <!-- 3 USP Badges -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">✅ 100% Ad-Free (No Loan/Credit Card Spam)</div>
+        <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 font-bold text-indigo-950">🏛️ Built for Maharashtra MCS Act (Sec 101, I/J)</div>
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 font-bold text-amber-950">📍 Local Pune Support (Hadapsar, Wakad, Kharadi)</div>
+      </div>
+
+      <!-- Interactive Cost Calculator Slider (50 to 2000 flats) -->
+      <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="gx-flat-slider" class="text-xs sm:text-sm font-bold">
+            Monthly Cost Calculator: <span id="gx-flat-count-lbl" class="text-amber-400 font-mono text-base">200</span> Flats
+          </label>
+          <span class="text-[11px] text-slate-300">Slide 50 → 2000 flats</span>
+        </div>
+        <input id="gx-flat-slider" type="range" min="50" max="2000" step="10" value="200" class="w-full accent-amber-400 cursor-pointer" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-800 border border-slate-700">
+            <p class="text-slate-300 font-semibold">Starter (₹5/flat, min ₹1,000)</p>
+            <p id="gx-calc-starter" class="text-lg font-black text-white mt-0.5">₹1,000/mo</p>
+            <p id="gx-calc-starter-yr" class="text-[11px] text-emerald-300">₹12,000/yr</p>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-950 border-2 border-amber-400">
+            <p class="text-amber-300 font-bold">Smart Society (₹10/flat) • Popular</p>
+            <p id="gx-calc-smart" class="text-lg font-black text-white mt-0.5">₹2,000/mo</p>
+            <p id="gx-calc-smart-yr" class="text-[11px] text-amber-200">₹24,000/yr</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800 border border-slate-700">
+            <p class="text-slate-300 font-semibold">Enterprise (₹15/flat)</p>
+            <p id="gx-calc-ent" class="text-lg font-black text-white mt-0.5">₹3,000/mo</p>
+            <p id="gx-calc-ent-yr" class="text-[11px] text-emerald-300">₹36,000/yr</p>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-300">
+          Pay-As-You-Go Add-ons (excluded from base): WhatsApp Business Auto-API (₹0.80/msg or ₹500/mo pack), SMS Alerts, Razorpay Gateway charges.
+        </p>
+      </div>
+
+      <!-- 3 Tier Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="rounded-2xl border border-slate-200 p-4 space-y-2">
+          <p class="font-extrabold text-slate-900 text-sm">Starter Plan</p>
+          <p class="text-xl font-black text-indigo-700">₹5 <span class="text-xs font-semibold text-slate-500">/flat/mo (min ₹1,000)</span></p>
+          <p class="text-slate-600">Maintenance Billing, 21% Interest, Visitors/Parcel OTP, Parking, Notice Board, Complaints, Bulk CSV Import.</p>
+        </div>
+        <div class="rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 p-4 space-y-2">
+          <p class="font-extrabold text-indigo-950 text-sm">Smart Society Plan ⭐</p>
+          <p class="text-xl font-black text-indigo-700">₹10 <span class="text-xs font-semibold text-slate-500">/flat/mo</span></p>
+          <p class="text-slate-700">Everything in Starter + MCS Legal (Sec 101, Form I/J), Night Patrol Multi-Slot QR, Tanker/Diesel/AMC, Vargani &amp; Sports, Tenant/NOC, Polls, MR/HI/EN Voice Assistant.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 p-4 space-y-2">
+          <p class="font-extrabold text-slate-900 text-sm">Enterprise Plan</p>
+          <p class="text-xl font-black text-indigo-700">₹15 <span class="text-xs font-semibold text-slate-500">/flat/mo</span></p>
+          <p class="text-slate-600">Everything in Smart + Live Video Meetings, E-Voting, Solar/Water Tank AI Alerts, Watchman Biometric, ANPR/Boom Barrier integration.</p>
+        </div>
+      </div>
+
+      <!-- Book 1-Month Free Trial / Request Callback Form -->
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+        <h3 class="text-sm font-extrabold text-slate-900">Book 1-Month Free Trial / Request Callback (१ महिन्याची मोफत चाचणी)</h3>
+        <form id="gx-trial-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+          <input name="societyName" required placeholder="Society Name" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input name="flatCount" type="number" min="10" required placeholder="Flats (e.g. 120)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input name="area" required placeholder="Area (Hadapsar, Wakad, Kharadi)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input name="phone" type="tel" required placeholder="Secretary Contact No." class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <button type="submit" class="py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">Request Callback</button>
+        </form>
+        <p id="gx-trial-status" class="text-[11px] font-semibold text-emerald-700 hidden"></p>
+      </div>
+    </div>
+  </section>
 
 </body>
 </html>

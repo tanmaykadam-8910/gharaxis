@@ -228,6 +228,10 @@
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Add Society</span>
           </button>
+        <button id="open-bos-modal-btn" type="button"
+          class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+          🧾 Bill of Supply (PDF)
+        </button>
           <button id="logout-btn" type="button" title="Sign Out"
             class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -537,6 +541,32 @@
         <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
           <span class="text-xs font-semibold text-indigo-900">Calculated Monthly Fee</span>
           <span id="edit-fee-preview" class="text-base font-bold text-indigo-700">₹0/mo</span>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-indigo-950">📦 3-Tier Subscription Plan &amp; Custom Discount</p>
+            <span class="text-[10px] font-semibold text-indigo-700">₹0/module add-on</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="edit-plan-tier" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Subscription Plan</label>
+              <select id="edit-plan-tier" class="w-full px-2.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold">
+                <option value="starter">Starter (₹5/flat, min ₹1,000)</option>
+                <option value="smart">Smart Society (₹10/flat)</option>
+                <option value="enterprise">Enterprise (₹15/flat)</option>
+                <option value="custom">Custom Rate</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-discount-pct" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Custom Discount (%)</label>
+              <input id="edit-discount-pct" type="number" min="0" max="90" step="0.5" value="0"
+                class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" id="apply-plan-modules-btn" class="w-full py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Sync Plan Modules</button>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-600">Pay-As-You-Go Add-ons (base madhe nahi): WhatsApp Auto-API (₹0.80/msg or ₹500/mo), SMS Alerts, Razorpay charges.</p>
         </div>
         <div>
           <label for="edit-monthly-fee" class="block text-xs font-semibold text-slate-700 mb-1">Final Monthly Fee (₹ INR) *</label>
@@ -1422,6 +1452,34 @@
       whatsappAuto: 0, pushAlerts: 0, bankRecon: 0,
       bulkImport: 0, voiceCmd: 0, mcsLegal: 0, stpWtp: 0, localAds: 0, referEarn: 0
     };
+    const GHARAXIS_PLANS = {
+      starter: {
+        key: "starter",
+        name: "Starter Plan",
+        rate: 5,
+        minMonthly: 1000,
+        badge: "Introductory / Bulk",
+        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents"]
+      },
+      smart: {
+        key: "smart",
+        name: "Smart Society Plan",
+        rate: 10,
+        minMonthly: 0,
+        badge: "Most Popular",
+        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents", "mcsLegal", "safetyLogs", "tankerAmc", "varganiGames", "tenants", "polls", "voiceCmd", "amenities", "staff", "ledger"]
+      },
+      enterprise: {
+        key: "enterprise",
+        name: "Enterprise Plan",
+        rate: 15,
+        minMonthly: 0,
+        badge: "Full AI & Hardware",
+        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents", "mcsLegal", "safetyLogs", "tankerAmc", "varganiGames", "tenants", "polls", "voiceCmd", "amenities", "staff", "ledger", "meetings", "elections", "smartInfra", "biometric", "boomBarrier", "cameras", "permits", "qrPasses", "vehicles", "parcels", "shops", "classifieds"]
+      }
+    };
+    const GHARAXIS_ADDONS_INFO = "Pay-As-You-Go Add-ons (Excluded from Base Plan): WhatsApp Business Auto-API (₹0.80/msg or ₹500/mo pack), SMS Alerts, Razorpay Gateway Fees.";
+
     const DEMO_STORAGE_KEY = "societysaas_demo_societies_v1";
     const DEFAULT_DEMO_SOCIETIES = [];
 
@@ -2153,6 +2211,9 @@
         document.getElementById("edit-fcm-vapid").value = soc.fcmVapidKey || "";
         document.getElementById("edit-patrol-max-slots").value = soc.patrolMaxSlots ?? 6;
         document.getElementById("edit-patrol-allow-custom").value = soc.patrolAllowCustomTimes === false ? "false" : "true";
+        const pTier = soc.planTier || (rate <= 5 ? "starter" : rate <= 10 ? "smart" : rate <= 15 ? "enterprise" : "custom");
+        document.getElementById("edit-plan-tier").value = pTier;
+        document.getElementById("edit-discount-pct").value = Number(soc.discountPct || 0);
         document.getElementById("edit-ivr-webhook").value = soc.ivrWebhookUrl || "";
         document.getElementById("edit-ivr-timeout").value = soc.ivrTimeoutSec || 30;
         document.getElementById("edit-ivr-enabled").checked = Boolean(soc.ivrEnabled);
@@ -2306,6 +2367,8 @@
         fcmVapidKey: (document.getElementById("edit-fcm-vapid").value || "").trim(),
         patrolMaxSlots: Math.max(0, Math.min(24, Number(document.getElementById("edit-patrol-max-slots")?.value) || 0)),
         patrolAllowCustomTimes: document.getElementById("edit-patrol-allow-custom")?.value !== "false",
+        planTier: document.getElementById("edit-plan-tier")?.value || "smart",
+        discountPct: Math.max(0, Math.min(90, Number(document.getElementById("edit-discount-pct")?.value) || 0)),
         ivrWebhookUrl: (document.getElementById("edit-ivr-webhook").value || "").trim(),
         ivrTimeoutSec: Number(document.getElementById("edit-ivr-timeout").value) || 30,
         ivrEnabled: Boolean(document.getElementById("edit-ivr-enabled").checked),
@@ -4866,6 +4929,70 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       <img id="sa-lb-img" src="" alt="Full Preview" class="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl border border-white/15" />
     </div>
     <p class="text-[11px] text-slate-400">Tap Download to save full image</p>
+  </div>
+
+
+  <!-- ==================== BILL OF SUPPLY (NON-GST PDF) MODAL ==================== -->
+  <div id="bos-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">🧾 Bill of Supply Generator (Non-GST / Udyam)</h2>
+          <p class="text-[11px] text-slate-500">Audit-friendly invoice for turnover under ₹20L • Online / Cheque / UPI QR compliant</p>
+        </div>
+        <button type="button" id="close-bos-btn" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <form id="bos-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Business Name *</label>
+          <input id="bos-biz-name" required value="GharAxis Technologies (Pune)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Udyam Registration No. *</label>
+          <input id="bos-udyam" required placeholder="UDYAM-MH-26-0000000" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Select Society (Auto-fill)</label>
+          <select id="bos-soc-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Society Name *</label>
+          <input id="bos-soc-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Total Flats *</label>
+          <input id="bos-flats" type="number" min="1" required value="100" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Plan Tier</label>
+          <select id="bos-plan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+            <option value="starter">Starter (₹5/flat, min ₹1,000/mo)</option>
+            <option value="smart" selected>Smart Society (₹10/flat/mo)</option>
+            <option value="enterprise">Enterprise (₹15/flat/mo)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Billing Period *</label>
+          <input id="bos-period" required value="Jan 2027 – Mar 2027 (3 Months)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Custom Discount (%)</label>
+          <input id="bos-discount" type="number" min="0" max="90" step="0.5" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Bank / UPI QR Details (Audit Compliance — No Cash)</label>
+          <input id="bos-bank-upi" value="A/C: GharAxis Tech • UPI: gharaxis@okaxis • NEFT/RTGS/Cheque preferred" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="sm:col-span-2 p-3 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-300" id="bos-calc-breakdown">Subtotal: ₹0 • Discount: ₹0</span>
+          <span class="text-base font-extrabold text-amber-400" id="bos-calc-total">Total: ₹0</span>
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
+          <button type="button" id="cancel-bos-btn" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Close</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">⬇️ Download PDF Bill of Supply</button>
+        </div>
+      </form>
+    </div>
   </div>
 
 </body>
