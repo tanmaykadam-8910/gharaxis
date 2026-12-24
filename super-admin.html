@@ -1443,8 +1443,10 @@
       whatsappAuto: true, pushAlerts: true, bankRecon: true,
       bulkImport: true, voiceCmd: true, mcsLegal: true, stpWtp: true, localAds: true, referEarn: true
     };
+    const DEFAULT_PLAN_TIER = "smart";
+    const DEFAULT_PER_FLAT_RATE = 10;
     const DEFAULT_FEATURE_PRICES = {
-      billing: 0, visitors: 0, services: 0,
+      billing: 5, visitors: 0, services: 0,
       razorpay: 0, lateFee: 0, varganiGames: 0,
       tenants: 0, parking: 0, assets: 0, marketplace: 0, documents: 0,
       meetings: 0, biometric: 0, anprBoom: 0,
@@ -1459,7 +1461,7 @@
         rate: 5,
         minMonthly: 1000,
         badge: "Introductory / Bulk",
-        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents"]
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport"]
       },
       smart: {
         key: "smart",
@@ -1467,7 +1469,7 @@
         rate: 10,
         minMonthly: 0,
         badge: "Most Popular",
-        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents", "mcsLegal", "safetyLogs", "tankerAmc", "varganiGames", "tenants", "polls", "voiceCmd", "amenities", "staff", "ledger"]
+        modules: ["billing", "lateFee", "visitors", "parking", "documents", "bulkImport", "services", "razorpay", "varganiGames", "tenants", "assets", "marketplace", "shops", "safetyLogs", "communityExtras", "pushAlerts", "bankRecon", "voiceCmd", "mcsLegal", "stpWtp", "referEarn"]
       },
       enterprise: {
         key: "enterprise",
@@ -1475,7 +1477,7 @@
         rate: 15,
         minMonthly: 0,
         badge: "Full AI & Hardware",
-        modules: ["billing", "lateFee", "visitors", "parking", "notices", "complaints", "csvImport", "documents", "mcsLegal", "safetyLogs", "tankerAmc", "varganiGames", "tenants", "polls", "voiceCmd", "amenities", "staff", "ledger", "meetings", "elections", "smartInfra", "biometric", "boomBarrier", "cameras", "permits", "qrPasses", "vehicles", "parcels", "shops", "classifieds"]
+        modules: ["billing", "visitors", "services", "razorpay", "lateFee", "varganiGames", "tenants", "parking", "assets", "marketplace", "shops", "documents", "meetings", "biometric", "anprBoom", "evMeters", "elections", "smartInfra", "govCompliance", "safetyLogs", "communityExtras", "whatsappAuto", "pushAlerts", "bankRecon", "bulkImport", "voiceCmd", "mcsLegal", "stpWtp", "localAds", "referEarn"]
       }
     };
     const GHARAXIS_ADDONS_INFO = "Pay-As-You-Go Add-ons (Excluded from Base Plan): WhatsApp Business Auto-API (₹0.80/msg or ₹500/mo pack), SMS Alerts, Razorpay Gateway Fees.";
@@ -2081,7 +2083,9 @@
         status: document.getElementById("soc-status").value,
         ...structuredClone(DEFAULT_STRUCTURE),
         features: { ...DEFAULT_FEATURES },
-        featurePrices: { ...DEFAULT_FEATURE_PRICES }
+        featurePrices: { ...DEFAULT_FEATURE_PRICES },
+        planTier: "smart",
+        discountPct: 0
       };
 
       if (demoMode) {
@@ -2608,13 +2612,19 @@
     document.getElementById("cancel-features-btn").addEventListener("click", closeFeaturesModal);
     function recalcFeatureRatePreview() {
       let sum = 0;
+      let checked = 0;
       document.querySelectorAll("#features-form .feat-chk").forEach((c) => {
         if (c.checked) {
+          checked += 1;
           const pInp = document.querySelector(`#features-form .feat-price[data-price-key="${c.name}"]`);
           sum += Number(pInp?.value || 0);
         }
       });
-      document.getElementById("feat-rate-total").textContent = `₹${sum}/flat/mo`;
+      const soc = societies.find((s) => s.id === activeFeaturesId);
+      const tierRate = Number(document.getElementById("edit-per-flat")?.value) || Number(soc?.perFlatRate) || 10;
+      const effectiveRate = sum > 0 ? sum : (checked > 0 ? tierRate : 0);
+      const el = document.getElementById("feat-rate-total");
+      if (el) el.textContent = `₹${effectiveRate}/flat/mo`;
     }
     document.getElementById("features-form").addEventListener("input", recalcFeatureRatePreview);
     document.getElementById("features-form").addEventListener("change", recalcFeatureRatePreview);

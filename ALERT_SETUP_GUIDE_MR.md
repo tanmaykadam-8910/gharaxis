@@ -62,3 +62,8 @@
 - Replaced per-module ₹2 framing with Starter (₹5/flat, min ₹1,000), Smart Society (₹10/flat), and Enterprise (₹15/flat) plans while keeping all 30 modules and Super Admin manual toggles + custom discount %.
 - Added non-GST **Bill of Supply** PDF generator in `super-admin.html` with Udyam number, billing period, Bank/UPI QR details, and automatic total calculation.
 - Added bilingual (EN/MR) pricing section, 50–2000 flat cost slider, USPs, and 1-month free trial callback form in `index.html`.
+
+## Feature Keys Sync & Zero-Pricing Reset Fix (v24)
+- Synced `GHARAXIS_PLANS` (`starter`, `smart`, `enterprise`) with all 30 real `.feat-chk` keys in `super-admin.html`.
+- Fixed `recalcFeatureRatePreview()` so checking modules when per-module prices are `0` falls back to the active tier/per-flat rate instead of `₹0/flat/mo`.
+- Preserved `planTier` and `discountPct` on reset/restore defaults.
