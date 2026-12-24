@@ -131,3 +131,16 @@
 - Added real-time Firestore sync (`societies/{societyId}/workers` and `societies/{societyId}/workerQrLogs`) with `localStorage` fallback so Watchman and Committee devices stay in sync.
 - Added Firestore rules for `workers` and `workerQrLogs` subcollections in `firestore.rules`.
 - Bumped service worker cache to `gharaxis-pwa-v44`.
+
+## v39: Mobile Settings Quick Suite & Senior Care A+ Large Text
+- Added **Mobile Settings & Quick Suite** inside `#more-menu-modal` with one-tap access to:
+  - **✨ 500+ Suite**
+  - **🪪 Worker QR**
+  - **🏠 Flats**
+  - **👴 Senior Care A+ Large Text** toggle (persisted in `localStorage`, enlarges text & tap targets).
+- Bumped service worker cache to `gharaxis-pwa-v45`.
+
+## v40: Language, Bell (Alerts) & Mic (Voice) in Mobile Settings
+- Added **🌐 Language**, **🔔 Bell / Alerts**, and **🎤 Mic / Voice** quick buttons inside **Mobile Settings & Quick Suite** (`#more-menu-modal`).
+- Wired directly to existing app controls (`#gx-lang-toggle-btn` / `#lang-switcher`, `#header-alert-btn` / `#alert-center-modal`, and `#header-voice-btn`).
+- Bumped service worker cache to `gharaxis-pwa-v46`.

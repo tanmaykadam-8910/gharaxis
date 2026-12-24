@@ -653,6 +653,25 @@
         <h2 class="text-sm font-bold text-slate-900">More Society Features</h2>
         <button id="close-more-menu-btn" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
+      <div class="px-4 pt-3 pb-2 bg-slate-50 border-b border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-black text-slate-900">⚙️ Mobile Settings &amp; Quick Suite</p>
+            <p class="text-[10px] text-slate-500">500+ Suite, Worker QR, Language, Bell, Mic &amp; Senior Care A+</p>
+          </div>
+          <button type="button" id="gx-mobile-senior-a-plus-btn" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shadow-xs shrink-0">
+            👴 Senior Care: <span id="gx-senior-a-plus-state">OFF</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <button type="button" id="gx-mobile-open-500-btn" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-center">✨ 500+ Suite</button>
+          <button type="button" id="gx-mobile-open-worker-btn" class="px-2.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-extrabold text-center">🪪 Worker QR</button>
+          <button type="button" id="gx-mobile-open-flats-btn" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-center">🏠 Flats</button>
+          <button type="button" id="gx-mobile-open-lang-btn" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-center">🌐 Language</button>
+          <button type="button" id="gx-mobile-open-bell-btn" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-center">🔔 Bell / Alerts</button>
+          <button type="button" id="gx-mobile-open-mic-btn" class="px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-center">🎤 Mic / Voice</button>
+        </div>
+      </div>
       <div id="more-menu-grid" class="p-4 grid grid-cols-2 gap-2.5 overflow-y-auto text-xs"></div>
     </div>
   </div>
@@ -10921,7 +10940,102 @@
       const win = window.open("", "_blank");
       if (!win) { alert("Popup allow kara print karnyasathi."); return; }
       win.document.open();
-      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button></body></html>`);
+      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button>
+  <style id="gx-senior-care-style">
+    html.gx-senior-a-plus {
+      font-size: 122% !important;
+    }
+    html.gx-senior-a-plus body {
+      line-height: 1.55 !important;
+      letter-spacing: 0.01em !important;
+    }
+    html.gx-senior-a-plus button,
+    html.gx-senior-a-plus input,
+    html.gx-senior-a-plus select,
+    html.gx-senior-a-plus a {
+      min-height: 44px;
+    }
+  </style>
+  <script>
+  (function initMobileSettingsSuiteV39() {
+    const SENIOR_KEY = "gharaxis_senior_care_a_plus_v1";
+    function isSeniorEnabled() {
+      try { return localStorage.getItem(SENIOR_KEY) === "1"; } catch (_) { return false; }
+    }
+    function applySeniorMode(enabled) {
+      try { localStorage.setItem(SENIOR_KEY, enabled ? "1" : "0"); } catch (_) {}
+      document.documentElement.classList.toggle("gx-senior-a-plus", !!enabled);
+      const badge = document.getElementById("gx-senior-a-plus-state");
+      if (badge) badge.textContent = enabled ? "A+ ON" : "OFF";
+      const btn = document.getElementById("gx-mobile-senior-a-plus-btn");
+      if (btn) {
+        btn.className = enabled
+          ? "px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] shadow-xs shrink-0"
+          : "px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shadow-xs shrink-0";
+      }
+    }
+
+    function closeMoreMenu() {
+      document.getElementById("more-menu-modal")?.classList.add("hidden");
+    }
+
+    document.getElementById("gx-mobile-senior-a-plus-btn")?.addEventListener("click", () => {
+      const next = !isSeniorEnabled();
+      applySeniorMode(next);
+      if (typeof showToast === "function") {
+        showToast(next ? "Senior Care A+ Large Text ON ✓" : "Senior Care A+ Large Text OFF");
+      }
+    });
+
+    document.getElementById("gx-mobile-open-500-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      document.getElementById("gx-open-500-suite-btn")?.click();
+    });
+
+    document.getElementById("gx-mobile-open-worker-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      document.getElementById("gx-open-worker-id-btn")?.click();
+    });
+
+    document.getElementById("gx-mobile-open-flats-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      document.getElementById("open-flat-settings-btn")?.click();
+    });
+
+    document.getElementById("gx-mobile-open-lang-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      const langToggle = document.getElementById("gx-lang-toggle-btn");
+      const langSelect = document.getElementById("lang-switcher");
+      if (langToggle) {
+        langToggle.click();
+      } else if (langSelect) {
+        langSelect.scrollIntoView({ behavior: "smooth", block: "center" });
+        langSelect.focus();
+      }
+    });
+
+    document.getElementById("gx-mobile-open-bell-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      const bellBtn = document.getElementById("header-alert-btn");
+      const modal = document.getElementById("alert-center-modal");
+      if (bellBtn) {
+        bellBtn.click();
+      } else if (modal) {
+        modal.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("gx-mobile-open-mic-btn")?.addEventListener("click", () => {
+      closeMoreMenu();
+      const micBtn = document.getElementById("header-voice-btn");
+      if (micBtn) micBtn.click();
+    });
+
+    applySeniorMode(isSeniorEnabled());
+  })();
+  </script>
+
+</body></html>`);
       win.document.close();
     }
 
