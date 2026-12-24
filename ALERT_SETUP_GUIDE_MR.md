@@ -103,3 +103,7 @@
 ## v33: Attractive A4 Bill of Supply & Multi-Month Calculation Fix
 - Added `#bos-months` (1, 3, 6, 12 months) selector so quarterly/annual invoices multiply the monthly fee properly (`monthlyBase * months`).
 - Replaced the plain text PDF with an attractive, print-ready A4 HTML **Bill of Supply** (gradient navy header, Non-GST badge, structured line-item table, totals card, audit-compliant Bank/UPI box, and Authorized Signatory).
+
+## v34: Fully Auto-Operated Bill of Supply on Extend (by Society ID)
+- Added **Auto-generate Bill of Supply (PDF) from Society ID** checkbox (`#extend-auto-bill`) inside the Extend Subscription modal in `super-admin.html`.
+- Clicking `+1/+3/+6/+12 Months` and confirming Extend automatically pulls the society's name, ID, flats, plan tier, discount %, and renewal duration to open the print-ready A4 Bill of Supply.

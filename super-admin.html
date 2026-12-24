@@ -1258,6 +1258,10 @@
             <input id="extend-auto-activate" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             <span>Also set society status to <strong>Active</strong></span>
           </label>
+          <label class="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+            <input id="extend-auto-bill" type="checkbox" checked class="rounded text-emerald-600" />
+            <span>Auto-generate <strong>Bill of Supply (PDF)</strong> from Society ID</span>
+          </label>
           <div class="pt-2 flex items-center gap-3">
             <button id="cancel-extend-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Confirm Renewal</button>
@@ -2279,6 +2283,7 @@
     extendModal.addEventListener("click", (e) => {
       const btn = e.target.closest(".quick-extend-btn");
       if (!btn || !activeExtendId) return;
+      window._gxLastExtendMonths = Number(btn.dataset.months) || 1;
       const soc = societies.find((item) => item.id === activeExtendId);
       const months = Number(btn.dataset.months);
       const base = soc && !isExpired(soc.expiryDate) ? soc.expiryDate : todayStr();
@@ -2303,6 +2308,10 @@
         renderAll();
         closeExtendModal();
         showToast(`Extended ${soc.name} until ${formatDateIN(newDate)}`);
+        if (document.getElementById("extend-auto-bill")?.checked && typeof window.gxAutoGenerateBillForSociety === "function") {
+          const m = Math.max(1, Number(window._gxLastExtendMonths) || 1);
+          window.gxAutoGenerateBillForSociety(soc, m, newDate);
+        }
         return;
       }
 
@@ -2310,6 +2319,10 @@
         await updateDoc(doc(db, "societies", activeExtendId), updates);
         closeExtendModal();
         showToast(`Extended ${soc.name} until ${formatDateIN(newDate)}`);
+        if (document.getElementById("extend-auto-bill")?.checked && typeof window.gxAutoGenerateBillForSociety === "function") {
+          const m = Math.max(1, Number(window._gxLastExtendMonths) || 1);
+          window.gxAutoGenerateBillForSociety({ ...soc, ...updates }, m, newDate);
+        }
       } catch (err) {
         showToast("Renewal failed: " + err.message, "error");
       }
@@ -5321,6 +5334,51 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
         disc: t.disc, discAmt: t.discAmt, netTotal: t.netTotal
       });
     });
+
+
+    // Global auto-bill trigger: fill Bill of Supply from Society ID & open A4 print window
+    window.gxAutoGenerateBillForSociety = function(soc, monthsOverride = 1, newExpiryStr = "") {
+      if (!soc) return;
+      const tier = PLANS[soc.planTier] ? soc.planTier : (Number(soc.perFlatRate) <= 5 ? "starter" : Number(soc.perFlatRate) <= 10 ? "smart" : "enterprise");
+      const flats = Math.max(1, Number(soc.totalFlats) || 100);
+      const disc = Math.max(0, Math.min(90, Number(soc.discountPct) || 0));
+      const months = Math.max(1, Number(monthsOverride) || 1);
+      const c = calcCharge(tier, flats, 0, 0);
+      const monthlyBase = c.base;
+      const periodGross = monthlyBase * months;
+      const discAmt = Math.round(periodGross * (disc / 100));
+      const netTotal = Math.max(0, periodGross - discAmt);
+
+      const biz = document.getElementById("bos-biz-name")?.value.trim() || "GharAxis Technologies (Pune)";
+      const udyam = document.getElementById("bos-udyam")?.value.trim() || "UDYAM-MH-26-0000000";
+      const bankUpi = document.getElementById("bos-bank-upi")?.value.trim() || "A/C: GharAxis Tech • UPI: gharaxis@okaxis • NEFT/RTGS/Cheque preferred";
+      const invNo = "BOS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + (soc.society_id || soc.id || "SOC");
+      const periodLabel = newExpiryStr
+        ? `${months} Month(s) Renewal (Valid till ${newExpiryStr})`
+        : `${months} Month(s) Subscription`;
+
+      // Sync the modal inputs too so Super Admin can edit/re-print later
+      if (document.getElementById("bos-soc-name")) document.getElementById("bos-soc-name").value = soc.name || soc.id || "Society";
+      if (document.getElementById("bos-flats")) document.getElementById("bos-flats").value = flats;
+      if (document.getElementById("bos-plan")) document.getElementById("bos-plan").value = tier;
+      if (document.getElementById("bos-months")) document.getElementById("bos-months").value = String([1,3,6,12].includes(months) ? months : 1);
+      if (document.getElementById("bos-discount")) document.getElementById("bos-discount").value = disc;
+      if (document.getElementById("bos-period")) document.getElementById("bos-period").value = periodLabel;
+      refreshBos();
+
+      openAttractiveBillPrintWindow({
+        invNo,
+        date: new Date().toISOString().slice(0, 10),
+        biz, udyam,
+        socName: `${soc.name || "Society"} (ID: ${soc.society_id || soc.id})`,
+        period: periodLabel,
+        bankUpi,
+        flats, planName: c.name, rate: c.rate,
+        minMonthly: c.minMonthly, months,
+        monthlyBase, periodGross,
+        disc, discAmt, netTotal
+      });
+    };
 
     // C) Trial / Rate Inquiries (localStorage)
     function loadInq() {
