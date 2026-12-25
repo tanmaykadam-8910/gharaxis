@@ -187,6 +187,7 @@
               <option value="rented">Rented / Tenant</option>
               <option value="guard">Watchman / Guard</option>
               <option value="shop">Shop / Dukan</option>
+              <option value="daily">Daily Vendor (Milk / Paper / Essentials)</option>
             </select>
           </div>
         </div>
@@ -225,6 +226,7 @@
               <option value="admin">Society Admin / Secretary</option>
               <option value="guard">Security Guard / Watchman</option>
               <option value="shop">Shop / General Store</option>
+                <option value="daily">Daily Vendor (Milk / Paper / Essentials)</option>
             </select>
           </div>
           <div>
@@ -648,6 +650,7 @@
         <div class="grid grid-cols-3 gap-2 text-[11px]">
           <button type="button" id="gx-mobile-open-500-btn" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-center">✨ 500+ Suite</button>
           <button type="button" id="gx-mobile-open-worker-btn" class="px-2.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-extrabold text-center">🪪 Worker QR</button>
+          <button type="button" id="gx-mobile-open-daily-btn" class="px-2.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-extrabold text-center">🥛 Daily QR</button>
           <button type="button" id="gx-mobile-open-flats-btn" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-center">🏠 Flats</button>
           <button type="button" id="gx-mobile-open-lang-btn" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-center">🌐 Language</button>
           <button type="button" id="gx-mobile-open-bell-btn" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-center">🔔 Bell / Alerts</button>
@@ -882,6 +885,7 @@
               <option value="rented">Rented / Tenant</option>
               <option value="guard">Watchman / Guard</option>
               <option value="shop">Shop / Store</option>
+                  <option value="daily">Daily Vendor (Milk / Paper / Essentials)</option>
               <option value="admin">Secretary / Admin</option>
             </select>
           </div>
@@ -2586,6 +2590,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
               <button type="button" id="gx-tab-open-500-btn" class="px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-left">✨ 500+ Suite</button>
               <button type="button" id="gx-tab-open-worker-btn" class="px-3 py-2 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-left">🪪 Worker QR</button>
+              <button type="button" id="gx-tab-open-daily-btn" class="px-3 py-2 rounded-lg bg-cyan-400 text-slate-950 font-extrabold text-left">🥛 Daily Vendor &amp; QR</button>
               <button type="button" id="gx-tab-open-flats-btn" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-extrabold text-left border border-white/15">🏠 Flats</button>
               <button type="button" id="gx-tab-open-lang-btn" class="px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-left">🌐 Language</button>
               <button type="button" id="gx-tab-open-bell-btn" class="px-3 py-2 rounded-lg bg-orange-400 text-slate-950 font-extrabold text-left">🔔 Bell / Alerts</button>
@@ -3126,6 +3131,21 @@
         return renderFeatureDisabledCard("Gate Entry & Biometric");
       }
       return `
+        <!-- 0. Watchman Quick Option: Worker & Attendance ID QR Scan -->
+        <section class="bg-slate-900 text-white rounded-2xl p-4 shadow-md border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-black tracking-wide text-amber-300">🛡️ Watchman Gate Quick Action</p>
+            <p class="text-[11px] text-slate-300">Worker ID QR scan karun thhet Entry / Exit &amp; Attendance mark kara.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="gx-guard-open-worker-qr-btn" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs shadow-sm">
+              📷 Worker &amp; Attendance ID QR Scan
+            </button>
+            <button type="button" id="gx-guard-open-daily-qr-btn" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs shadow-sm">
+              🥛 Daily Vendor QR Scan
+            </button>
+          </div>
+        </section>
         <!-- 1. Watchman & Worker Biometric Entry (Face + Fingerprint) -->
         ${isFeatureEnabled("biometric") ? `<section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
           <h2 class="text-sm font-bold text-slate-900">Watchman & Worker Biometric Entry</h2>
@@ -11226,6 +11246,644 @@
         setTimeout(enhanceWorkerCardsGrid, 200);
       }
     });
+  })();
+  </script>
+
+
+  <script id="gx-guard-worker-qr-v44">
+  (function initGuardWorkerQrBtnV44() {
+    document.addEventListener("click", (e) => {
+      const btn = e.target && (e.target.id === "gx-guard-open-worker-qr-btn" ? e.target : e.target.closest("#gx-guard-open-worker-qr-btn"));
+      if (!btn) return;
+      const modal = document.getElementById("gx-worker-id-modal");
+      if (modal) modal.classList.remove("hidden");
+      const openBtn = document.getElementById("gx-open-worker-id-btn");
+      if (openBtn && (!modal || modal.classList.contains("hidden"))) openBtn.click();
+      setTimeout(() => {
+        const scanTab = document.querySelector('[data-wt-tab="scan"]');
+        if (scanTab) scanTab.click();
+      }, 120);
+    });
+  })();
+  </script>
+
+
+  <!-- ==================== DAILY VENDOR (MILK / ESSENTIALS) ID & QR PORTAL ==================== -->
+  <div id="gx-daily-vendor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-2 sm:p-4 no-print">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-cyan-300">🥛 Daily Vendor Portal (Milk / Paper / Water / Essentials)</h2>
+          <p class="text-[11px] text-slate-300">Daily ID + QR, Types &amp; Prices, Flat Attendance &amp; Qty, Today No Need / Extra &amp; Live Logs</p>
+        </div>
+        <button type="button" id="gx-close-daily-vendor-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap gap-2 text-xs font-extrabold">
+        <button type="button" data-daily-tab="vendors" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-cyan-600 text-white">🪪 Vendor IDs &amp; QR</button>
+        <button type="button" data-daily-tab="add" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">🛡️ Request / Add Vendor</button>
+        <button type="button" data-daily-tab="flatqr" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">📲 Flat Universal QR</button>
+        <button type="button" data-daily-tab="flat" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">🏠 Flat Delivery (No Need / Extra)</button>
+        <button type="button" data-daily-tab="scan" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">📷 QR Scan &amp; Mark Entry</button>
+        <button type="button" data-daily-tab="logs" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">📊 Today &amp; Monthly Logs</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
+        <!-- Tab 1: Vendor IDs & QR -->
+        <div id="gx-dt-panel-vendors" class="gx-dt-panel space-y-3">
+          <div id="gx-daily-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Tab 2: Add Vendor + Item Types & Prices (Like Shop) -->
+        <div id="gx-dt-panel-add" class="gx-dt-panel hidden space-y-3">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+            🔒 <strong>Super Admin Only:</strong> Navin Daily Vendor direct add karnyacha adhikar fakt <strong>Super Admin</strong> la aahe. Flat / Member ithe <strong>Request Vendor</strong> pathavu shaktat — Super Admin approve kelyavar to Vendor live hoil.
+          </div>
+          <form id="gx-daily-add-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Vendor / Supplier Name *</label>
+              <input name="name" required placeholder="e.g. Patil Dairy / Lokmat Paper" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Daily Category *</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                <option>Milk / Dairy</option>
+                <option>Newspaper</option>
+                <option>Water Can</option>
+                <option>Tiffin / Meals</option>
+                <option>Flowers / Pooja</option>
+                <option>Vegetables / Fruits</option>
+                <option>Bakery / Bread</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Mobile Number *</label>
+              <input name="phone" type="tel" required placeholder="10-digit mobile" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Login PIN / Password (Daily Login)</label>
+              <input name="pin" placeholder="e.g. 1234" value="1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Item Types &amp; Price List (comma-separated: Name=₹Price/Unit)</label>
+              <input name="items" placeholder="e.g. Buffalo Milk=70, Cow Milk=56, Curd=40, Paneer=90" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Subscribed Flats (comma-separated)</label>
+              <input name="flats" placeholder="e.g. A-101, A-102, B-201" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold">
+                🥛 Generate Daily ID &amp; QR Card
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 3: Flat Delivery Controls (Today No Need / Extra Qty) -->
+        <div id="gx-dt-panel-flat" class="gx-dt-panel hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <p class="font-bold text-slate-900">🏠 Flat Daily Preferences (Today No Need / Extra Quantity)</p>
+            <form id="gx-daily-flat-pref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Date</label>
+                <input name="date" type="date" id="gx-daily-pref-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Flat No *</label>
+                <input name="flatNo" required placeholder="e.g. A-101" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Select Daily Vendor *</label>
+                <select name="vendorId" id="gx-daily-pref-vendor" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Action for Today</label>
+                <select name="mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                  <option value="NO_NEED">🚫 Today No Need (Skip Log)</option>
+                  <option value="EXTRA">➕ Add Extra Quantity</option>
+                  <option value="NORMAL">✅ Normal Delivery</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Extra Item / Type (if Extra)</label>
+                <input name="item" placeholder="e.g. Buffalo Milk / Cow Milk" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Extra Quantity &amp; Price</label>
+                <div class="flex gap-2">
+                  <input name="qty" type="number" step="0.5" min="0" value="1" placeholder="Qty" class="w-1/2 px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                  <input name="price" type="number" min="0" value="0" placeholder="₹/Unit" class="w-1/2 px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">Save Today's Flat Preference</button>
+              </div>
+            </form>
+            <div id="gx-daily-prefs-list" class="space-y-1.5 pt-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: QR Scan & Mark Delivery Entry -->
+        <div id="gx-dt-panel-scan" class="gx-dt-panel hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <p class="font-bold text-slate-900">📷 Daily Vendor QR Scan / Manual Entry (Skips flats marked Today No Need)</p>
+            <form id="gx-daily-scan-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Daily ID / QR Code *</label>
+                <input name="dailyId" required placeholder="e.g. DLY-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Flat No *</label>
+                <input name="flatNo" required placeholder="e.g. A-101" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Item Type</label>
+                <input name="item" placeholder="e.g. Buffalo Milk" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              </div>
+              <div class="flex gap-2">
+                <div class="w-1/2">
+                  <label class="block font-bold text-slate-700 mb-1">Regular Qty</label>
+                  <input name="qty" type="number" step="0.5" min="0" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+                <div class="w-1/2">
+                  <label class="block font-bold text-slate-700 mb-1">₹ Price/Unit</label>
+                  <input name="price" type="number" min="0" value="70" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">✅ Log Attendance &amp; Quantity</button>
+              </div>
+            </form>
+            <div id="gx-daily-scan-status" class="text-xs font-bold"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Flat Universal QR (1 QR per Flat for all Daily Vendors) -->
+        <div id="gx-dt-panel-flatqr" class="gx-dt-panel hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-black text-slate-900 text-sm">📲 Flat Universal Door QR (Sarva Daily Vendors sathi 1 QR)</p>
+                <p class="text-[11px] text-slate-600">Ha QR Flat chya daravar lava — Milkman / Paper / Water vendor ne scan kelyavar attendance, regular qty &amp; additional/extra items automatic log hotil.</p>
+              </div>
+              <div class="flex gap-2">
+                <input id="gx-flatqr-input" placeholder="Flat No (e.g. A-101)" value="A-101" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold w-32" />
+                <button type="button" id="gx-flatqr-gen-btn" class="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs">Generate Flat QR</button>
+              </div>
+            </div>
+            <div id="gx-flatqr-preview" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Logs & Monthly Summary -->
+        <div id="gx-dt-panel-logs" class="gx-dt-panel hidden space-y-3">
+          <div id="gx-daily-logs-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <div id="gx-daily-logs-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script id="gx-daily-vendor-v45">
+  (function initDailyVendorV45() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_LOGS = "gharaxis_daily_logs_v1";
+    const KEY_PREFS = "gharaxis_daily_prefs_v1";
+
+    const today = () => new Date().toISOString().slice(0, 10);
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "default";
+    }
+
+    function syncFirestore(col, docId, payload) {
+      try {
+        if (window.db && window.firebase && window.firebase.firestore) {
+          window.db.collection("societies").doc(getSocietyId()).collection(col).doc(docId).set(payload, { merge: true });
+        }
+      } catch (_) {}
+    }
+
+    function openModal(tab) {
+      const m = document.getElementById("gx-daily-vendor-modal");
+      if (!m) return;
+      m.classList.remove("hidden");
+      if (tab) switchTab(tab);
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".gx-dt-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("gx-dt-panel-" + tab)?.classList.remove("hidden");
+      document.querySelectorAll(".gx-daily-tab-btn").forEach((b) => {
+        const active = b.dataset.dailyTab === tab;
+        b.className = active
+          ? "gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-cyan-600 text-white"
+          : "gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300";
+      });
+    }
+
+    function parseItems(str) {
+      return String(str || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((pair) => {
+          const [name, p] = pair.split("=");
+          return { name: (name || "").trim(), price: Number(p || 0) };
+        });
+    }
+
+    function renderVendors() {
+      const vendors = load(KEY_VENDORS);
+      const grid = document.getElementById("gx-daily-cards-grid");
+      const sel = document.getElementById("gx-daily-pref-vendor");
+      if (sel) {
+        sel.innerHTML = vendors.length
+          ? vendors.map((v) => `<option value="${esc(v.dailyId)}">${esc(v.dailyId)} - ${esc(v.name)} (${esc(v.category)})</option>`).join("")
+          : `<option value="">Add a Daily Vendor first</option>`;
+      }
+      if (!grid) return;
+      if (!vendors.length) {
+        grid.innerHTML = `<div class="col-span-full p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-slate-500">No Daily Vendors added yet. Go to <strong>➕ Add Vendor / Items &amp; Price</strong> tab to generate Daily ID &amp; QR.</div>`;
+        return;
+      }
+      grid.innerHTML = vendors.map((v) => `
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-800 font-mono font-bold text-[10px]">${esc(v.dailyId)}</span>
+              <h3 class="text-sm font-black text-slate-900 mt-1">${esc(v.name)}</h3>
+              <p class="text-[11px] text-slate-500">${esc(v.category)} • ${esc(v.phone)} • Login PIN: <strong>${esc(v.pin || "1234")}</strong></p>
+            </div>
+            <div class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-300 flex flex-col items-center justify-center text-[10px] font-mono font-bold text-slate-700 shrink-0">
+              <span>QR</span>
+              <span>${esc(v.dailyId)}</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${(v.items || []).map((it) => `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold">${esc(it.name)}: ₹${esc(it.price)}</span>`).join("")}
+          </div>
+          <p class="text-[11px] text-slate-600"><strong>Flats:</strong> ${esc(v.flats || "All")}</p>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <button type="button" data-dl-daily="${esc(v.dailyId)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">⬇️ Download Card</button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px]">🖨️ Print Card</button>
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll("[data-dl-daily]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = vendors.find((x) => x.dailyId === btn.dataset.dlDaily);
+          if (!v) return;
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340"><rect width="600" height="340" rx="20" fill="#0f172a"/><rect x="18" y="18" width="564" height="304" rx="14" fill="#fff"/><text x="40" y="65" font-family="Arial" font-size="24" font-weight="bold" fill="#0891b2">GHARAXIS DAILY ID &amp; QR</text><text x="560" y="65" text-anchor="end" font-family="Arial" font-size="20" font-weight="bold" fill="#0f172a">${esc(v.dailyId)}</text><text x="40" y="125" font-family="Arial" font-size="26" font-weight="bold" fill="#0f172a">${esc(v.name)}</text><text x="40" y="160" font-family="Arial" font-size="18" fill="#475569">${esc(v.category)} • ${esc(v.phone)}</text><text x="40" y="200" font-family="Arial" font-size="16" fill="#334155">Flats: ${esc(v.flats || "All")}</text><rect x="415" y="105" width="140" height="140" rx="10" fill="#f1f5f9" stroke="#94a3b8"/><text x="485" y="180" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#0f172a">QR ${esc(v.dailyId)}</text></svg>`;
+          const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${v.dailyId}-Daily-QR-Card.svg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+      });
+    }
+
+    function renderPrefs() {
+      const prefs = load(KEY_PREFS);
+      const list = document.getElementById("gx-daily-prefs-list");
+      if (!list) return;
+      list.innerHTML = prefs.slice().reverse().slice(0, 20).map((p) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px]">
+          <span><strong>${esc(p.date)}</strong> • Flat <strong>${esc(p.flatNo)}</strong> (${esc(p.vendorId)})</span>
+          <span class="px-2 py-0.5 rounded font-bold ${p.mode === "NO_NEED" ? "bg-rose-100 text-rose-700" : p.mode === "EXTRA" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"}">
+            ${p.mode === "NO_NEED" ? "🚫 No Need (Skip)" : p.mode === "EXTRA" ? `+ Extra ${esc(p.qty)} ${esc(p.item || "")}` : "✅ Normal"}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function renderLogs() {
+      const logs = load(KEY_LOGS);
+      const sum = document.getElementById("gx-daily-logs-summary");
+      const list = document.getElementById("gx-daily-logs-list");
+      const todayLogs = logs.filter((l) => l.date === today());
+      const totalQty = logs.reduce((a, l) => a + Number(l.totalQty || 0), 0);
+      const totalAmt = logs.reduce((a, l) => a + Number(l.amount || 0), 0);
+      if (sum) {
+        sum.innerHTML = `
+          <div class="p-3 rounded-xl bg-cyan-50 border border-cyan-200"><p class="text-[10px] text-cyan-800 font-bold">Today Entries</p><p class="text-lg font-black text-slate-900">${todayLogs.length}</p></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-600 font-bold">Total Entries</p><p class="text-lg font-black text-slate-900">${logs.length}</p></div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-[10px] text-emerald-800 font-bold">Total Qty</p><p class="text-lg font-black text-slate-900">${totalQty}</p></div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><p class="text-[10px] text-amber-800 font-bold">Total Bill ₹</p><p class="text-lg font-black text-slate-900">₹${totalAmt}</p></div>
+        `;
+      }
+      if (list) {
+        list.innerHTML = logs.length
+          ? logs.slice().reverse().slice(0, 50).map((l) => `
+              <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div>
+                  <span class="font-mono font-bold text-cyan-700">${esc(l.dailyId)}</span> • Flat <strong>${esc(l.flatNo)}</strong> • ${esc(l.item || "Daily Item")}
+                  <p class="text-[10px] text-slate-500">${esc(l.date)} ${esc(l.time)}</p>
+                </div>
+                <div class="text-right">
+                  <span class="font-bold">Qty: ${esc(l.qty)}${l.extraQty ? ` (+${esc(l.extraQty)} extra)` : ""}</span>
+                  <p class="font-black text-emerald-700">₹${esc(l.amount)}</p>
+                </div>
+              </div>
+            `).join("")
+          : `<div class="p-6 text-center rounded-xl bg-slate-50 text-slate-500">No delivery logs yet.</div>`;
+      }
+    }
+
+    function renderAll() {
+      const d = document.getElementById("gx-daily-pref-date");
+      if (d && !d.value) d.value = today();
+      renderVendors();
+      renderPrefs();
+      renderLogs();
+    }
+
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.id === "gx-close-daily-vendor-btn" || t.closest?.("#gx-close-daily-vendor-btn")) {
+        document.getElementById("gx-daily-vendor-modal")?.classList.add("hidden");
+      }
+      const tabBtn = t.closest?.(".gx-daily-tab-btn");
+      if (tabBtn) switchTab(tabBtn.dataset.dailyTab);
+      if (t.closest?.("#gx-tab-open-daily-btn") || t.closest?.("#gx-mobile-open-daily-btn")) {
+        document.getElementById("more-menu-modal")?.classList.add("hidden");
+        openModal("vendors");
+      }
+      if (t.closest?.("#gx-guard-open-daily-qr-btn")) {
+        openModal("scan");
+      }
+    });
+
+    document.getElementById("gx-daily-add-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const vendors = load(KEY_VENDORS);
+      const dailyId = "DLY-" + String(vendors.length + 1).padStart(3, "0");
+      const rec = {
+        dailyId,
+        name: String(fd.get("name") || "").trim(),
+        category: String(fd.get("category") || "Milk / Dairy"),
+        phone: String(fd.get("phone") || "").trim(),
+        pin: String(fd.get("pin") || "1234").trim(),
+        items: parseItems(fd.get("items")),
+        flats: String(fd.get("flats") || "").trim(),
+        createdAt: new Date().toISOString(),
+      };
+      vendors.push(rec);
+      save(KEY_VENDORS, vendors);
+      syncFirestore("dailyVendors", dailyId, rec);
+      e.target.reset();
+      switchTab("vendors");
+      renderAll();
+    });
+
+    document.getElementById("gx-daily-flat-pref-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const prefs = load(KEY_PREFS);
+      const rec = {
+        id: "pref_" + Date.now(),
+        date: String(fd.get("date") || today()),
+        flatNo: String(fd.get("flatNo") || "").trim().toUpperCase(),
+        vendorId: String(fd.get("vendorId") || "").trim(),
+        mode: String(fd.get("mode") || "NORMAL"),
+        item: String(fd.get("item") || "").trim(),
+        qty: Number(fd.get("qty") || 0),
+        price: Number(fd.get("price") || 0),
+      };
+      prefs.push(rec);
+      save(KEY_PREFS, prefs);
+      syncFirestore("dailyPrefs", rec.id, rec);
+      renderPrefs();
+    });
+
+    document.getElementById("gx-daily-scan-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const dailyId = String(fd.get("dailyId") || "").trim().toUpperCase();
+      const flatNo = String(fd.get("flatNo") || "").trim().toUpperCase();
+      const item = String(fd.get("item") || "Daily Item").trim();
+      const qty = Number(fd.get("qty") || 0);
+      const price = Number(fd.get("price") || 0);
+      const dt = today();
+      const status = document.getElementById("gx-daily-scan-status");
+
+      const prefs = load(KEY_PREFS);
+      const matchPref = prefs.slice().reverse().find((p) => p.date === dt && p.flatNo === flatNo && (!p.vendorId || p.vendorId === dailyId));
+      if (matchPref && matchPref.mode === "NO_NEED") {
+        if (status) status.innerHTML = `<span class="text-rose-600">🚫 Flat ${esc(flatNo)} has marked <strong>TODAY NO NEED</strong> — delivery NOT logged!</span>`;
+        return;
+      }
+
+      const extraQty = matchPref && matchPref.mode === "EXTRA" ? Number(matchPref.qty || 0) : 0;
+      const extraPrice = matchPref && matchPref.mode === "EXTRA" && matchPref.price ? Number(matchPref.price) : price;
+      const totalQty = qty + extraQty;
+      const amount = Math.round((qty * price + extraQty * extraPrice) * 100) / 100;
+
+      const logs = load(KEY_LOGS);
+      const rec = {
+        id: "dlog_" + Date.now(),
+        dailyId,
+        flatNo,
+        item,
+        qty,
+        extraQty,
+        totalQty,
+        price,
+        amount,
+        date: dt,
+        time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+      };
+      logs.push(rec);
+      save(KEY_LOGS, logs);
+      syncFirestore("dailyLogs", rec.id, rec);
+      if (status) status.innerHTML = `<span class="text-emerald-700">✅ Logged ${esc(totalQty)} (${esc(amount)} ₹) for Flat ${esc(flatNo)}${extraQty ? ` [includes +${extraQty} extra]` : ""}.</span>`;
+      renderLogs();
+    });
+
+    renderAll();
+  })();
+  </script>
+
+
+  <script id="gx-daily-v46-enhancements">
+  (function initDailyV46() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_REQS = "gharaxis_daily_vendor_requests_v1";
+    const KEY_LOGS = "gharaxis_daily_logs_v1";
+    const KEY_PAID = "gharaxis_daily_payments_v1";
+    const KEY_ANPR = "gharaxis_anpr_vehicles_v1";
+
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "default";
+    }
+    function syncFs(col, id, data) {
+      try {
+        if (window.db && window.firebase && window.firebase.firestore) {
+          window.db.collection("societies").doc(getSocietyId()).collection(col).doc(id).set(data, { merge: true });
+        }
+      } catch (_) {}
+    }
+
+    // Check if current user is Super Admin
+    function isSuperAdminUser() {
+      const r = (window.state && window.state.role) || "";
+      return r === "superadmin" || r === "super_admin";
+    }
+
+    // Intercept #gx-daily-add-form submit: Resident/Admin creates Request; Super Admin approves/adds
+    const addForm = document.getElementById("gx-daily-add-form");
+    if (addForm) {
+      const submitBtn = addForm.querySelector('button[type="submit"]');
+      if (submitBtn && !isSuperAdminUser()) {
+        submitBtn.textContent = "📨 Send Vendor Request to Super Admin";
+      }
+      addForm.addEventListener("submit", (e) => {
+        if (isSuperAdminUser()) return; // allow direct add for Super Admin
+        const fd = new FormData(addForm);
+        const reqs = load(KEY_REQS);
+        const rec = {
+          id: "vreq_" + Date.now(),
+          name: String(fd.get("name") || "").trim(),
+          category: String(fd.get("category") || "Milk / Dairy"),
+          phone: String(fd.get("phone") || "").trim(),
+          items: String(fd.get("items") || "").trim(),
+          flats: String(fd.get("flats") || "").trim(),
+          requestedBy: (window.state && window.state.user && (window.state.user.flatNo || window.state.user.name)) || "Flat Resident",
+          status: "Pending Super Admin Approval",
+          createdAt: new Date().toISOString()
+        };
+        reqs.push(rec);
+        save(KEY_REQS, reqs);
+        syncFs("dailyVendorRequests", rec.id, rec);
+      }, true);
+    }
+
+    // Render Flat Universal QR Card
+    function renderFlatQr(flatNo) {
+      const box = document.getElementById("gx-flatqr-preview");
+      if (!box) return;
+      const fn = String(flatNo || "A-101").trim().toUpperCase();
+      const qrCodeVal = `GHARAXIS:FLAT:${getSocietyId()}:${fn}`;
+      box.innerHTML = `
+        <div class="p-4 rounded-2xl bg-white border-2 border-cyan-500 shadow-sm space-y-2 text-center">
+          <p class="text-xs font-black text-cyan-800 tracking-wide">GHARAXIS UNIVERSAL FLAT QR</p>
+          <p class="text-2xl font-black text-slate-900">FLAT ${esc(fn)}</p>
+          <div class="mx-auto w-36 h-36 rounded-xl bg-slate-100 border border-slate-300 flex flex-col items-center justify-center p-2">
+            <span class="text-3xl">📲</span>
+            <span class="font-mono text-[9px] break-all text-slate-700 font-bold mt-1">${esc(qrCodeVal)}</span>
+          </div>
+          <p class="text-[10px] text-slate-500">All Daily Vendors (Milk / Paper / Water / Tiffin) scan this 1 QR to log delivery &amp; extra items.</p>
+          <div class="flex justify-center gap-2 pt-1">
+            <button type="button" id="gx-dl-flatqr-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">⬇️ Download QR</button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px]">🖨️ Print QR</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2 text-[11px]">
+          <p class="font-black text-amber-300">ℹ️ How Flat Universal QR Works</p>
+          <ul class="space-y-1 text-slate-200 list-disc pl-4">
+            <li>Milkman / Essential vendor logs into <strong>Daily Vendor Portal</strong> and scans this Flat QR.</li>
+            <li>System automatically checks if the flat marked <strong>Today No Need</strong> (skips log).</li>
+            <li>Any <strong>Additional / Extra</strong> quantity ordered is added automatically and shown in the vendor portal.</li>
+            <li>Single monthly bill summarizes regular + extra items.</li>
+          </ul>
+        </div>
+      `;
+      document.getElementById("gx-dl-flatqr-btn")?.addEventListener("click", () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="480"><rect width="420" height="480" rx="24" fill="#0f172a"/><rect x="20" y="20" width="380" height="440" rx="18" fill="#ffffff"/><text x="210" y="68" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#0891b2">GHARAXIS FLAT DOOR QR</text><text x="210" y="122" text-anchor="middle" font-family="Arial" font-size="40" font-weight="bold" fill="#0f172a">FLAT ${esc(fn)}</text><rect x="85" y="150" width="250" height="230" rx="16" fill="#f1f5f9" stroke="#0891b2" stroke-width="3"/><text x="210" y="255" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#0f172a">UNIVERSAL QR</text><text x="210" y="290" text-anchor="middle" font-family="monospace" font-size="11" fill="#475569">${esc(qrCodeVal)}</text><text x="210" y="425" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">Scan for Milk, Paper, Water &amp; Daily Attendance</text></svg>`;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+        a.download = `GharAxis-Flat-${fn}-Universal-QR.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+    }
+
+    // Enhance Logs & Billing Summary with Total Sell, Total Earn (Paid), Pending & Send Bill (WhatsApp)
+    function renderVendorBillingPanel() {
+      const panel = document.getElementById("gx-dt-panel-logs");
+      if (!panel) return;
+      let box = document.getElementById("gx-daily-billing-kpi-v46");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "gx-daily-billing-kpi-v46";
+        box.className = "p-4 rounded-2xl bg-slate-900 text-white space-y-3";
+        panel.prepend(box);
+      }
+      const logs = load(KEY_LOGS);
+      const payments = load(KEY_PAID);
+      const totalSell = logs.reduce((s, l) => s + Number(l.amount || 0), 0);
+      const totalQty = logs.reduce((s, l) => s + Number(l.totalQty || 0), 0);
+      const totalEarn = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const pending = Math.max(0, totalSell - totalEarn);
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-black text-cyan-300">💰 Daily Vendor Sales, Earnings &amp; Billing</p>
+            <p class="text-[10px] text-slate-300">Total Sell, Total Earn (Paid), Pending Amount &amp; Instant Send Bill</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gx-daily-send-bill-btn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px]">📤 Send Bill (WhatsApp)</button>
+            <button type="button" id="gx-daily-mark-paid-btn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px]">✅ Mark Payment Received</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-slate-300">Total Sell Qty</p><p class="text-base font-black">${totalQty}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-cyan-300">Total Sell ₹</p><p class="text-base font-black">₹${totalSell}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-emerald-300">Total Earn (Paid)</p><p class="text-base font-black">₹${totalEarn}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-rose-300">Pending ₹</p><p class="text-base font-black">₹${pending}</p></div>
+        </div>
+      `;
+
+      document.getElementById("gx-daily-send-bill-btn")?.addEventListener("click", () => {
+        const msg = `GharAxis Daily Vendor Bill Summary%0ATotal Qty: ${totalQty}%0ATotal Sell: Rs.${totalSell}%0ATotal Paid: Rs.${totalEarn}%0APending Balance: Rs.${pending}%0AThank you!`;
+        window.open("https://wa.me/?text=" + msg, "_blank");
+      });
+
+      document.getElementById("gx-daily-mark-paid-btn")?.addEventListener("click", () => {
+        const amtStr = prompt("Enter received payment amount (₹):", String(pending || 0));
+        const amt = Number(amtStr || 0);
+        if (amt <= 0) return;
+        const next = load(KEY_PAID);
+        const rec = { id: "pay_" + Date.now(), amount: amt, date: new Date().toISOString().slice(0, 10) };
+        next.push(rec);
+        save(KEY_PAID, next);
+        syncFs("dailyPayments", rec.id, rec);
+        renderVendorBillingPanel();
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.id === "gx-flatqr-gen-btn") {
+        renderFlatQr(document.getElementById("gx-flatqr-input")?.value || "A-101");
+      }
+      if (e.target?.dataset?.dailyTab === "flatqr") {
+        renderFlatQr(document.getElementById("gx-flatqr-input")?.value || "A-101");
+      }
+      if (e.target?.dataset?.dailyTab === "logs") {
+        renderVendorBillingPanel();
+      }
+    });
+
+    renderFlatQr("A-101");
+    renderVendorBillingPanel();
   })();
   </script>
 

@@ -5314,6 +5314,172 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       </div>
     </div>
   </div>
+
+  <!-- ==================== SUPER ADMIN v46: DAILY VENDOR APPROVALS & ANPR ALL VEHICLES ==================== -->
+  <section id="gx-sa-v46-panel" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+      <div>
+        <h2 class="text-base sm:text-lg font-black text-amber-300">🛡️ Super Admin Control: Daily Vendors &amp; ANPR Vehicles</h2>
+        <p class="text-xs text-slate-300">Approve Flat Vendor Requests, Add Daily Vendors Directly, and Manage ANPR Numbers for ALL Vehicle Types.</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">v46 Live</span>
+    </div>
+
+    <!-- Part A: Super Admin Vendor Approvals -->
+    <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
+      <h3 class="text-sm font-black text-cyan-300">🥛 Daily Vendor Requests &amp; Direct Add (Super Admin Only)</h3>
+      <form id="gx-sa-add-vendor-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-900">
+        <input name="name" required placeholder="Vendor Name (e.g. Patil Dairy)" class="px-3 py-2 rounded-xl bg-white" />
+        <select name="category" class="px-3 py-2 rounded-xl bg-white font-semibold">
+          <option>Milk / Dairy</option>
+          <option>Newspaper</option>
+          <option>Water Can</option>
+          <option>Tiffin / Meals</option>
+          <option>Vegetables / Fruits</option>
+          <option>Bakery / Bread</option>
+        </select>
+        <input name="phone" required placeholder="Mobile Number" class="px-3 py-2 rounded-xl bg-white" />
+        <input name="items" placeholder="Items=Price (Buffalo Milk=70, Cow=56)" class="px-3 py-2 rounded-xl bg-white sm:col-span-2" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black">➕ Add Approved Vendor</button>
+      </form>
+      <div id="gx-sa-vendor-reqs-list" class="space-y-2 text-xs"></div>
+    </div>
+
+    <!-- Part B: Super Admin Society ANPR Vehicle Number Registry (ALL Vehicle Types) -->
+    <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
+      <h3 class="text-sm font-black text-amber-300">🚗 Society ANPR Number Registry (All Vehicle Types)</h3>
+      <form id="gx-sa-anpr-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs text-slate-900">
+        <input name="plate" required placeholder="Plate No (e.g. MH12AB1234)" class="px-3 py-2 rounded-xl bg-white font-mono uppercase font-bold" />
+        <select name="vtype" class="px-3 py-2 rounded-xl bg-white font-semibold">
+          <option>2-Wheeler Bike / Scooter</option>
+          <option>3-Wheeler Auto / Rickshaw</option>
+          <option>4-Wheeler Car / Sedan / SUV</option>
+          <option>Electric Vehicle (EV)</option>
+          <option>Commercial / Delivery Van</option>
+          <option>Mini Truck / Tempo</option>
+          <option>Bicycle / Cycle</option>
+          <option>Emergency / Ambulance / Fire</option>
+          <option>Other Vehicle</option>
+        </select>
+        <input name="flatNo" required placeholder="Flat / Owner (e.g. A-101)" class="px-3 py-2 rounded-xl bg-white" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black">📸 Save ANPR Vehicle</button>
+      </form>
+      <div id="gx-sa-anpr-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs"></div>
+    </div>
+  </section>
+
+  <script id="gx-sa-v46-script">
+  (function initSuperAdminV46() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_REQS = "gharaxis_daily_vendor_requests_v1";
+    const KEY_ANPR = "gharaxis_anpr_vehicles_v1";
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function renderReqs() {
+      const box = document.getElementById("gx-sa-vendor-reqs-list");
+      if (!box) return;
+      const reqs = load(KEY_REQS);
+      if (!reqs.length) {
+        box.innerHTML = `<p class="text-slate-400">No pending vendor requests from flats right now.</p>`;
+        return;
+      }
+      box.innerHTML = reqs.map((r, i) => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong>${esc(r.name)}</strong> (${esc(r.category)}) • ${esc(r.phone)} • By: ${esc(r.requestedBy)}
+            <p class="text-[10px] text-slate-400">Items: ${esc(r.items || "-")} | Flats: ${esc(r.flats || "-")}</p>
+          </div>
+          <button type="button" data-approve-req="${i}" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">✅ Approve &amp; Add</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-approve-req]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const list = load(KEY_REQS);
+          const item = list.splice(Number(btn.dataset.approveReq), 1)[0];
+          save(KEY_REQS, list);
+          if (item) {
+            const vendors = load(KEY_VENDORS);
+            vendors.push({
+              dailyId: "DLY-" + String(vendors.length + 1).padStart(3, "0"),
+              name: item.name, category: item.category, phone: item.phone, pin: "1234",
+              items: [], flats: item.flats, approvedBy: "Super Admin"
+            });
+            save(KEY_VENDORS, vendors);
+          }
+          renderReqs();
+        });
+      });
+    }
+
+    function renderAnpr() {
+      const box = document.getElementById("gx-sa-anpr-list");
+      if (!box) return;
+      const vehicles = load(KEY_ANPR);
+      if (!vehicles.length) {
+        box.innerHTML = `<p class="text-slate-400 col-span-full">No ANPR vehicles added yet. Add any vehicle type above.</p>`;
+        return;
+      }
+      box.innerHTML = vehicles.map((v, i) => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-mono font-black text-amber-300 text-sm">${esc(v.plate)}</p>
+            <p class="text-[10px] text-slate-300">${esc(v.vtype)} • Flat <strong>${esc(v.flatNo)}</strong></p>
+          </div>
+          <button type="button" data-del-anpr="${i}" class="px-2 py-1 rounded bg-rose-600/30 text-rose-300 text-[10px] font-bold">✕</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-del-anpr]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = load(KEY_ANPR);
+          v.splice(Number(btn.dataset.delAnpr), 1);
+          save(KEY_ANPR, v);
+          renderAnpr();
+        });
+      });
+    }
+
+    document.getElementById("gx-sa-add-vendor-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const vendors = load(KEY_VENDORS);
+      vendors.push({
+        dailyId: "DLY-" + String(vendors.length + 1).padStart(3, "0"),
+        name: String(fd.get("name") || "").trim(),
+        category: String(fd.get("category") || "Milk / Dairy"),
+        phone: String(fd.get("phone") || "").trim(),
+        pin: "1234",
+        items: [],
+        flats: "All",
+        approvedBy: "Super Admin"
+      });
+      save(KEY_VENDORS, vendors);
+      e.target.reset();
+      alert("Vendor Approved & Added by Super Admin!");
+    });
+
+    document.getElementById("gx-sa-anpr-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const vehicles = load(KEY_ANPR);
+      vehicles.push({
+        id: "anpr_" + Date.now(),
+        plate: String(fd.get("plate") || "").trim().toUpperCase(),
+        vtype: String(fd.get("vtype") || "4-Wheeler Car / Sedan / SUV"),
+        flatNo: String(fd.get("flatNo") || "").trim().toUpperCase(),
+        createdAt: new Date().toISOString()
+      });
+      save(KEY_ANPR, vehicles);
+      e.target.reset();
+      renderAnpr();
+    });
+
+    renderReqs();
+    renderAnpr();
+  })();
+  </script>
+
 </body>
 </html>`;
       const win = window.open("", "_blank");

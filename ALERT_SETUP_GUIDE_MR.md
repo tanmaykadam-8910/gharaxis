@@ -159,3 +159,22 @@
 - Removed `#gx-top-settings-bar` from the top/header area so no extra buttons sit outside.
 - Kept all 7 controls (✨ 500+ Suite, 🪪 Worker QR, 🏠 Flats, 🌐 Language, 🔔 Bell / Alerts, 🎤 Mic / Voice, 👴 Senior Care: A+ ON/OFF) inside Settings (`#gx-settings-tab-strip` and `#more-menu-modal`).
 - Bumped service worker cache to `gharaxis-pwa-v49`.
+
+## v44: Watchman Worker & Attendance ID QR Scan Button
+- Added a prominent **🛡️ Watchman Gate Quick Action** card at the top of `renderGuardGate()` with the **📷 Worker & Attendance ID QR Scan** button (`#gx-guard-open-worker-qr-btn`).
+- Opens the Worker ID & QR modal and jumps directly to the **QR Scan Entry / Attendance** tab (`[data-wt-tab="scan"]`).
+- Bumped service worker cache to `gharaxis-pwa-v50`.
+
+## v45: Daily Vendor (Milk / Paper / Essentials) Login, ID + QR, Attendance & Qty
+- Added **Daily Vendor (Milk / Paper / Essentials)** role option in login dropdowns alongside **Shop / Dukan**.
+- Added **🥛 Daily Vendor Portal (`#gx-daily-vendor-modal`)** accessible from **Settings** (`#gx-tab-open-daily-btn`, `#gx-mobile-open-daily-btn`) and **Watchman Gate** (`#gx-guard-open-daily-qr-btn`).
+- Includes: Vendor ID + QR Card (`DLY-001`, Download SVG / Print), Item Types & Price List, Flat **Today No Need (Skip Log)** & **Extra Quantity**, QR Scan Entry with automatic skip/extra logic, and Today/Monthly Summary Logs.
+- Syncs to Firestore (`dailyVendors`, `dailyPrefs`, `dailyLogs`) with updated `firestore.rules`.
+- Bumped service worker cache to `gharaxis-pwa-v51`.
+
+## v46: Super Admin Vendor Approval, Universal Flat QR, Vendor Billing & All-Type ANPR Vehicles
+- **Super Admin Only Vendor Add:** Residents/Flats submit **Vendor Requests** (`dailyVendorRequests`); **Super Admin** approves or directly adds vendors in `super-admin.html`.
+- **Universal Flat Door QR:** 1 QR per flat (`GHARAXIS:FLAT:<society>:<flatNo>`) downloadable as SVG or printable for all daily vendors to scan and log regular + extra items.
+- **Daily Vendor Billing Dashboard:** Added **Total Sell Qty**, **Total Sell ₹**, **Total Earn (Paid)**, **Pending ₹**, **Mark Payment Received**, and **Send Bill (WhatsApp)**.
+- **Super Admin ANPR Vehicle Registry:** Added support for **all vehicle types** (2-Wheeler, 3-Wheeler Auto, 4-Wheeler Car/SUV, EV, Commercial/Delivery Van, Mini Truck/Tempo, Bicycle, Emergency, Other).
+- Bumped service worker cache to `gharaxis-pwa-v52`.

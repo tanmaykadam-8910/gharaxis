@@ -152,4 +152,24 @@ service cloud.firestore {
     match /societies/{societyId}/workerQrLogs/{logId} {
       allow read, write: if isSignedIn();
     }
+
+    match /societies/{societyId}/dailyVendors/{vendorId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/dailyPrefs/{prefId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/dailyLogs/{logId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /societies/{societyId}/dailyVendorRequests/{reqId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/dailyPayments/{payId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/anprVehicles/{vehId} {
+      allow read, write: if isSignedIn();
+    }
 }

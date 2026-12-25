@@ -1,4 +1,4 @@
-const CACHE_NAME = "gharaxis-pwa-v49";
+const CACHE_NAME = "gharaxis-pwa-v52";
 const APP_SHELL = [
   "./",
   "./index.html",
