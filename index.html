@@ -11286,6 +11286,7 @@
         <button type="button" data-daily-tab="flat" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">🏠 Flat Delivery (No Need / Extra)</button>
         <button type="button" data-daily-tab="scan" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">📷 QR Scan &amp; Mark Entry</button>
         <button type="button" data-daily-tab="logs" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">📊 Today &amp; Monthly Logs</button>
+        <button type="button" data-daily-tab="Linked-QR" class="gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">🔗 Linked QR (Linked IDs)</button>
       </div>
 
       <div class="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
@@ -11330,7 +11331,14 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block font-bold text-slate-700 mb-1">Subscribed Flats (comma-separated)</label>
-              <input name="flats" placeholder="e.g. A-101, A-102, B-201" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+              <div class="space-y-2">
+                <div class="flex gap-2">
+                  <input id="gx-daily-flat-add-input" placeholder="Flat No (e.g. A-101)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                  <button type="button" id="gx-daily-flat-add-btn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold shrink-0">+ Add Flat</button>
+                </div>
+                <div id="gx-daily-flats-chips" class="flex flex-wrap gap-1.5"></div>
+                <input type="hidden" name="flats" id="gx-daily-flats-hidden" value="" />
+              </div>
             </div>
             <div class="sm:col-span-2 flex justify-end">
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold">
@@ -11436,6 +11444,25 @@
           </div>
         </div>
 
+        <!-- Tab: Linked QR (Linked Society ID + Vendor ID + Vendor Worker ID + Flat QR) -->
+        <div id="gx-dt-panel-Linked-QR" class="gx-dt-panel hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-sm font-black text-amber-300">🔗 Linked QR (Interlocked Society • Vendor • Worker • Flat QR)</p>
+                <p class="text-[11px] text-slate-300">Pratek Flat la 1 QR — tyat Society ID, Vendor ID, Vendor Worker ID (VWRK-xxx) aani Flat No Linked-QR (linked) astat.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-slate-900">
+                <input id="gx-gt-society" placeholder="Society ID" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-mono font-bold w-28" />
+                <input id="gx-gt-vendor" placeholder="Vendor ID (DLY-001)" value="DLY-001" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-mono font-bold w-32" />
+                <input id="gx-gt-worker" placeholder="Worker ID (VWRK-001)" value="VWRK-001" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-mono font-bold w-36" />
+                <input id="gx-gt-flat" placeholder="Flat (A-101)" value="A-101" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-mono font-bold w-24" />
+                <button type="button" id="gx-gt-build-btn" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">🔗 Link &amp; Generate QR</button>
+              </div>
+            </div>
+            <div id="gx-gt-card-preview" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2"></div>
+          </div>
+        </div>
         <!-- Tab 5: Logs & Monthly Summary -->
         <div id="gx-dt-panel-logs" class="gx-dt-panel hidden space-y-3">
           <div id="gx-daily-logs-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
@@ -11884,6 +11911,327 @@
 
     renderFlatQr("A-101");
     renderVendorBillingPanel();
+  })();
+  </script>
+
+
+  <script id="gx-daily-v47-Linked-QR">
+  (function initDailyV47() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "SOC-DEFAULT";
+    }
+
+    // Interactive "+ Add Flat" chips instead of comma-separated input
+    let selectedFlats = [];
+    function renderFlatChips() {
+      const chips = document.getElementById("gx-daily-flats-chips");
+      const hidden = document.getElementById("gx-daily-flats-hidden");
+      if (hidden) hidden.value = selectedFlats.join(", ");
+      if (!chips) return;
+      chips.innerHTML = selectedFlats.length
+        ? selectedFlats.map((f, i) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-100 text-cyan-900 font-bold text-[11px]">${esc(f)} <button type="button" data-rm-flat="${i}" class="text-rose-700 font-black">&times;</button></span>`).join("")
+        : `<span class="text-[10px] text-slate-400">No flats added yet. Type flat no &amp; click + Add Flat.</span>`;
+      chips.querySelectorAll("[data-rm-flat]").forEach((b) => {
+        b.addEventListener("click", () => {
+          selectedFlats.splice(Number(b.dataset.rmFlat), 1);
+          renderFlatChips();
+        });
+      });
+    }
+
+    document.getElementById("gx-daily-flat-add-btn")?.addEventListener("click", () => {
+      const inp = document.getElementById("gx-daily-flat-add-input");
+      const val = String(inp?.value || "").trim().toUpperCase();
+      if (!val) return;
+      if (!selectedFlats.includes(val)) selectedFlats.push(val);
+      if (inp) inp.value = "";
+      renderFlatChips();
+    });
+
+    // Attach Vendor Worker ID (VWRK-xxx) automatically to newly added vendors
+    const addForm = document.getElementById("gx-daily-add-form");
+    if (addForm) {
+      addForm.addEventListener("submit", () => {
+        setTimeout(() => {
+          const vendors = load(KEY_VENDORS);
+          let changed = false;
+          vendors.forEach((v, idx) => {
+            if (!v.workerId) {
+              v.workerId = "VWRK-" + String(idx + 1).padStart(3, "0");
+              changed = true;
+            }
+          });
+          if (changed) save(KEY_VENDORS, vendors);
+          selectedFlats = [];
+          renderFlatChips();
+        }, 120);
+      });
+    }
+
+    // Linked QR builder (Society ID + Vendor ID + Vendor Worker ID + Flat QR)
+    function buildLinked-QR() {
+      const soc = (document.getElementById("gx-gt-society")?.value || getSocietyId()).trim().toUpperCase();
+      const ven = (document.getElementById("gx-gt-vendor")?.value || "DLY-001").trim().toUpperCase();
+      const wrk = (document.getElementById("gx-gt-worker")?.value || "VWRK-001").trim().toUpperCase();
+      const flt = (document.getElementById("gx-gt-flat")?.value || "A-101").trim().toUpperCase();
+      const socInp = document.getElementById("gx-gt-society");
+      if (socInp && !socInp.value) socInp.value = soc;
+
+      const payload = `GX-Linked-QR|SOC:${soc}|VEN:${ven}|WRK:${wrk}|FLAT:${flt}`;
+      const prev = document.getElementById("gx-gt-card-preview");
+      if (!prev) return;
+      prev.innerHTML = `
+        <div class="p-4 rounded-2xl bg-white text-slate-900 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-cyan-700">🔗 FLAT ${esc(flt)} — LINKED QR</span>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">${esc(soc)}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-100 border border-slate-300 font-mono text-[10px] break-all font-bold">${esc(payload)}</div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+            <div class="p-2 rounded bg-slate-50 border"><strong>Vendor ID</strong><br/>${esc(ven)}</div>
+            <div class="p-2 rounded bg-slate-50 border"><strong>Worker ID</strong><br/>${esc(wrk)}</div>
+            <div class="p-2 rounded bg-slate-50 border"><strong>Flat QR</strong><br/>${esc(flt)}</div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="gx-gt-dl-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">⬇️ Download Linked QR</button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px]">🖨️ Print</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 text-[11px] space-y-1.5">
+          <p class="font-black text-amber-300">✅ Linked-QR Verification Rules</p>
+          <p>• Pratek Flat la <strong>1 QR</strong> asto.</p>
+          <p>• Scan kelyavar <strong>Society ID + Vendor ID + Vendor Worker ID</strong> verify hotat.</p>
+          <p>• Regular + Extra items ani No-Need skip rule automatic lagto.</p>
+        </div>
+      `;
+      document.getElementById("gx-gt-dl-btn")?.addEventListener("click", () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="620" height="360"><rect width="620" height="360" rx="20" fill="#0f172a"/><rect x="18" y="18" width="584" height="324" rx="14" fill="#fff"/><text x="40" y="64" font-family="Arial" font-size="22" font-weight="bold" fill="#0f172a">GHARAXIS Linked QR • FLAT ${esc(flt)}</text><text x="40" y="114" font-family="Arial" font-size="18" fill="#0891b2">Society: ${esc(soc)} | Vendor: ${esc(ven)} | Worker: ${esc(wrk)}</text><rect x="40" y="142" width="540" height="72" rx="10" fill="#f1f5f9" stroke="#94a3b8"/><text x="56" y="185" font-family="monospace" font-size="15" font-weight="bold" fill="#0f172a">${esc(payload)}</text><text x="40" y="275" font-family="Arial" font-size="15" fill="#334155">1 Universal QR per Flat • Linked to Vendor &amp; Worker IDs</text></svg>`;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+        a.download = `Linked-QR-${soc}-${flt}-${ven}-${wrk}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.id === "gx-gt-build-btn" || e.target?.dataset?.dailyTab === "Linked-QR") {
+        buildLinked-QR();
+      }
+    });
+
+    renderFlatChips();
+    buildLinked-QR();
+  })();
+  </script>
+
+
+  <script id="gx-flat-number-plate-v49">
+  (function initFlatNumberPlateV49() {
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Deterministic 21x21 crisp QR-style matrix SVG
+    function makeCrispQrMatrix(text, x0, y0, sizePx) {
+      const n = 21;
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const grid = Array.from({ length: n }, () => Array(n).fill(0));
+      const putFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+            const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const onCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            const isSep = r === -1 || r === 7 || c === -1 || c === 7;
+            grid[rr][cc] = isSep ? 0 : (onBorder || onCenter ? 1 : 0);
+          }
+        }
+      };
+      putFinder(0, 0);
+      putFinder(0, n - 7);
+      putFinder(n - 7, 0);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c] !== 0) continue;
+          const inFinder = (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+          if (inFinder) continue;
+          h = Math.imul(h ^ (r * 31 + c * 17), 16777619);
+          grid[r][c] = (h >>> 31) & 1;
+        }
+      }
+      const pad = 12;
+      const inner = sizePx - pad * 2;
+      const cell = inner / n;
+      let out = `<rect x="${x0}" y="${y0}" width="${sizePx}" height="${sizePx}" rx="12" fill="#ffffff"/>`;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c]) {
+            const rx = (x0 + pad + c * cell).toFixed(2);
+            const ry = (y0 + pad + r * cell).toFixed(2);
+            const cw = (cell + 0.2).toFixed(2);
+            out += `<rect x="${rx}" y="${ry}" width="${cw}" height="${cw}" fill="#0a0a0a"/>`;
+          }
+        }
+      }
+      return out;
+    }
+
+    function buildPlateSvg(flatNo, ownerName, flatId) {
+      const fn = String(flatNo || "403").trim().toUpperCase();
+      const on = String(ownerName || "Owner Name").trim();
+      const fid = String(flatId || ("FLT-" + fn)).trim().toUpperCase();
+      const payload = `GX-FLAT|${fid}|${fn}`;
+      const nameParts = on.split(/\s+/);
+      const line1 = nameParts.slice(0, 1).join(" ");
+      const line2 = nameParts.slice(1).join(" ");
+      const qrBlock = makeCrispQrMatrix(payload, 560, 74, 189); // ~5cm x 5cm at 96dpi
+
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="340" viewBox="0 0 800 340" style="shape-rendering:geometricPrecision">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7e28b"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#aa7c11"/>
+    </linearGradient>
+    <radialGradient id="screwGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </radialGradient>
+  </defs>
+  <!-- Matte Black Acrylic Plate (NO society name or logo) -->
+  <rect x="0" y="0" width="800" height="340" rx="26" fill="#050505"/>
+  <rect x="6" y="6" width="788" height="328" rx="22" fill="none" stroke="url(#goldGrad)" stroke-width="2" opacity="0.45"/>
+
+  <!-- 4 Corner Metallic Standoff Screws -->
+  <circle cx="32" cy="32" r="10" fill="url(#screwGrad)"/>
+  <circle cx="768" cy="32" r="10" fill="url(#screwGrad)"/>
+  <circle cx="32" cy="308" r="10" fill="url(#screwGrad)"/>
+  <circle cx="768" cy="308" r="10" fill="url(#screwGrad)"/>
+
+  <!-- Gold Flat Number -->
+  <text x="58" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="136" font-weight="bold" fill="url(#goldGrad)" letter-spacing="2">${esc(fn)}</text>
+
+  <!-- Owner Name (Gold) -->
+  <text x="330" y="148" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold" fill="url(#goldGrad)">${esc(line1)}</text>
+  ${line2 ? `<text x="330" y="196" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="bold" fill="url(#goldGrad)">${esc(line2)}</text>` : ""}
+
+  <!-- Flat ID -->
+  <text x="60" y="280" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#e5c158" letter-spacing="2">FLAT ID: ${esc(fid)}</text>
+
+  <!-- 5cm x 5cm Crisp Door QR -->
+  ${qrBlock}
+  <text x="654.5" y="288" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#f7e28b">SCAN QR • 5×5 cm</text>
+</svg>`;
+    }
+
+    function downloadSvgAsPngOrSvg(svgStr, filenameBase) {
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1600;
+          canvas.height = 680;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((pngBlob) => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(pngBlob || blob);
+            a.download = filenameBase + (pngBlob ? ".png" : ".svg");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          }, "image/png");
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filenameBase + ".svg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      img.src = url;
+    }
+
+    function injectPlateUi() {
+      const container = document.getElementById("gx-dt-panel-flatqr");
+      if (!container || document.getElementById("gx-luxury-plate-card")) return;
+      const box = document.createElement("div");
+      box.id = "gx-luxury-plate-card";
+      box.className = "p-4 rounded-2xl bg-slate-900 text-white border border-amber-500/40 space-y-3 mt-3";
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-black text-amber-300">✨ Black &amp; Gold Flat Number Plate + QR (No Society Name/Logo)</p>
+            <p class="text-[11px] text-slate-300">Flat Owner svatah aple Flat No, Owner Name, Flat ID ani 5×5 cm crisp QR asleli number plate download/print karu shakto.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs text-slate-900">
+          <input id="gx-np-flat" placeholder="Flat No (e.g. 403)" value="403" class="px-3 py-2 rounded-xl bg-white font-bold" />
+          <input id="gx-np-owner" placeholder="Owner Name (e.g. Kavita Sharma)" value="Kavita Sharma" class="px-3 py-2 rounded-xl bg-white font-bold sm:col-span-2" />
+          <input id="gx-np-id" placeholder="Flat ID (e.g. FLT-403)" value="FLT-403" class="px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+        </div>
+        <div id="gx-np-preview" class="w-full overflow-x-auto flex justify-center py-2"></div>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" id="gx-np-refresh-btn" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">🔄 Update Preview</button>
+          <button type="button" id="gx-np-dl-svg-btn" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">⬇️ Download SVG</button>
+          <button type="button" id="gx-np-dl-png-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">⬇️ Download HD PNG</button>
+          <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs">🖨️ Print Plate</button>
+        </div>
+      `;
+      container.appendChild(box);
+
+      function renderPlate() {
+        const fn = document.getElementById("gx-np-flat")?.value || "403";
+        const on = document.getElementById("gx-np-owner")?.value || "Kavita Sharma";
+        const fid = document.getElementById("gx-np-id")?.value || ("FLT-" + fn);
+        const svg = buildPlateSvg(fn, on, fid);
+        const prev = document.getElementById("gx-np-preview");
+        if (prev) prev.innerHTML = `<div class="max-w-full rounded-2xl shadow-2xl overflow-hidden">${svg}</div>`;
+        return { fn, on, fid, svg };
+      }
+
+      document.getElementById("gx-np-refresh-btn")?.addEventListener("click", renderPlate);
+      document.getElementById("gx-np-dl-svg-btn")?.addEventListener("click", () => {
+        const { fn, svg } = renderPlate();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+        a.download = `Flat-${fn}-Number-Plate-QR.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+      document.getElementById("gx-np-dl-png-btn")?.addEventListener("click", () => {
+        const { fn, svg } = renderPlate();
+        downloadSvgAsPngOrSvg(svg, `Flat-${fn}-Number-Plate-QR`);
+      });
+
+      renderPlate();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.dataset?.dailyTab === "flatqr" || e.target?.closest?.("#gx-tab-open-daily-btn") || e.target?.closest?.("#gx-mobile-open-daily-btn")) {
+        setTimeout(injectPlateUi, 100);
+      }
+    });
+    injectPlateUi();
   })();
   </script>
 

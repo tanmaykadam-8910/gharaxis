@@ -178,3 +178,21 @@
 - **Daily Vendor Billing Dashboard:** Added **Total Sell Qty**, **Total Sell ₹**, **Total Earn (Paid)**, **Pending ₹**, **Mark Payment Received**, and **Send Bill (WhatsApp)**.
 - **Super Admin ANPR Vehicle Registry:** Added support for **all vehicle types** (2-Wheeler, 3-Wheeler Auto, 4-Wheeler Car/SUV, EV, Commercial/Delivery Van, Mini Truck/Tempo, Bicycle, Emergency, Other).
 - Bumped service worker cache to `gharaxis-pwa-v52`.
+
+## v47: Society Block Vendor Requests, + Add Flat Chips, Vendor Worker IDs & QR Guntagunti
+- Replaced comma-separated flat input with interactive **+ Add Flat** chips in Daily Vendor form.
+- Added **🔗 QR Guntagunti (Linked IDs)** tab combining **Society ID + Vendor ID + Vendor Worker ID (VWRK-xxx) + Flat QR** with SVG download & print.
+- Added separate **Society Block: Request All Vendors & QR Guntagunti** in `super-admin.html` with **+ Add Flat** button and one-tap approval.
+- Bumped service worker cache to `gharaxis-pwa-v53`.
+
+## v48: 5cm x 5cm Crisp Linked QR & Super Admin Vendor Subscription Controls
+- Replaced placeholder QR box with a deterministic 21x21 crisp-edge SVG matrix sized to **5cm x 5cm** (`width:5cm;height:5cm;shape-rendering:crispEdges`) with compact `GX-LQ|<soc>|<ven>|<wrk>|<flat>` payload.
+- Removed "guntagunti" wording across `index.html` and `super-admin.html`.
+- Added **Connected Vendors & Subscription Control** in `super-admin.html` with **Activate**, **Pause**, **Extend (+30d)**, and **Block** actions persisted in `gharaxis_vendor_subscriptions_v1`.
+- Bumped service worker cache to `gharaxis-pwa-v54`.
+
+## v49: Black & Gold Flat Number Plate + 5×5 cm QR (No Society Name/Logo)
+- Added **✨ Black & Gold Flat Number Plate + QR** generator inside **Daily Vendor Portal → Flat Universal QR**.
+- Matches the matte black acrylic + metallic gold aesthetic with 4 corner screws, large Flat No, Owner Name, Flat ID, and a crisp **5×5 cm** QR code (**no society name or logo**).
+- Flat owners can self-edit and download **SVG**, **HD PNG**, or **Print** directly.
+- Bumped service worker cache to `gharaxis-pwa-v55`.

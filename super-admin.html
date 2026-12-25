@@ -5326,7 +5326,8 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
     </div>
 
     <!-- Part A: Super Admin Vendor Approvals -->
-    <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
       <h3 class="text-sm font-black text-cyan-300">🥛 Daily Vendor Requests &amp; Direct Add (Super Admin Only)</h3>
       <form id="gx-sa-add-vendor-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-900">
         <input name="name" required placeholder="Vendor Name (e.g. Patil Dairy)" class="px-3 py-2 rounded-xl bg-white" />
@@ -5477,6 +5478,208 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
 
     renderReqs();
     renderAnpr();
+  })();
+  </script>
+
+
+  <section id="gx-sa-v47-block" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+      <div>
+        <h2 class="text-base font-black text-cyan-300">🏢 Society Block: Request All Vendors &amp; Linked QR</h2>
+        <p class="text-xs text-slate-300">Separate Society block beside Features — add flats with <strong>+ Add Flat</strong> button, link Society ID + Vendor ID + Worker ID (VWRK-xxx).</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold">v47 Linked QR</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-900">
+      <input id="gx-sa-gt-soc" placeholder="Society ID (e.g. SOC-HADAPSAR-01)" value="SOC-HADAPSAR-01" class="px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+      <input id="gx-sa-gt-ven" placeholder="Vendor ID (e.g. DLY-001)" value="DLY-001" class="px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+      <input id="gx-sa-gt-wrk" placeholder="Vendor Worker ID (e.g. VWRK-001)" value="VWRK-001" class="px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <input id="gx-sa-flat-inp" placeholder="Flat No (e.g. A-101)" class="px-3 py-2 rounded-xl bg-white text-slate-900 font-bold w-40" />
+      <button type="button" id="gx-sa-flat-add-btn" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black">+ Add Flat</button>
+      <div id="gx-sa-flat-chips" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div id="gx-sa-all-vendor-reqs" class="space-y-2 text-xs"></div>
+  </section>
+
+  <script id="gx-sa-v47-script">
+  (function initSuperAdminV47() {
+    const KEY_REQS = "gharaxis_daily_vendor_requests_v1";
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let flats = ["A-101"];
+    function renderFlats() {
+      const box = document.getElementById("gx-sa-flat-chips");
+      if (!box) return;
+      box.innerHTML = flats.map((f, i) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 font-bold">${esc(f)} <button type="button" data-rm="${i}" class="text-rose-300">&times;</button></span>`).join("");
+      box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { flats.splice(Number(b.dataset.rm), 1); renderFlats(); }));
+    }
+
+    document.getElementById("gx-sa-flat-add-btn")?.addEventListener("click", () => {
+      const inp = document.getElementById("gx-sa-flat-inp");
+      const v = String(inp?.value || "").trim().toUpperCase();
+      if (!v) return;
+      if (!flats.includes(v)) flats.push(v);
+      if (inp) inp.value = "";
+      renderFlats();
+    });
+
+    function renderAllReqs() {
+      const box = document.getElementById("gx-sa-all-vendor-reqs");
+      if (!box) return;
+      const reqs = load(KEY_REQS);
+      const soc = (document.getElementById("gx-sa-gt-soc")?.value || "SOC-HADAPSAR-01").trim().toUpperCase();
+      const ven = (document.getElementById("gx-sa-gt-ven")?.value || "DLY-001").trim().toUpperCase();
+      const wrk = (document.getElementById("gx-sa-gt-wrk")?.value || "VWRK-001").trim().toUpperCase();
+
+      if (!reqs.length) {
+        box.innerHTML = `<div class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">No pending vendor requests. Active Linked-QR Link: <span class="font-mono text-amber-300">${esc(soc)} • ${esc(ven)} • ${esc(wrk)}</span></div>`;
+        return;
+      }
+      box.innerHTML = reqs.map((r, i) => `
+        <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-black text-white">${esc(r.name)} <span class="text-cyan-300">(${esc(r.category)})</span></p>
+            <p class="text-[11px] text-slate-300 font-mono">SOC:${esc(soc)} | VEN:${esc(ven)} | WRK:VWRK-${String(i + 1).padStart(3, "0")} | Flats:${esc(flats.join(", ") || r.flats || "-")}</p>
+          </div>
+          <button type="button" data-sa-approve="${i}" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">Approve &amp; Link QR</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-sa-approve]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const list = load(KEY_REQS);
+          const item = list.splice(Number(btn.dataset.saApprove), 1)[0];
+          save(KEY_REQS, list);
+          if (item) {
+            const vendors = load(KEY_VENDORS);
+            const idx = vendors.length + 1;
+            vendors.push({
+              dailyId: "DLY-" + String(idx).padStart(3, "0"),
+              workerId: "VWRK-" + String(idx).padStart(3, "0"),
+              societyId: soc,
+              name: item.name,
+              category: item.category,
+              phone: item.phone,
+              pin: "1234",
+              items: [],
+              flats: flats.join(", "),
+              approvedBy: "Super Admin"
+            });
+            save(KEY_VENDORS, vendors);
+          }
+          renderAllReqs();
+        });
+      });
+    }
+
+    renderFlats();
+    renderAllReqs();
+  })();
+  </script>
+
+
+  <!-- ==================== SUPER ADMIN v48: SOCIETY CONNECTED VENDORS & SUBSCRIPTION ==================== -->
+  <section id="gx-sa-v48-vendor-sub" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+      <div>
+        <h2 class="text-base font-black text-emerald-300">Connected Vendors &amp; Subscription Control (Society Block)</h2>
+        <p class="text-xs text-slate-300">Society madhye connect aslelya vendors che subscription status: Activate, Pause, Extend (+30 days), Block.</p>
+      </div>
+      <button type="button" id="gx-sa-seed-demo-sub" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">Sync Vendors</button>
+    </div>
+    <div id="gx-sa-vendor-sub-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+  </section>
+
+  <script id="gx-sa-v48-sub-script">
+  (function initSaVendorSubV48() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_SUBS = "gharaxis_vendor_subscriptions_v1";
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (_) { return []; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSubs() {
+      const vendors = load(KEY_VENDORS);
+      const subs = load(KEY_SUBS);
+      const map = Object.fromEntries(subs.map((s) => [s.dailyId, s]));
+      const merged = vendors.map((v) => {
+        const cur = map[v.dailyId] || {
+          dailyId: v.dailyId,
+          name: v.name,
+          category: v.category,
+          status: "ACTIVE",
+          plan: "Monthly ₹499",
+          validTill: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+        };
+        return { ...cur, name: v.name, category: v.category };
+      });
+      return merged;
+    }
+
+    function setSubAction(dailyId, action) {
+      const list = getSubs();
+      const target = list.find((x) => x.dailyId === dailyId);
+      if (!target) return;
+      if (action === "ACTIVE") target.status = "ACTIVE";
+      if (action === "PAUSED") target.status = "PAUSED";
+      if (action === "BLOCKED") target.status = "BLOCKED";
+      if (action === "EXTEND") {
+        const base = new Date(target.validTill || Date.now());
+        const next = new Date(Math.max(Date.now(), base.getTime()) + 30 * 86400000);
+        target.validTill = next.toISOString().slice(0, 10);
+        target.status = "ACTIVE";
+      }
+      save(KEY_SUBS, list);
+      renderSubs();
+    }
+
+    function renderSubs() {
+      const box = document.getElementById("gx-sa-vendor-sub-list");
+      if (!box) return;
+      const list = getSubs();
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">Ajun kontahi daily vendor connect zala nahiye. Approve/Add kelyavar ithe subscription controls distil.</div>`;
+        return;
+      }
+      const badgeClass = (st) => st === "ACTIVE"
+        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+        : st === "PAUSED"
+          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+          : "bg-rose-500/20 text-rose-300 border-rose-500/40";
+
+      box.innerHTML = list.map((s) => `
+        <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-mono text-[10px] text-cyan-300 font-bold">${esc(s.dailyId)}</span>
+              <h3 class="text-sm font-black text-white">${esc(s.name)}</h3>
+              <p class="text-[11px] text-slate-300">${esc(s.category)} • ${esc(s.plan)} • Valid till: <strong>${esc(s.validTill)}</strong></p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-black ${badgeClass(s.status)}">${esc(s.status)}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" data-sub-act="ACTIVE" data-sub-id="${esc(s.dailyId)}" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">Activate</button>
+            <button type="button" data-sub-act="PAUSED" data-sub-id="${esc(s.dailyId)}" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px]">Pause</button>
+            <button type="button" data-sub-act="EXTEND" data-sub-id="${esc(s.dailyId)}" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-black text-[11px]">Extend +30d</button>
+            <button type="button" data-sub-act="BLOCKED" data-sub-id="${esc(s.dailyId)}" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black text-[11px]">Block</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-sub-act]").forEach((btn) => {
+        btn.addEventListener("click", () => setSubAction(btn.dataset.subId, btn.dataset.subAct));
+      });
+    }
+
+    document.getElementById("gx-sa-seed-demo-sub")?.addEventListener("click", renderSubs);
+    renderSubs();
   })();
   </script>
 
