@@ -244,3 +244,8 @@
 - Added **Delete Vendor** button on every Daily Vendor card (`index.html`) and inside **Connected Vendors & Subscription Control** (`super-admin.html`) with confirmation and `localStorage`/Firestore cleanup.
 - Added reliable **Generate & Print Bill** popup (`#gx-v58-bill-box`) inside Daily Vendor → Logs with Bill No, Qty, Total Sell, Paid, Pending, Print/Save PDF, and WhatsApp share.
 - Bumped service worker cache to `gharaxis-pwa-v64`.
+
+## v59: Super Admin Only Edit & Delete Vendor
+- Locked **Delete Vendor** and **Edit Vendor** in `index.html` strictly to **Super Admin** role only (`#gx-v59-super-admin-only-vendor-edit-delete`).
+- Added **Edit Vendor** button alongside **Delete** inside `super-admin.html` Connected Vendors & Subscription Control.
+- Bumped service worker cache to `gharaxis-pwa-v65`.

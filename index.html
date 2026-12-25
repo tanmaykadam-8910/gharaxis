@@ -11195,7 +11195,35 @@
             const w = window.open("", "_blank");
             if (!w) { window.print(); return; }
             w.document.open();
-            w.document.write(`<!DOCTYPE html><html><head><title>${esc(billNo)}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}.card{max-width:540px;margin:0 auto;border:2px solid #0f172a;border-radius:14px;padding:22px}.row{display:flex;justify-content:space-between;margin:8px 0;font-size:14px}.tot{border-top:2px solid #0f172a;padding-top:10px;font-size:16px;font-weight:bold}button{margin-top:16px;padding:8px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body><div class="card"><h2>GharAxis Daily Vendor Bill</h2><div class="row"><span>Bill No:</span><strong>${esc(billNo)}</strong></div><div class="row"><span>Date:</span><strong>${new Date().toLocaleDateString("en-IN")}</strong></div><div class="row"><span>Society:</span><strong>${esc(getSocietyId())}</strong></div><div class="row"><span>Total Entries:</span><strong>${logs.length}</strong></div><div class="row"><span>Total Qty:</span><strong>${totalQty}</strong></div><div class="row"><span>Total Sell:</span><strong>₹${totalSell}</strong></div><div class="row"><span>Paid:</span><strong>₹${totalPaid}</strong></div><div class="row tot"><span>Pending Balance:</span><span>₹${pending}</span></div><button onclick="window.print()">Print / Save PDF</button></div></body></html>`);
+            w.document.write(`<!DOCTYPE html><html><head><title>${esc(billNo)}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}.card{max-width:540px;margin:0 auto;border:2px solid #0f172a;border-radius:14px;padding:22px}.row{display:flex;justify-content:space-between;margin:8px 0;font-size:14px}.tot{border-top:2px solid #0f172a;padding-top:10px;font-size:16px;font-weight:bold}button{margin-top:16px;padding:8px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body><div class="card"><h2>GharAxis Daily Vendor Bill</h2><div class="row"><span>Bill No:</span><strong>${esc(billNo)}</strong></div><div class="row"><span>Date:</span><strong>${new Date().toLocaleDateString("en-IN")}</strong></div><div class="row"><span>Society:</span><strong>${esc(getSocietyId())}</strong></div><div class="row"><span>Total Entries:</span><strong>${logs.length}</strong></div><div class="row"><span>Total Qty:</span><strong>${totalQty}</strong></div><div class="row"><span>Total Sell:</span><strong>₹${totalSell}</strong></div><div class="row"><span>Paid:</span><strong>₹${totalPaid}</strong></div><div class="row tot"><span>Pending Balance:</span><span>₹${pending}</span></div><button onclick="window.print()">Print / Save PDF</button></div>
+  <script id="gx-v59-super-admin-only-vendor-edit-delete">
+  (function initV59VendorLock() {
+    function isSuperAdmin() {
+      const r = String((window.state && window.state.role) || "").toLowerCase();
+      return r === "superadmin" || r === "super_admin";
+    }
+
+    function enforceVendorLock() {
+      const grid = document.getElementById("gx-daily-cards-grid");
+      if (!grid) return;
+      const sa = isSuperAdmin();
+      // Hide/disable Delete Vendor buttons added in v58 for non-Super-Admin users
+      grid.querySelectorAll("[data-v58-del-daily]").forEach((btn) => {
+        btn.style.display = sa ? "" : "none";
+      });
+      // Also hide/disable any Edit Vendor buttons if present
+      grid.querySelectorAll("[data-v59-edit-daily]").forEach((btn) => {
+        btn.style.display = sa ? "" : "none";
+      });
+    }
+
+    setInterval(enforceVendorLock, 800);
+    document.addEventListener("click", () => setTimeout(enforceVendorLock, 150));
+    enforceVendorLock();
+  })();
+  </script>
+
+</body></html>`);
             w.document.close();
           });
         }

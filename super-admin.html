@@ -5863,6 +5863,51 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
   })();
   </script>
 
+
+  <script id="gx-sa-v59-edit-vendor">
+  (function initSaV59EditVendor() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+    function addEditButtons() {
+      const box = document.getElementById("gx-sa-vendor-sub-list");
+      if (!box) return;
+      box.querySelectorAll('[data-sub-act="BLOCKED"]').forEach((blockBtn) => {
+        const id = blockBtn.dataset.subId;
+        const bar = blockBtn.parentElement;
+        if (!bar || bar.querySelector(`[data-sa-edit-vendor="${id}"]`)) return;
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.dataset.saEditVendor = id;
+        editBtn.className = "px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-black text-[11px]";
+        editBtn.textContent = "Edit Vendor";
+        editBtn.addEventListener("click", () => {
+          const vendors = load(KEY_VENDORS);
+          const v = vendors.find((x) => x.dailyId === id);
+          if (!v) { alert("Vendor not found: " + id); return; }
+          const newName = prompt("Vendor Name:", v.name || "");
+          if (newName === null) return;
+          const newCat = prompt("Category (e.g. Milk / Dairy, Newspaper, Water Can):", v.category || "");
+          if (newCat === null) return;
+          const newPhone = prompt("Mobile Number:", v.phone || "");
+          if (newPhone === null) return;
+          v.name = newName.trim() || v.name;
+          v.category = newCat.trim() || v.category;
+          v.phone = newPhone.trim();
+          save(KEY_VENDORS, vendors);
+          if (typeof showToast === "function") showToast("Vendor " + id + " updated ✓");
+          document.getElementById("gx-sa-seed-demo-sub")?.click();
+        });
+        bar.insertBefore(editBtn, blockBtn);
+      });
+    }
+
+    setInterval(addEditButtons, 1000);
+    addEditButtons();
+  })();
+  </script>
+
 </body>
 </html>`;
       const win = window.open("", "_blank");
