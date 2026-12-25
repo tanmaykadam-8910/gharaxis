@@ -196,3 +196,15 @@
 - Matches the matte black acrylic + metallic gold aesthetic with 4 corner screws, large Flat No, Owner Name, Flat ID, and a crisp **5×5 cm** QR code (**no society name or logo**).
 - Flat owners can self-edit and download **SVG**, **HD PNG**, or **Print** directly.
 - Bumped service worker cache to `gharaxis-pwa-v55`.
+
+## v50: Society-Scoped Vendors, Flat Add with Starting Day, Fake Flat Ban/Penalty & Pinned Features
+- **Society-Scoped Vendor ID Assignment:** Super Admin assigns each vendor (`DLY-xxx`) to a specific `societyId` so each society identifies its approved vendors by ID.
+- **Flat Self-Add with Starting Day:** Residents look up and add an approved society vendor directly from their portal with a mandatory **Starting Day**.
+- **Fake Flat Ban & Penalty Unblock:** Secretary / Super Admin can ban a flat for fake requests with a configurable **Penalty ₹**; flat is automatically unblocked after penalty payment.
+- **Pinned Features:** Added **Pinned Features** bar for both **Secretary (Admin)** and **Flat (Member)** portals with **Manage Pins** toggle.
+- Bumped service worker cache to `gharaxis-pwa-v56`.
+
+## v51: Auto-Sync for Super Admin Unblock & Vendor Subscription Status
+- Added live `storage` event listener and Firestore `onSnapshot` listener for `flatBans` and `gharaxis_vendor_subscriptions_v1` in `index.html`.
+- When Super Admin unblocks a flat or activates/extends a vendor, the Flat portal updates immediately without manual reload.
+- Bumped service worker cache to `gharaxis-pwa-v57`.

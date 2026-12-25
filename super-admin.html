@@ -5683,6 +5683,108 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
   })();
   </script>
 
+
+  <section id="gx-sa-v50-panel" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+      <div>
+        <h2 class="text-base font-black text-amber-300">🏢 Society-wise Vendor Assignment &amp; Flat Ban / Penalty Control</h2>
+        <p class="text-xs text-slate-300">Pratek vendor tya tya Society ID la assign kara (Vendor ID takun society la samjel). Fake flat request sathi Ban + Penalty ₹ lavun penalty bharalyavar Unblock kara.</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold">v50</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <!-- Assign Vendor to Society -->
+      <form id="gx-sa-v50-assign-form" class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2.5 text-slate-900">
+        <p class="text-sm font-black text-cyan-300">🔗 Assign Vendor ID to Society</p>
+        <input name="societyId" required placeholder="Society ID (e.g. SOC-HADAPSAR-01)" value="SOC-HADAPSAR-01" class="w-full px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+        <input name="dailyId" required placeholder="Vendor ID (e.g. DLY-001)" value="DLY-001" class="w-full px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+        <input name="name" required placeholder="Vendor Name (e.g. Patil Dairy)" class="w-full px-3 py-2 rounded-xl bg-white font-bold" />
+        <button type="submit" class="w-full px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black">Assign Vendor to Society</button>
+      </form>
+
+      <!-- Ban Flat with Penalty -->
+      <form id="gx-sa-v50-ban-form" class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2.5 text-slate-900">
+        <p class="text-sm font-black text-rose-300">🚫 Fake Flat Ban &amp; Penalty</p>
+        <input name="flatNo" required placeholder="Flat No (e.g. A-101)" class="w-full px-3 py-2 rounded-xl bg-white font-bold" />
+        <input name="penalty" type="number" required value="500" placeholder="Penalty Amount (₹)" class="w-full px-3 py-2 rounded-xl bg-white font-bold" />
+        <input name="reason" placeholder="Reason (e.g. Fake Vendor Request)" value="Fake vendor request" class="w-full px-3 py-2 rounded-xl bg-white" />
+        <button type="submit" class="w-full px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">Ban Flat &amp; Set Penalty</button>
+      </form>
+    </div>
+
+    <div id="gx-sa-v50-bans-list" class="space-y-2 text-xs"></div>
+  </section>
+
+  <script id="gx-sa-v50-script">
+  (function initSaV50() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_BANS = "gharaxis_flat_bans_v1";
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function renderBans() {
+      const box = document.getElementById("gx-sa-v50-bans-list");
+      if (!box) return;
+      const bans = Object.values(load(KEY_BANS, {}));
+      if (!bans.length) {
+        box.innerHTML = `<p class="text-slate-400">No banned flats right now.</p>`;
+        return;
+      }
+      box.innerHTML = bans.map((b) => `
+        <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong class="text-white">Flat ${esc(b.flatNo)}</strong> — <span class="font-bold ${b.status === "BANNED" ? "text-rose-400" : "text-emerald-400"}">${esc(b.status)}</span>
+            • Penalty: ₹${esc(b.penalty)} • ${esc(b.reason || "-")}
+          </div>
+          <button type="button" data-sa-unban="${esc(b.flatNo)}" class="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">Unblock (Penalty Paid)</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-sa-unban]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const all = load(KEY_BANS, {});
+          if (all[btn.dataset.saUnban]) {
+            all[btn.dataset.saUnban].status = "ACTIVE";
+            save(KEY_BANS, all);
+            renderBans();
+          }
+        });
+      });
+    }
+
+    document.getElementById("gx-sa-v50-assign-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const vendors = load(KEY_VENDORS);
+      const id = String(fd.get("dailyId") || "").trim().toUpperCase();
+      const soc = String(fd.get("societyId") || "").trim().toUpperCase();
+      const existing = vendors.find((v) => v.dailyId === id);
+      if (existing) {
+        existing.societyId = soc;
+      } else {
+        vendors.push({ dailyId: id, societyId: soc, name: String(fd.get("name") || "").trim(), category: "Daily Vendor", phone: "", pin: "1234", items: [], flats: "All" });
+      }
+      save(KEY_VENDORS, vendors);
+      alert(`Vendor ${id} assigned to Society ${soc}`);
+      e.target.reset();
+    });
+
+    document.getElementById("gx-sa-v50-ban-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const f = String(fd.get("flatNo") || "").trim().toUpperCase();
+      const all = load(KEY_BANS, {});
+      all[f] = { flatNo: f, status: "BANNED", penalty: Number(fd.get("penalty") || 500), reason: String(fd.get("reason") || "Fake vendor request"), bannedAt: new Date().toISOString() };
+      save(KEY_BANS, all);
+      e.target.reset();
+      renderBans();
+    });
+
+    renderBans();
+  })();
+  </script>
+
 </body>
 </html>`;
       const win = window.open("", "_blank");

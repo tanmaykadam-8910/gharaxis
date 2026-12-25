@@ -12235,6 +12235,287 @@
   })();
   </script>
 
+
+  <script id="gx-v50-society-vendor-pin">
+  (function initV50() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_FLAT_SUBS = "gharaxis_flat_vendor_subs_v1";
+    const KEY_BANS = "gharaxis_flat_bans_v1";
+    const KEY_PINS = "gharaxis_pinned_features_v1";
+
+    const today = () => new Date().toISOString().slice(0, 10);
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "SOC-HADAPSAR-01";
+    }
+    function getRole() {
+      return (window.state && window.state.role) || "member";
+    }
+    function getFlatNo() {
+      return ((window.state && window.state.user && window.state.user.flatNo) || "A-101").toUpperCase();
+    }
+    function syncFs(col, id, data) {
+      try {
+        if (window.db && window.firebase && window.firebase.firestore) {
+          window.db.collection("societies").doc(getSocietyId()).collection(col).doc(id).set(data, { merge: true });
+        }
+      } catch (_) {}
+    }
+
+    // ---- Feature Pinning (Secretary & Flat) ----
+    const AVAILABLE_FEATURES = [
+      { id: "daily_qr", label: "🥛 Daily Vendor & QR", target: "#gx-daily-vendor-modal" },
+      { id: "worker_qr", label: "🪪 Worker ID & QR", target: "#gx-worker-id-modal" },
+      { id: "flat_plate", label: "✨ Flat Number Plate", target: "#gx-daily-vendor-modal" },
+      { id: "alerts", label: "🔔 Bell / Alerts", target: "#alert-center-modal" },
+      { id: "suite500", label: "✨ 500+ Smart Suite", target: "#gx-open-500-suite-btn" },
+      { id: "flats", label: "🏠 Registered Flats", target: "#open-flat-settings-btn" },
+    ];
+
+    function renderPinnedBar() {
+      const main = document.querySelector("main") || document.body;
+      let bar = document.getElementById("gx-v50-pinned-bar");
+      if (!bar) {
+        bar = document.createElement("section");
+        bar.id = "gx-v50-pinned-bar";
+        bar.className = "max-w-4xl mx-auto px-3 sm:px-4 pt-3 no-print";
+        main.prepend(bar);
+      }
+      const roleKey = getRole() === "admin" ? "admin" : "member";
+      const allPins = load(KEY_PINS, { admin: ["daily_qr", "worker_qr", "flats"], member: ["daily_qr", "flat_plate", "alerts"] });
+      const pinnedIds = Array.isArray(allPins[roleKey]) ? allPins[roleKey] : [];
+
+      const chips = pinnedIds.map((pid) => {
+        const f = AVAILABLE_FEATURES.find((x) => x.id === pid);
+        if (!f) return "";
+        return `<button type="button" data-open-pin="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-[11px] shadow-xs shrink-0">📌 ${esc(f.label)}</button>`;
+      }).join("");
+
+      bar.innerHTML = `
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-black text-slate-700 mr-1">Pinned (${roleKey === "admin" ? "Secretary" : "Flat"}):</span>
+            ${chips || `<span class="text-[11px] text-slate-400">No features pinned yet.</span>`}
+          </div>
+          <button type="button" id="gx-v50-edit-pins-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] border border-slate-300">⚙️ Manage Pins</button>
+        </div>
+        <div id="gx-v50-pins-editor" class="hidden mt-2 p-3 rounded-2xl bg-slate-900 text-white border border-slate-700 flex flex-wrap gap-2 text-[11px]">
+          ${AVAILABLE_FEATURES.map((f) => {
+            const on = pinnedIds.includes(f.id);
+            return `<button type="button" data-toggle-pin="${esc(f.id)}" class="px-2.5 py-1.5 rounded-lg font-bold border ${on ? "bg-amber-400 text-slate-950 border-amber-300" : "bg-slate-800 text-slate-200 border-slate-600"}">${on ? "📌 " : "+ "}${esc(f.label)}</button>`;
+          }).join("")}
+        </div>
+      `;
+
+      bar.querySelector("#gx-v50-edit-pins-btn")?.addEventListener("click", () => {
+        bar.querySelector("#gx-v50-pins-editor")?.classList.toggle("hidden");
+      });
+      bar.querySelectorAll("[data-toggle-pin]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.togglePin;
+          const next = load(KEY_PINS, { admin: [], member: [] });
+          const cur = Array.isArray(next[roleKey]) ? next[roleKey] : [];
+          next[roleKey] = cur.includes(pid) ? cur.filter((x) => x !== pid) : [...cur, pid];
+          save(KEY_PINS, next);
+          renderPinnedBar();
+        });
+      });
+      bar.querySelectorAll("[data-open-pin]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.openPin;
+          if (pid === "daily_qr") document.getElementById("gx-daily-vendor-modal")?.classList.remove("hidden");
+          else if (pid === "worker_qr") document.getElementById("gx-worker-id-modal")?.classList.remove("hidden");
+          else if (pid === "flat_plate") {
+            document.getElementById("gx-daily-vendor-modal")?.classList.remove("hidden");
+            setTimeout(() => document.querySelector('[data-daily-tab="flatqr"]')?.click(), 80);
+          } else if (pid === "alerts") document.getElementById("alert-center-modal")?.classList.remove("hidden");
+          else if (pid === "suite500") document.getElementById("gx-open-500-suite-btn")?.click();
+          else if (pid === "flats") document.getElementById("open-flat-settings-btn")?.click();
+        });
+      });
+    }
+
+    // ---- Flat Vendor Portal: Lookup by Vendor ID + Add with Starting Day + Ban/Penalty Status ----
+    function injectFlatVendorUi() {
+      const panel = document.getElementById("gx-dt-panel-flat");
+      if (!panel || document.getElementById("gx-v50-flat-vendor-box")) return;
+
+      const box = document.createElement("div");
+      box.id = "gx-v50-flat-vendor-box";
+      box.className = "p-4 rounded-2xl bg-slate-900 text-white border border-slate-700 space-y-3 mb-3";
+      panel.prepend(box);
+
+      function renderFlatVendorBox() {
+        const soc = getSocietyId();
+        const flatNo = getFlatNo();
+        const bans = load(KEY_BANS, {});
+        const ban = bans[flatNo];
+        const vendors = load(KEY_VENDORS).filter((v) => !v.societyId || v.societyId === soc);
+        const flatSubs = load(KEY_FLAT_SUBS).filter((s) => s.flatNo === flatNo);
+
+        const banBanner = ban && ban.status === "BANNED"
+          ? `<div class="p-3 rounded-xl bg-rose-600/20 border border-rose-500 text-rose-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>🚫 Flat ${esc(flatNo)} BANNED (Fake/Misuse):</strong> ${esc(ban.reason || "Fake vendor request")} • Penalty Due: <strong>₹${esc(ban.penalty || 500)}</strong>
+              </div>
+              <button type="button" id="gx-v50-pay-penalty-btn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px]">💳 Pay Penalty ₹${esc(ban.penalty || 500)} &amp; Unblock</button>
+            </div>`
+          : `<div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold">✅ Flat ${esc(flatNo)} Status: ACTIVE (Society: ${esc(soc)})</div>`;
+
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-black text-cyan-300">🏠 Flat Vendor Portal (Add by Vendor ID + Starting Day)</p>
+              <p class="text-[11px] text-slate-300">Society approved Vendor ID (e.g. DLY-001) takun direct flat la add kara. Starting Day compulsory aahe.</p>
+            </div>
+          </div>
+          ${banBanner}
+          <form id="gx-v50-flat-add-vendor-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs text-slate-900">
+            <input id="gx-v50-vid-inp" name="vendorId" required placeholder="Vendor ID (e.g. DLY-001)" class="px-3 py-2 rounded-xl bg-white font-mono uppercase font-bold" />
+            <input id="gx-v50-start-inp" name="startDate" type="date" required value="${today()}" class="px-3 py-2 rounded-xl bg-white font-bold" />
+            <input id="gx-v50-flat-inp" name="flatNo" value="${esc(flatNo)}" placeholder="Flat No" class="px-3 py-2 rounded-xl bg-white font-bold" />
+            <button type="submit" ${ban && ban.status === "BANNED" ? "disabled" : ""} class="px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 text-slate-950 font-black">➕ Add Vendor to Flat</button>
+          </form>
+          <div id="gx-v50-vendor-lookup-info" class="text-[11px] text-amber-300 font-bold"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <div class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+              <p class="font-black text-cyan-300 mb-1">Society Approved Vendors (${vendors.length})</p>
+              ${vendors.length ? vendors.map((v) => `<div class="py-0.5"><span class="font-mono text-amber-300">${esc(v.dailyId)}</span> — ${esc(v.name)} (${esc(v.category)})</div>`).join("") : `<p class="text-slate-400">No vendors assigned to ${esc(soc)} yet.</p>`}
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+              <p class="font-black text-emerald-300 mb-1">Your Active Flat Vendors (${flatSubs.length})</p>
+              ${flatSubs.length ? flatSubs.map((s) => `<div class="py-0.5"><span class="font-mono text-emerald-300">${esc(s.vendorId)}</span> — Starts: <strong>${esc(s.startDate)}</strong></div>`).join("") : `<p class="text-slate-400">No vendor linked to this flat yet.</p>`}
+            </div>
+          </div>
+          ${getRole() === "admin" || getRole() === "superadmin" ? `
+          <div class="pt-2 border-t border-slate-700 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-rose-300">Secretary / Admin Ban Control:</span>
+            <input id="gx-v50-ban-flat" placeholder="Flat (e.g. A-101)" value="${esc(flatNo)}" class="px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold w-28" />
+            <input id="gx-v50-ban-pen" type="number" placeholder="Penalty ₹" value="500" class="px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold w-24" />
+            <button type="button" id="gx-v50-ban-btn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black">🚫 Ban Flat (Fake)</button>
+            <button type="button" id="gx-v50-unban-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black">✅ Unblock Flat</button>
+          </div>` : ""}
+        `;
+
+        box.querySelector("#gx-v50-vid-inp")?.addEventListener("input", (e) => {
+          const id = e.target.value.trim().toUpperCase();
+          const match = load(KEY_VENDORS).find((v) => v.dailyId === id);
+          const info = box.querySelector("#gx-v50-vendor-lookup-info");
+          if (info) {
+            info.textContent = match
+              ? `✅ Found: ${match.name} (${match.category}) • Society: ${match.societyId || soc}`
+              : (id ? `ℹ️ Vendor ID "${id}" not found in society list.` : "");
+          }
+        });
+
+        box.querySelector("#gx-v50-flat-add-vendor-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const vid = String(fd.get("vendorId") || "").trim().toUpperCase();
+          const startDate = String(fd.get("startDate") || today());
+          const fNo = String(fd.get("flatNo") || flatNo).trim().toUpperCase();
+          const subs = load(KEY_FLAT_SUBS);
+          const rec = { id: "fsub_" + Date.now(), societyId: soc, flatNo: fNo, vendorId: vid, startDate, createdAt: new Date().toISOString() };
+          subs.push(rec);
+          save(KEY_FLAT_SUBS, subs);
+          syncFs("flatVendorSubscriptions", rec.id, rec);
+          renderFlatVendorBox();
+        });
+
+        box.querySelector("#gx-v50-pay-penalty-btn")?.addEventListener("click", () => {
+          const next = load(KEY_BANS, {});
+          if (next[flatNo]) {
+            next[flatNo].status = "ACTIVE";
+            next[flatNo].paidAt = new Date().toISOString();
+            save(KEY_BANS, next);
+            syncFs("flatBans", flatNo, next[flatNo]);
+            renderFlatVendorBox();
+          }
+        });
+
+        box.querySelector("#gx-v50-ban-btn")?.addEventListener("click", () => {
+          const f = String(box.querySelector("#gx-v50-ban-flat")?.value || "").trim().toUpperCase();
+          const p = Number(box.querySelector("#gx-v50-ban-pen")?.value || 500);
+          if (!f) return;
+          const next = load(KEY_BANS, {});
+          next[f] = { flatNo: f, status: "BANNED", penalty: p, reason: "Fake vendor entry / misuse", bannedAt: new Date().toISOString() };
+          save(KEY_BANS, next);
+          syncFs("flatBans", f, next[f]);
+          renderFlatVendorBox();
+        });
+
+        box.querySelector("#gx-v50-unban-btn")?.addEventListener("click", () => {
+          const f = String(box.querySelector("#gx-v50-ban-flat")?.value || "").trim().toUpperCase();
+          if (!f) return;
+          const next = load(KEY_BANS, {});
+          if (next[f]) {
+            next[f].status = "ACTIVE";
+            save(KEY_BANS, next);
+            syncFs("flatBans", f, next[f]);
+            renderFlatVendorBox();
+          }
+        });
+      }
+
+      renderFlatVendorBox();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.dataset?.dailyTab === "flat" || e.target?.closest?.("#gx-tab-open-daily-btn") || e.target?.closest?.("#gx-mobile-open-daily-btn")) {
+        setTimeout(injectFlatVendorUi, 100);
+      }
+    });
+
+    renderPinnedBar();
+    injectFlatVendorUi();
+  })();
+  </script>
+
+
+  <script id="gx-v51-live-unblock-sync">
+  (function initV51LiveUnblockSync() {
+    function refreshFlatStatusUI() {
+      const box = document.getElementById("gx-v50-flat-vendor-box");
+      if (!box) return;
+      // Trigger re-render by re-opening the flat tab handler if visible
+      const flatTabBtn = document.querySelector('[data-daily-tab="flat"]');
+      const flatPanel = document.getElementById("gx-dt-panel-flat");
+      if (flatPanel && !flatPanel.classList.contains("hidden")) {
+        const event = new CustomEvent("gx-v51-status-refresh");
+        document.dispatchEvent(event);
+      }
+    }
+
+    // Cross-tab / same-device instant sync when Super Admin clicks Unblock or Activate
+    window.addEventListener("storage", (e) => {
+      if (e.key === "gharaxis_flat_bans_v1" || e.key === "gharaxis_vendor_subscriptions_v1") {
+        refreshFlatStatusUI();
+        if (typeof showToast === "function") {
+          showToast(e.key === "gharaxis_flat_bans_v1" ? "Flat Ban/Unblock status updated ✓" : "Vendor Subscription status updated ✓");
+        }
+      }
+    });
+
+    // Optional Firestore real-time listener if Firebase is initialized
+    try {
+      if (window.db && window.firebase && window.firebase.firestore) {
+        const socId = (window.state && window.state.society && window.state.society.id) || "SOC-HADAPSAR-01";
+        window.db.collection("societies").doc(socId).collection("flatBans").onSnapshot((snap) => {
+          const all = {};
+          snap.forEach((doc) => { all[doc.id] = doc.data(); });
+          if (Object.keys(all).length) {
+            try { localStorage.setItem("gharaxis_flat_bans_v1", JSON.stringify(all)); } catch (_) {}
+            refreshFlatStatusUI();
+          }
+        }, () => {});
+      }
+    } catch (_) {}
+  })();
+  </script>
+
 </body></html>`);
       win.document.close();
     }

@@ -172,4 +172,11 @@ service cloud.firestore {
     match /societies/{societyId}/anprVehicles/{vehId} {
       allow read, write: if isSignedIn();
     }
+
+    match /societies/{societyId}/flatVendorSubscriptions/{subId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/flatBans/{flatNo} {
+      allow read, write: if isSignedIn();
+    }
 }
