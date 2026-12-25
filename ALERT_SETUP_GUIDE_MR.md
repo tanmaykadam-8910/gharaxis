@@ -144,3 +144,13 @@
 - Added **🌐 Language**, **🔔 Bell / Alerts**, and **🎤 Mic / Voice** quick buttons inside **Mobile Settings & Quick Suite** (`#more-menu-modal`).
 - Wired directly to existing app controls (`#gx-lang-toggle-btn` / `#lang-switcher`, `#header-alert-btn` / `#alert-center-modal`, and `#header-voice-btn`).
 - Bumped service worker cache to `gharaxis-pwa-v46`.
+
+## v41: Fixed Non-Collapsing Top Settings Strip
+- Replaced the wrapped secondary bar under `<header>` with `#gx-top-settings-bar` (`overflow-x-auto whitespace-nowrap`, never collapses).
+- Added `#gx-settings-tab-strip` at the top of `renderFlatSettingsTab()` with all 7 controls: ✨ 500+ Suite, 🪪 Worker QR, 🏠 Flats, 🌐 Language, 🔔 Bell / Alerts, 🎤 Mic / Voice, and 👴 Senior Care: A+ ON/OFF.
+- Bumped service worker cache to `gharaxis-pwa-v47`.
+
+## v42: Worker ID Card Download (PNG/SVG) & Print Actions
+- Added **⬇️ Download ID Card** and **🖨️ Print Card** buttons to every generated worker card in `#gx-worker-cards-grid`.
+- Auto-switches to the **Digital ID Cards** tab right after submitting `#gx-worker-allot-form` so the newly generated card is immediately visible.
+- Bumped service worker cache to `gharaxis-pwa-v48`.

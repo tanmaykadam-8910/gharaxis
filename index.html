@@ -343,25 +343,21 @@
         </button>
         </div>
       </div>
-          <div class="max-w-4xl mx-auto px-4 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] no-print">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="gx-open-500-suite-btn" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold shadow-xs hover:bg-amber-300">
-            ✨ 500+ Smart Suite &amp; Tools
-          </button>
-          <button type="button" id="gx-open-worker-id-btn" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-extrabold shadow-xs hover:bg-sky-300">
-            🪪 Worker ID &amp; QR
-          </button>
-          <button type="button" id="gx-senior-okay-btn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 text-white font-bold hover:bg-emerald-500">
-            💚 Senior Check-In ("I'm Okay")
-          </button>
-          <button type="button" id="gx-font-scale-btn" class="px-2.5 py-1 rounded-lg bg-white/10 text-white font-semibold hover:bg-white/20">
-            A+ Large Text
+          <div id="gx-top-settings-bar" class="w-full bg-slate-950/95 border-t border-white/15 px-3 py-2 no-print overflow-x-auto">
+        <div class="max-w-4xl mx-auto flex items-center gap-2 whitespace-nowrap min-w-max">
+          <span class="px-2.5 py-1.5 rounded-lg bg-white/10 text-amber-300 font-black text-[11px] shrink-0">⚙️ Settings</span>
+          <button type="button" id="gx-top-open-500-btn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0">✨ 500+ Suite</button>
+          <button type="button" id="gx-top-open-worker-btn" class="px-3 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-[11px] shrink-0">🪪 Worker QR</button>
+          <button type="button" id="gx-top-open-flats-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-[11px] border border-white/15 shrink-0">🏠 Flats</button>
+          <button type="button" id="gx-top-open-lang-btn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] shrink-0">🌐 Language</button>
+          <button type="button" id="gx-top-open-bell-btn" class="px-3 py-1.5 rounded-lg bg-orange-400 hover:bg-orange-300 text-slate-950 font-extrabold text-[11px] shrink-0">🔔 Bell / Alerts</button>
+          <button type="button" id="gx-top-open-mic-btn" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-[11px] shrink-0">🎤 Mic / Voice</button>
+          <button type="button" id="gx-top-senior-a-plus-btn" class="px-3 py-1.5 rounded-lg bg-amber-300 hover:bg-amber-200 text-slate-950 font-extrabold text-[11px] shrink-0">
+            👴 Senior Care: <span id="gx-top-senior-state">OFF</span>
           </button>
         </div>
-        <input id="gx-global-quick-search" type="search" placeholder="🔍 Quick search flat, bill, vehicle, notice..."
-          class="w-full sm:w-64 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-white placeholder-slate-300 text-[11px] focus:outline-none focus:bg-white/20" />
       </div>
-</header>
+    </header>
 
     <!-- Top Shops Bar (Always Accessible at Top) -->
     <div id="top-shops-bar" class="hidden max-w-4xl w-full mx-auto px-4 pt-2.5 no-print"></div>
@@ -2594,6 +2590,22 @@
           <p class="text-[11px] text-indigo-200">Managed by App Super Admin only (${rzpLive ? "Active Key Linked" : "Demo Mode"}).</p>
         </section>` : ""}
         <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div id="gx-settings-tab-strip" class="p-3 rounded-xl bg-slate-900 text-white space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black tracking-wide">⚙️ Settings Quick Controls (Always Expanded)</span>
+              <button type="button" id="gx-tab-senior-a-plus-btn" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0">
+                👴 Senior Care: <span id="gx-tab-senior-state">OFF</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+              <button type="button" id="gx-tab-open-500-btn" class="px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-left">✨ 500+ Suite</button>
+              <button type="button" id="gx-tab-open-worker-btn" class="px-3 py-2 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-left">🪪 Worker QR</button>
+              <button type="button" id="gx-tab-open-flats-btn" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-extrabold text-left border border-white/15">🏠 Flats</button>
+              <button type="button" id="gx-tab-open-lang-btn" class="px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-left">🌐 Language</button>
+              <button type="button" id="gx-tab-open-bell-btn" class="px-3 py-2 rounded-lg bg-orange-400 text-slate-950 font-extrabold text-left">🔔 Bell / Alerts</button>
+              <button type="button" id="gx-tab-open-mic-btn" class="px-3 py-2 rounded-lg bg-rose-500 text-white font-extrabold text-left">🎤 Mic / Voice</button>
+            </div>
+          </div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Maharashtra CHS Bye-Law Billing</h2>
@@ -11032,6 +11044,202 @@
     });
 
     applySeniorMode(isSeniorEnabled());
+  })();
+  </script>
+
+
+  <script id="gx-top-settings-v41">
+  (function initTopSettingsV41() {
+    const SENIOR_KEY = "gharaxis_senior_care_a_plus_v1";
+    function getSenior() {
+      try { return localStorage.getItem(SENIOR_KEY) === "1"; } catch (_) { return false; }
+    }
+    function syncSeniorBadges(enabled) {
+      try { localStorage.setItem(SENIOR_KEY, enabled ? "1" : "0"); } catch (_) {}
+      document.documentElement.classList.toggle("gx-senior-a-plus", !!enabled);
+      const label = enabled ? "A+ ON" : "OFF";
+      ["gx-senior-a-plus-state", "gx-top-senior-state", "gx-tab-senior-state"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = label;
+      });
+      ["gx-mobile-senior-a-plus-btn", "gx-top-senior-a-plus-btn", "gx-tab-senior-a-plus-btn"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = enabled
+          ? "px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] shrink-0"
+          : "px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0";
+      });
+    }
+    function bindAction(ids, handler) {
+      ids.forEach((id) => {
+        document.addEventListener("click", (e) => {
+          if (e.target && (e.target.id === id || e.target.closest("#" + id))) {
+            handler();
+          }
+        });
+      });
+    }
+    bindAction(["gx-top-open-500-btn", "gx-tab-open-500-btn"], () => {
+      document.getElementById("gx-open-500-suite-btn")?.click();
+    });
+    bindAction(["gx-top-open-worker-btn", "gx-tab-open-worker-btn"], () => {
+      document.getElementById("gx-open-worker-id-btn")?.click();
+    });
+    bindAction(["gx-top-open-flats-btn", "gx-tab-open-flats-btn"], () => {
+      document.getElementById("open-flat-settings-btn")?.click();
+    });
+    bindAction(["gx-top-open-lang-btn", "gx-tab-open-lang-btn"], () => {
+      const t = document.getElementById("gx-lang-toggle-btn");
+      const s = document.getElementById("lang-switcher");
+      if (t) t.click();
+      else if (s) { s.scrollIntoView({ behavior: "smooth", block: "center" }); s.focus(); }
+    });
+    bindAction(["gx-top-open-bell-btn", "gx-tab-open-bell-btn"], () => {
+      const b = document.getElementById("header-alert-btn");
+      const m = document.getElementById("alert-center-modal");
+      if (b) b.click();
+      else if (m) m.classList.remove("hidden");
+    });
+    bindAction(["gx-top-open-mic-btn", "gx-tab-open-mic-btn"], () => {
+      document.getElementById("header-voice-btn")?.click();
+    });
+    bindAction(["gx-top-senior-a-plus-btn", "gx-tab-senior-a-plus-btn"], () => {
+      syncSeniorBadges(!getSenior());
+    });
+    syncSeniorBadges(getSenior());
+  })();
+  </script>
+
+
+  <script id="gx-worker-card-actions-v42">
+  (function initWorkerCardActionsV42() {
+    function downloadWorkerCard(w) {
+      if (!w) return;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" viewBox="0 0 640 380">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="380" rx="24" fill="url(#bg)"/>
+          <rect x="24" y="24" width="592" height="332" rx="18" fill="#ffffff"/>
+          <rect x="24" y="24" width="592" height="72" rx="18" fill="#0f172a"/>
+          <text x="48" y="68" fill="#fbbf24" font-family="Arial, sans-serif" font-size="26" font-weight="bold">GHARAXIS WORKER ID CARD</text>
+          <text x="592" y="68" text-anchor="end" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="22" font-weight="bold">${String(w.workerId || "")}</text>
+          <text x="48" y="148" fill="#0f172a" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${String(w.name || "")}</text>
+          <text x="48" y="186" fill="#4f46e5" font-family="Arial, sans-serif" font-size="22" font-weight="bold">${String(w.role || "")}</text>
+          <text x="48" y="226" fill="#334155" font-family="Arial, sans-serif" font-size="20">Phone: ${String(w.phone || "-")}</text>
+          <text x="48" y="262" fill="#334155" font-family="Arial, sans-serif" font-size="20">Flats: ${String(w.flats || "All")}</text>
+          <rect x="430" y="122" width="160" height="160" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="510" y="196" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="20" font-weight="bold">QR CODE</text>
+          <text x="510" y="228" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="16">${String(w.workerId || "")}</text>
+          <text x="48" y="330" fill="#64748b" font-family="Arial, sans-serif" font-size="16">Society Verification Pass • Scan at Gate for In/Out</text>
+        </svg>
+      `.trim();
+
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 640;
+          canvas.height = 380;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(function (pngBlob) {
+            const dlUrl = URL.createObjectURL(pngBlob || blob);
+            const a = document.createElement("a");
+            a.href = dlUrl;
+            a.download = `${w.workerId || "worker"}-ID-Card.${pngBlob ? "png" : "svg"}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+          }, "image/png");
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = function () {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${w.workerId || "worker"}-ID-Card.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+      img.src = url;
+    }
+
+    function enhanceWorkerCardsGrid() {
+      const grid = document.getElementById("gx-worker-cards-grid");
+      if (!grid) return;
+      const workers = Array.isArray(window.state?.workers) ? window.state.workers : [];
+      const cards = grid.children;
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (!card || card.querySelector(".gx-card-dl-btn")) continue;
+        const text = card.textContent || "";
+        const match = text.match(/WRK-[A-Za-z0-9_-]+/);
+        const wid = match ? match[0] : `WRK-${i + 1}`;
+        const w = workers.find((item) => item.workerId === wid) || {
+          workerId: wid,
+          name: text.split("\n")[0]?.trim() || "Worker",
+          role: "Society Staff",
+          phone: "",
+          flats: "All"
+        };
+        const bar = document.createElement("div");
+        bar.className = "mt-2 pt-2 border-t border-slate-200 flex flex-wrap gap-2";
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "gx-card-dl-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]";
+        dlBtn.textContent = "⬇️ Download ID Card";
+        dlBtn.addEventListener("click", () => downloadWorkerCard(w));
+
+        const prBtn = document.createElement("button");
+        prBtn.type = "button";
+        prBtn.className = "gx-card-pr-btn px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px]";
+        prBtn.textContent = "🖨️ Print Card";
+        prBtn.addEventListener("click", () => {
+          if (typeof window.printWorkerIdCard === "function") {
+            window.printWorkerIdCard(w);
+          } else {
+            window.print();
+          }
+        });
+
+        bar.appendChild(dlBtn);
+        bar.appendChild(prBtn);
+        card.appendChild(bar);
+      }
+    }
+
+    const form = document.getElementById("gx-worker-allot-form");
+    if (form) {
+      form.addEventListener("submit", () => {
+        setTimeout(() => {
+          const cardsTab = document.querySelector('[data-wt-tab="cards"]');
+          if (cardsTab) cardsTab.click();
+          enhanceWorkerCardsGrid();
+        }, 350);
+      });
+    }
+
+    const observer = new MutationObserver(() => enhanceWorkerCardsGrid());
+    const gridEl = document.getElementById("gx-worker-cards-grid");
+    if (gridEl) observer.observe(gridEl, { childList: true, subtree: true });
+
+    document.addEventListener("click", (e) => {
+      if (e.target && (e.target.id === "gx-top-open-worker-btn" || e.target.id === "gx-mobile-open-worker-btn" || e.target.id === "gx-tab-open-worker-btn" || e.target.id === "gx-open-worker-id-btn")) {
+        setTimeout(enhanceWorkerCardsGrid, 200);
+      }
+    });
   })();
   </script>
 
