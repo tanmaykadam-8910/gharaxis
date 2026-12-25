@@ -208,3 +208,15 @@
 - Added live `storage` event listener and Firestore `onSnapshot` listener for `flatBans` and `gharaxis_vendor_subscriptions_v1` in `index.html`.
 - When Super Admin unblocks a flat or activates/extends a vendor, the Flat portal updates immediately without manual reload.
 - Bumped service worker cache to `gharaxis-pwa-v57`.
+
+## v52: QA Fix Pack (Login-Gated Pins, Reliable QR Modals & Instant Bill Generator)
+- Fixed **Pinned Features bar** (`#gx-v50-pinned-bar`) so it stays hidden before login and appears only when a user/owner is logged in.
+- Added capture-phase click handlers (`gx-v52-qa-fixes`) ensuring **Daily Vendor QR** and **Worker ID QR** modals open reliably from Settings, Menu, and Watchman Gate buttons.
+- Added **Generate Bill** (with Bill No, Qty, Total Sell, Paid, Pending, and Print/Save PDF), **Send WhatsApp**, and **Mark Paid** inside Daily Vendor → Logs.
+- Bumped service worker cache to `gharaxis-pwa-v58`.
+
+## v53: Vendor/Shop Online Bills, Razorpay Pay & Side-by-Side Society Notifications/Vendors
+- Added **Online Bill & Razorpay Pay** inside Daily Vendor Portal → Logs (per-society Razorpay Key ID, Send Online Bill to flat, Pay Online via Razorpay Checkout).
+- Automatically scopes vendors and bills to the active society (no manual Society ID entry required).
+- Added **Side-by-Side Panel** showing **Features** alongside **Society Notifications & Approved Vendors** (visible only when logged in).
+- Updated `firestore.rules` (`vendorOnlineBills`, `vendorRazorpayConfig`) and bumped service worker cache to `gharaxis-pwa-v59`.

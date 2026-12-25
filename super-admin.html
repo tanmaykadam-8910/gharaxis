@@ -5785,6 +5785,39 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
   })();
   </script>
 
+
+  <section id="gx-sa-v53-panel" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+      <div>
+        <h2 class="text-base font-black text-emerald-300">Side-by-Side: Society Features | Notifications &amp; Vendors</h2>
+        <p class="text-xs text-slate-300">Every society has its own isolated vendor list &amp; Razorpay online bill settings (no manual Society ID typing).</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">v53 Live</span>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+      <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2">
+        <p class="text-sm font-black text-cyan-300">Active Society Controls</p>
+        <p class="text-slate-300">Vendors added in this society stay separated from other societies automatically. Razorpay Key ID enables instant online payment for residents.</p>
+      </div>
+      <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2">
+        <p class="text-sm font-black text-amber-300">Society Notifications &amp; Vendors</p>
+        <div id="gx-sa-v53-vendor-list" class="space-y-1.5 text-slate-200"></div>
+      </div>
+    </div>
+  </section>
+  <script id="gx-sa-v53-script">
+  (function() {
+    const box = document.getElementById("gx-sa-v53-vendor-list");
+    if (!box) return;
+    try {
+      const vendors = JSON.parse(localStorage.getItem("gharaxis_daily_vendors_v1") || "[]");
+      box.innerHTML = vendors.length
+        ? vendors.map((v) => `<div class="p-2 rounded-lg bg-slate-900 border border-slate-700 flex justify-between"><span><strong>${v.name}</strong> (${v.category || "Vendor"})</span><span class="font-mono text-cyan-300">${v.dailyId || ""}</span></div>`).join("")
+        : `<p class="text-slate-400">No vendors registered yet.</p>`;
+    } catch (_) {}
+  })();
+  </script>
+
 </body>
 </html>`;
       const win = window.open("", "_blank");

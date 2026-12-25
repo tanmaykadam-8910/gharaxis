@@ -2427,6 +2427,7 @@
       const activeOrders = (state.shopOrders || []).filter((o) => (state.role === "admin" || o.flatNo === state.flatNo) && !["Delivered", "Picked Up", "Cancelled"].includes(o.status)).length;
       const isShopsActive = state.activeTab === "shops";
       bar.classList.remove("hidden");
+      bar.classList.remove("hidden");
       bar.innerHTML = `
         <div class="bg-white border ${isShopsActive ? "border-emerald-500 ring-2 ring-emerald-200" : "border-slate-200"} rounded-2xl p-2.5 shadow-sm flex items-center justify-between gap-2">
           <button type="button" data-open-shops="browse" class="flex items-center gap-2 text-left min-w-0 flex-1">
@@ -12276,8 +12277,13 @@
     ];
 
     function renderPinnedBar() {
-      const main = document.querySelector("main") || document.body;
+      const isLoggedIn = !!(window.state && (window.state.user || (window.state.role && window.state.role !== "")));
       let bar = document.getElementById("gx-v50-pinned-bar");
+      if (!isLoggedIn) {
+        if (bar) bar.classList.add("hidden");
+        return;
+      }
+      const main = document.querySelector("main") || document.body;
       if (!bar) {
         bar = document.createElement("section");
         bar.id = "gx-v50-pinned-bar";
@@ -12513,6 +12519,397 @@
         }, () => {});
       }
     } catch (_) {}
+  })();
+  </script>
+
+
+  <script id="gx-v52-qa-fixes">
+  (function initV52QaFixes() {
+    const KEY_LOGS = "gharaxis_daily_logs_v1";
+    const KEY_PAID = "gharaxis_daily_payments_v1";
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Guarantee QR modals always open cleanly on click from any Settings/Menu/Pin/Watchman button
+    function openDailyModal(tab) {
+      const m = document.getElementById("gx-daily-vendor-modal");
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.style.display = "flex";
+      if (tab) {
+        document.querySelectorAll(".gx-dt-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById("gx-dt-panel-" + tab)?.classList.remove("hidden");
+        document.querySelectorAll(".gx-daily-tab-btn").forEach((b) => {
+          const active = b.dataset.dailyTab === tab;
+          b.className = active
+            ? "gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-cyan-600 text-white"
+            : "gx-daily-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300";
+        });
+      }
+      if (tab === "logs") renderRobustBillingBox();
+    }
+
+    function openWorkerModal(tab) {
+      const m = document.getElementById("gx-worker-id-modal");
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.style.display = "flex";
+      if (tab) {
+        setTimeout(() => {
+          const tBtn = document.querySelector('[data-wt-tab="' + tab + '"]');
+          if (tBtn) tBtn.click();
+        }, 60);
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.closest?.("#gx-close-daily-vendor-btn")) {
+        const m = document.getElementById("gx-daily-vendor-modal");
+        if (m) { m.classList.add("hidden"); m.style.display = ""; }
+      }
+      if (t.closest?.("#gx-close-worker-id-btn")) {
+        const m = document.getElementById("gx-worker-id-modal");
+        if (m) { m.classList.add("hidden"); m.style.display = ""; }
+      }
+      if (t.closest?.("#gx-tab-open-daily-btn, #gx-mobile-open-daily-btn")) {
+        document.getElementById("more-menu-modal")?.classList.add("hidden");
+        openDailyModal("vendors");
+      }
+      if (t.closest?.("#gx-guard-open-daily-qr-btn")) {
+        openDailyModal("scan");
+      }
+      if (t.closest?.("#gx-tab-open-worker-btn, #gx-mobile-open-worker-btn, #gx-open-worker-id-btn")) {
+        document.getElementById("more-menu-modal")?.classList.add("hidden");
+        openWorkerModal("cards");
+      }
+      if (t.closest?.("#gx-guard-open-worker-qr-btn")) {
+        openWorkerModal("scan");
+      }
+    }, true);
+
+    // Robust Bill Generator & Summary inside Daily Vendor -> Logs tab
+    function renderRobustBillingBox() {
+      const panel = document.getElementById("gx-dt-panel-logs");
+      if (!panel) return;
+      let box = document.getElementById("gx-daily-billing-kpi-v46");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "gx-daily-billing-kpi-v46";
+        box.className = "p-4 rounded-2xl bg-slate-900 text-white space-y-3";
+        panel.prepend(box);
+      }
+      const logs = load(KEY_LOGS);
+      const payments = load(KEY_PAID);
+      const totalSell = logs.reduce((s, l) => s + Number(l.amount || 0), 0);
+      const totalQty = logs.reduce((s, l) => s + Number(l.totalQty || l.qty || 0), 0);
+      const totalEarn = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const pending = Math.max(0, totalSell - totalEarn);
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-black text-cyan-300">Daily Vendor Sales, Earnings &amp; Bill Generator</p>
+            <p class="text-[10px] text-slate-300">Total Sell, Paid, Pending &amp; Instant Generate/Send/Print Bill</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gx-v52-gen-bill-btn" class="px-3 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-[11px]">Generate Bill</button>
+            <button type="button" id="gx-v52-wa-bill-btn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px]">Send WhatsApp</button>
+            <button type="button" id="gx-v52-mark-paid-btn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px]">Mark Paid</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-slate-300">Total Qty</p><p class="text-base font-black">${totalQty}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-cyan-300">Total Sell ₹</p><p class="text-base font-black">₹${totalSell}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-emerald-300">Paid ₹</p><p class="text-base font-black">₹${totalEarn}</p></div>
+          <div class="p-2.5 rounded-xl bg-white/10"><p class="text-[10px] text-rose-300">Pending ₹</p><p class="text-base font-black">₹${pending}</p></div>
+        </div>
+        <div id="gx-v52-bill-output" class="hidden p-3 rounded-xl bg-white text-slate-900 text-xs space-y-1"></div>
+      `;
+
+      document.getElementById("gx-v52-gen-bill-btn")?.addEventListener("click", () => {
+        const out = document.getElementById("gx-v52-bill-output");
+        if (!out) return;
+        out.classList.remove("hidden");
+        const billNo = "BILL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + (logs.length || 1);
+        out.innerHTML = `
+          <div class="flex items-center justify-between border-b pb-1.5">
+            <strong>GharAxis Daily Vendor Bill</strong>
+            <span class="font-mono font-bold text-cyan-700">${esc(billNo)}</span>
+          </div>
+          <p>Date: ${new Date().toLocaleDateString("en-IN")} | Entries: ${logs.length} | Total Qty: <strong>${totalQty}</strong></p>
+          <p>Total Sell: <strong>₹${totalSell}</strong> | Paid: <strong>₹${totalEarn}</strong> | Pending Balance: <strong class="text-rose-600">₹${pending}</strong></p>
+          <div class="pt-1 flex gap-2">
+            <button type="button" onclick="window.print()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Print / Save PDF</button>
+          </div>
+        `;
+      });
+
+      document.getElementById("gx-v52-wa-bill-btn")?.addEventListener("click", () => {
+        const msg = `GharAxis Daily Vendor Bill%0ATotal Qty: ${totalQty}%0ATotal Sell: Rs.${totalSell}%0APaid: Rs.${totalEarn}%0APending: Rs.${pending}`;
+        window.open("https://wa.me/?text=" + msg, "_blank");
+      });
+
+      document.getElementById("gx-v52-mark-paid-btn")?.addEventListener("click", () => {
+        const amtStr = prompt("Enter received payment amount (₹):", String(pending || 0));
+        const amt = Number(amtStr || 0);
+        if (amt <= 0) return;
+        const next = load(KEY_PAID);
+        next.push({ id: "pay_" + Date.now(), amount: amt, date: new Date().toISOString().slice(0, 10) });
+        save(KEY_PAID, next);
+        renderRobustBillingBox();
+      });
+    }
+
+    // Re-check login state periodically so pinned bar appears only after login
+    setInterval(() => {
+      const bar = document.getElementById("gx-v50-pinned-bar");
+      const loggedIn = !!(window.state && (window.state.user || (window.state.role && window.state.role !== "")));
+      if (bar) bar.classList.toggle("hidden", !loggedIn);
+    }, 600);
+  })();
+  </script>
+
+
+  <script id="gx-v53-online-bill-razorpay">
+  (function initV53() {
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function activeSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "ACTIVE_SOCIETY";
+    }
+    function activeSocietyName() {
+      return (window.state && window.state.society && window.state.society.name) || "Your Society";
+    }
+    function socKey(base) {
+      return `${base}__${activeSocietyId()}`;
+    }
+    function isLoggedIn() {
+      return !!(window.state && (window.state.user || (window.state.role && window.state.role !== "")));
+    }
+    function syncFs(col, id, data) {
+      try {
+        if (window.db && window.firebase && window.firebase.firestore) {
+          window.db.collection("societies").doc(activeSocietyId()).collection(col).doc(id).set(data, { merge: true });
+        }
+      } catch (_) {}
+    }
+
+    // Load Razorpay Checkout script lazily if needed
+    function ensureRazorpayLoaded(cb) {
+      if (window.Razorpay) { cb(true); return; }
+      const s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.onload = () => cb(true);
+      s.onerror = () => cb(false);
+      document.head.appendChild(s);
+    }
+
+    // 1. Render Vendor / Shop Online Bill & Razorpay Checkout inside Daily Vendor -> Logs tab
+    function injectOnlineBillBox() {
+      const panel = document.getElementById("gx-dt-panel-logs");
+      if (!panel || document.getElementById("gx-v53-online-bill-box")) return;
+
+      const box = document.createElement("div");
+      box.id = "gx-v53-online-bill-box";
+      box.className = "p-4 rounded-2xl bg-slate-900 text-white border border-emerald-500/40 space-y-3 mt-3";
+      panel.appendChild(box);
+
+      function renderBox() {
+        const soc = activeSocietyId();
+        const socName = activeSocietyName();
+        const rzpKey = localStorage.getItem(socKey("gharaxis_vendor_rzp_key")) || "";
+        const bills = load(socKey("gharaxis_vendor_online_bills"), []);
+
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2">
+            <div>
+              <p class="text-sm font-black text-emerald-300">💳 Vendor / Shop Online Bill &amp; Razorpay Pay</p>
+              <p class="text-[11px] text-slate-300">Auto-linked to <strong>${esc(socName)}</strong> (No need to enter Society ID manually).</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${rzpKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">
+              ${rzpKey ? "Razorpay Online Pay: ON" : "Razorpay Key Not Set"}
+            </span>
+          </div>
+
+          <form id="gx-v53-rzp-form" class="flex flex-wrap gap-2 text-xs text-slate-900">
+            <input name="rzpKey" value="${esc(rzpKey)}" placeholder="Enter Vendor/Shop Razorpay Key ID (e.g. rzp_test_...)" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white font-mono font-bold" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black">Save Razorpay ID</button>
+          </form>
+
+          <form id="gx-v53-send-bill-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs text-slate-900">
+            <input name="flatNo" required placeholder="Flat No (e.g. A-101)" class="px-3 py-2 rounded-xl bg-white font-bold" />
+            <input name="vendorName" required placeholder="Vendor / Shop Name" class="px-3 py-2 rounded-xl bg-white font-bold" />
+            <input name="amount" type="number" min="1" required placeholder="Bill Amount ₹" class="px-3 py-2 rounded-xl bg-white font-bold" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black">📤 Send Online Bill</button>
+          </form>
+
+          <div class="space-y-2 text-xs">
+            ${bills.length ? bills.slice().reverse().map((b) => `
+              <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong class="text-white">Flat ${esc(b.flatNo)}</strong> • ${esc(b.vendorName)} • <span class="text-amber-300 font-bold">₹${esc(b.amount)}</span>
+                  <p class="text-[10px] text-slate-400">Bill #${esc(b.id)} • ${esc(b.date)} • Status: <strong class="${b.status === "PAID" ? "text-emerald-400" : "text-rose-400"}">${esc(b.status)}</strong></p>
+                </div>
+                <div class="flex gap-1.5">
+                  ${b.status !== "PAID" ? `
+                    <button type="button" data-pay-bill="${esc(b.id)}" class="px-3 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-[11px]">
+                      ${rzpKey ? "💳 Pay Online (Razorpay)" : "✅ Mark Paid"}
+                    </button>
+                  ` : `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">PAID ✓</span>`}
+                </div>
+              </div>
+            `).join("") : `<p class="text-slate-400 text-[11px]">No online vendor/shop bills sent yet for ${esc(socName)}.</p>`}
+          </div>
+        `;
+
+        box.querySelector("#gx-v53-rzp-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const k = String(new FormData(e.target).get("rzpKey") || "").trim();
+          localStorage.setItem(socKey("gharaxis_vendor_rzp_key"), k);
+          syncFs("vendorRazorpayConfig", "default", { keyId: k, updatedAt: new Date().toISOString() });
+          renderBox();
+        });
+
+        box.querySelector("#gx-v53-send-bill-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const list = load(socKey("gharaxis_vendor_online_bills"), []);
+          const rec = {
+            id: "OB-" + String(Date.now()).slice(-6),
+            societyId: soc,
+            flatNo: String(fd.get("flatNo") || "").trim().toUpperCase(),
+            vendorName: String(fd.get("vendorName") || "").trim(),
+            amount: Number(fd.get("amount") || 0),
+            status: "PENDING",
+            date: new Date().toISOString().slice(0, 10),
+          };
+          list.push(rec);
+          save(socKey("gharaxis_vendor_online_bills"), list);
+          syncFs("vendorOnlineBills", rec.id, rec);
+          e.target.reset();
+          renderBox();
+        });
+
+        box.querySelectorAll("[data-pay-bill]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const bid = btn.dataset.payBill;
+            const list = load(socKey("gharaxis_vendor_online_bills"), []);
+            const bill = list.find((x) => x.id === bid);
+            if (!bill) return;
+
+            if (rzpKey) {
+              ensureRazorpayLoaded((ok) => {
+                if (ok && window.Razorpay) {
+                  const rzp = new window.Razorpay({
+                    key: rzpKey,
+                    amount: Math.round(bill.amount * 100),
+                    currency: "INR",
+                    name: bill.vendorName,
+                    description: `Online Bill #${bill.id} (Flat ${bill.flatNo})`,
+                    handler: function (resp) {
+                      bill.status = "PAID";
+                      bill.paymentId = resp.razorpay_payment_id || ("RZP-" + Date.now());
+                      save(socKey("gharaxis_vendor_online_bills"), list);
+                      syncFs("vendorOnlineBills", bill.id, bill);
+                      renderBox();
+                    }
+                  });
+                  rzp.open();
+                } else {
+                  bill.status = "PAID";
+                  bill.paymentId = "MANUAL-" + Date.now();
+                  save(socKey("gharaxis_vendor_online_bills"), list);
+                  syncFs("vendorOnlineBills", bill.id, bill);
+                  renderBox();
+                }
+              });
+            } else {
+              bill.status = "PAID";
+              save(socKey("gharaxis_vendor_online_bills"), list);
+              syncFs("vendorOnlineBills", bill.id, bill);
+              renderBox();
+            }
+          });
+        });
+      }
+
+      renderBox();
+    }
+
+    // 2. Side-by-Side Panel: Society Notifications & Vendors right beside Features (only when logged in)
+    function renderSideBySidePanel() {
+      if (!isLoggedIn()) {
+        document.getElementById("gx-v53-side-panel")?.remove();
+        return;
+      }
+      const main = document.querySelector("main");
+      if (!main) return;
+      let panel = document.getElementById("gx-v53-side-panel");
+      if (!panel) {
+        panel = document.createElement("section");
+        panel.id = "gx-v53-side-panel";
+        panel.className = "max-w-4xl mx-auto px-3 sm:px-4 pt-3 no-print";
+        main.appendChild(panel);
+      }
+      const soc = activeSocietyId();
+      const socName = activeSocietyName();
+      const allVendors = load("gharaxis_daily_vendors_v1", []).filter((v) => !v.societyId || v.societyId === soc);
+      const bills = load(socKey("gharaxis_vendor_online_bills"), []);
+      const pendingBills = bills.filter((b) => b.status !== "PAID");
+
+      panel.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <!-- Left: Features Quick Block -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
+            <h3 class="text-sm font-black text-slate-900">⚡ Society Features (${esc(socName)})</h3>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="gx-v53-open-daily" class="px-3 py-1.5 rounded-xl bg-cyan-600 text-white font-bold">🥛 Daily Vendor &amp; Online Bill</button>
+              <button type="button" id="gx-v53-open-worker" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">🪪 Worker ID &amp; QR</button>
+              <button type="button" id="gx-v53-open-alerts" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold">🔔 Notifications</button>
+            </div>
+          </div>
+
+          <!-- Right: Society Notifications & Vendors -->
+          <div class="p-4 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-sm space-y-2">
+            <h3 class="text-sm font-black text-amber-300">🔔 Notifications &amp; Approved Vendors</h3>
+            <p class="text-[11px] text-slate-300">Pending Online Bills: <strong class="text-rose-300">${pendingBills.length}</strong> • Active Vendors: <strong class="text-emerald-300">${allVendors.length}</strong></p>
+            <div class="flex flex-wrap gap-1.5">
+              ${allVendors.length ? allVendors.slice(0, 6).map((v) => `<span class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold">${esc(v.name)} (${esc(v.category || "Vendor")})</span>`).join("") : `<span class="text-[11px] text-slate-400">No vendors assigned to this society yet.</span>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      panel.querySelector("#gx-v53-open-daily")?.addEventListener("click", () => {
+        const m = document.getElementById("gx-daily-vendor-modal");
+        if (m) { m.classList.remove("hidden"); m.style.display = "flex"; }
+        setTimeout(() => {
+          document.querySelector('[data-daily-tab="logs"]')?.click();
+          injectOnlineBillBox();
+        }, 80);
+      });
+      panel.querySelector("#gx-v53-open-worker")?.addEventListener("click", () => {
+        const m = document.getElementById("gx-worker-id-modal");
+        if (m) { m.classList.remove("hidden"); m.style.display = "flex"; }
+      });
+      panel.querySelector("#gx-v53-open-alerts")?.addEventListener("click", () => {
+        document.getElementById("alert-center-modal")?.classList.remove("hidden");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.dataset?.dailyTab === "logs" || e.target?.closest?.("#gx-tab-open-daily-btn, #gx-mobile-open-daily-btn")) {
+        setTimeout(injectOnlineBillBox, 120);
+      }
+    });
+
+    setInterval(renderSideBySidePanel, 1500);
+    injectOnlineBillBox();
   })();
   </script>
 

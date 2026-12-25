@@ -179,4 +179,11 @@ service cloud.firestore {
     match /societies/{societyId}/flatBans/{flatNo} {
       allow read, write: if isSignedIn();
     }
+
+    match /societies/{societyId}/vendorOnlineBills/{billId} {
+      allow read, write: if isSignedIn();
+    }
+    match /societies/{societyId}/vendorRazorpayConfig/{cfgId} {
+      allow read, write: if isSignedIn();
+    }
 }
