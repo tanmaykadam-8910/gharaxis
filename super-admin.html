@@ -5315,7 +5315,17 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
     </div>
   </div>
 
-  <!-- ==================== SUPER ADMIN v46: DAILY VENDOR APPROVALS & ANPR ALL VEHICLES ==================== -->
+  
+  <!-- ==================== SUPER ADMIN v57: LOGIN-GATED SOCIETY SETTINGS VENDOR BLOCK ==================== -->
+  <div id="gx-sa-v57-vendor-settings-wrap" class="hidden max-w-6xl mx-auto px-3 sm:px-4 pb-10 space-y-4">
+    <div class="p-4 rounded-2xl bg-slate-900 text-white border border-amber-500/40 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p class="text-sm font-black text-amber-300">Society Settings → Daily Vendors, Subscriptions, Ban &amp; ANPR</p>
+        <p class="text-[11px] text-slate-300">Ha block fakt Super Admin login zalyavarach Society Settings madhye disato (login chya aadhi nahi).</p>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black">v57 Secured</span>
+    </div>
+<!-- ==================== SUPER ADMIN v46: DAILY VENDOR APPROVALS & ANPR ALL VEHICLES ==================== -->
   <section id="gx-sa-v46-panel" class="max-w-5xl mx-auto my-6 p-4 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
       <div>
@@ -5818,6 +5828,41 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
   })();
   </script>
 
+
+  <script id="gx-sa-v58-delete-vendor">
+  (function initSaV58DeleteVendor() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_SUBS = "gharaxis_vendor_subscriptions_v1";
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+    function addDeleteButtons() {
+      const box = document.getElementById("gx-sa-vendor-sub-list");
+      if (!box) return;
+      box.querySelectorAll('[data-sub-act="BLOCKED"]').forEach((blockBtn) => {
+        const id = blockBtn.dataset.subId;
+        const bar = blockBtn.parentElement;
+        if (!bar || bar.querySelector(`[data-sa-del-vendor="${id}"]`)) return;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.dataset.saDelVendor = id;
+        delBtn.className = "px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-rose-800 text-rose-300 border border-rose-500/50 font-black text-[11px]";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", () => {
+          if (!confirm(`Vendor ${id} permanently delete karaycha ka?`)) return;
+          save(KEY_VENDORS, load(KEY_VENDORS).filter((v) => v.dailyId !== id));
+          save(KEY_SUBS, load(KEY_SUBS).filter((s) => s.dailyId !== id));
+          bar.closest(".p-4")?.remove();
+        });
+        bar.appendChild(delBtn);
+      });
+    }
+
+    setInterval(addDeleteButtons, 1000);
+    addDeleteButtons();
+  })();
+  </script>
+
 </body>
 </html>`;
       const win = window.open("", "_blank");
@@ -5985,6 +6030,38 @@ ${saMediaPickerHtml("photoData", "Photo (Camera / File — Optional)", { maxW: 4
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     });
 
+  })();
+  </script>
+
+
+  </div>
+  <script id="gx-sa-v57-gate-script">
+  (function initSaV57LoginGate() {
+    const wrap = document.getElementById("gx-sa-v57-vendor-settings-wrap");
+    if (!wrap) return;
+
+    function isSaLoggedIn() {
+      const dash = document.getElementById("dashboard-screen") || document.getElementById("app") || document.getElementById("dashboard");
+      const login = document.getElementById("login-screen") || document.getElementById("login-view") || document.getElementById("login-form");
+      const dashVisible = dash && !dash.classList.contains("hidden") && dash.style.display !== "none";
+      const loginVisible = login && !login.classList.contains("hidden") && login.style.display !== "none";
+      return !!dashVisible && !loginVisible;
+    }
+
+    function syncGate() {
+      const authed = isSaLoggedIn();
+      wrap.classList.toggle("hidden", !authed);
+      if (authed) {
+        const dash = document.getElementById("dashboard-screen") || document.getElementById("app") || document.getElementById("dashboard");
+        if (dash && wrap.parentElement !== dash) {
+          dash.appendChild(wrap);
+        }
+      }
+    }
+
+    setInterval(syncGate, 400);
+    document.addEventListener("DOMContentLoaded", syncGate);
+    syncGate();
   })();
   </script>
 

@@ -11092,6 +11092,134 @@
   })();
   </script>
 
+
+  <script id="gx-v58-vendor-delete-qr-bill">
+  (function initV58() {
+    const KEY_VENDORS = "gharaxis_daily_vendors_v1";
+    const KEY_LOGS = "gharaxis_daily_logs_v1";
+    const KEY_PAID = "gharaxis_daily_payments_v1";
+    const KEY_SUBS = "gharaxis_vendor_subscriptions_v1";
+    const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (_) { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getSocietyId() {
+      return (window.state && window.state.society && window.state.society.id) || "ACTIVE_SOCIETY";
+    }
+
+    function deleteVendorEverywhere(dailyId) {
+      const id = String(dailyId || "").trim().toUpperCase();
+      if (!id) return;
+      save(KEY_VENDORS, load(KEY_VENDORS).filter((v) => String(v.dailyId || "").toUpperCase() !== id));
+      save(KEY_SUBS, load(KEY_SUBS).filter((s) => String(s.dailyId || "").toUpperCase() !== id));
+      try {
+        if (window.db && window.firebase && window.firebase.firestore) {
+          window.db.collection("societies").doc(getSocietyId()).collection("dailyVendors").doc(id).delete().catch(() => {});
+        }
+      } catch (_) {}
+      if (typeof showToast === "function") showToast("Vendor " + id + " deleted ✓");
+    }
+
+    // Inject Delete button into every Daily Vendor card in #gx-daily-cards-grid
+    function decorateVendorCards() {
+      const grid = document.getElementById("gx-daily-cards-grid");
+      if (!grid) return;
+      grid.querySelectorAll("[data-dl-daily]").forEach((dlBtn) => {
+        const dailyId = dlBtn.dataset.dlDaily;
+        const bar = dlBtn.parentElement;
+        if (!bar || bar.querySelector(`[data-v58-del-daily="${dailyId}"]`)) return;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.dataset.v58DelDaily = dailyId;
+        delBtn.className = "px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px]";
+        delBtn.textContent = "Delete Vendor";
+        delBtn.addEventListener("click", () => {
+          if (!confirm(`Vendor ${dailyId} delete karaycha ka?`)) return;
+          deleteVendorEverywhere(dailyId);
+          dlBtn.closest(".p-4")?.remove();
+        });
+        bar.appendChild(delBtn);
+      });
+    }
+
+    // Reliable Generate Bill inside Daily Vendor -> Logs tab
+    function ensureBillGenerator() {
+      const panel = document.getElementById("gx-dt-panel-logs");
+      if (!panel) return;
+      let box = document.getElementById("gx-v58-bill-box");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "gx-v58-bill-box";
+        box.className = "p-4 rounded-2xl bg-slate-900 text-white border border-sky-500/40 space-y-3 mb-3";
+        panel.prepend(box);
+      }
+      const logs = load(KEY_LOGS);
+      const payments = load(KEY_PAID);
+      const totalQty = logs.reduce((s, l) => s + Number(l.totalQty || l.qty || 0), 0);
+      const totalSell = logs.reduce((s, l) => s + Number(l.amount || 0), 0);
+      const totalPaid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const pending = Math.max(0, totalSell - totalPaid);
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-black text-sky-300">Generate Bill (PDF / Print / WhatsApp)</p>
+            <p class="text-[11px] text-slate-300">Total Qty: <strong>${totalQty}</strong> • Total Sell: <strong>₹${totalSell}</strong> • Paid: <strong>₹${totalPaid}</strong> • Pending: <strong class="text-rose-300">₹${pending}</strong></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gx-v58-open-bill-btn" class="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">Generate &amp; Print Bill</button>
+            <button type="button" id="gx-v58-wa-bill-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Send WhatsApp</button>
+          </div>
+        </div>
+        <div id="gx-v58-bill-preview" class="hidden p-4 rounded-xl bg-white text-slate-900 text-xs space-y-2"></div>
+      `;
+
+      box.querySelector("#gx-v58-open-bill-btn")?.addEventListener("click", () => {
+        const billNo = "BILL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(logs.length + 1).padStart(3, "0");
+        const prev = box.querySelector("#gx-v58-bill-preview");
+        if (prev) {
+          prev.classList.remove("hidden");
+          prev.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <strong class="text-sm">GharAxis Daily Vendor Bill</strong>
+              <span class="font-mono font-bold text-cyan-700">${esc(billNo)}</span>
+            </div>
+            <p>Date: <strong>${new Date().toLocaleDateString("en-IN")}</strong> • Society: <strong>${esc(getSocietyId())}</strong></p>
+            <p>Total Entries: <strong>${logs.length}</strong> • Total Qty: <strong>${totalQty}</strong></p>
+            <p>Total Bill: <strong>₹${totalSell}</strong> • Paid: <strong>₹${totalPaid}</strong> • Pending Balance: <strong class="text-rose-600">₹${pending}</strong></p>
+            <div class="pt-2 flex gap-2">
+              <button type="button" id="gx-v58-print-win-btn" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-xs">Print / Save PDF</button>
+            </div>
+          `;
+          prev.querySelector("#gx-v58-print-win-btn")?.addEventListener("click", () => {
+            const w = window.open("", "_blank");
+            if (!w) { window.print(); return; }
+            w.document.open();
+            w.document.write(`<!DOCTYPE html><html><head><title>${esc(billNo)}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}.card{max-width:540px;margin:0 auto;border:2px solid #0f172a;border-radius:14px;padding:22px}.row{display:flex;justify-content:space-between;margin:8px 0;font-size:14px}.tot{border-top:2px solid #0f172a;padding-top:10px;font-size:16px;font-weight:bold}button{margin-top:16px;padding:8px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style></head><body><div class="card"><h2>GharAxis Daily Vendor Bill</h2><div class="row"><span>Bill No:</span><strong>${esc(billNo)}</strong></div><div class="row"><span>Date:</span><strong>${new Date().toLocaleDateString("en-IN")}</strong></div><div class="row"><span>Society:</span><strong>${esc(getSocietyId())}</strong></div><div class="row"><span>Total Entries:</span><strong>${logs.length}</strong></div><div class="row"><span>Total Qty:</span><strong>${totalQty}</strong></div><div class="row"><span>Total Sell:</span><strong>₹${totalSell}</strong></div><div class="row"><span>Paid:</span><strong>₹${totalPaid}</strong></div><div class="row tot"><span>Pending Balance:</span><span>₹${pending}</span></div><button onclick="window.print()">Print / Save PDF</button></div></body></html>`);
+            w.document.close();
+          });
+        }
+      });
+
+      box.querySelector("#gx-v58-wa-bill-btn")?.addEventListener("click", () => {
+        const msg = `GharAxis Daily Vendor Bill%0ATotal Qty: ${totalQty}%0ATotal Sell: Rs.${totalSell}%0APaid: Rs.${totalPaid}%0APending: Rs.${pending}`;
+        window.open("https://wa.me/?text=" + msg, "_blank");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.("#gx-tab-open-daily-btn, #gx-mobile-open-daily-btn, [data-daily-tab]")) {
+        setTimeout(() => { decorateVendorCards(); ensureBillGenerator(); }, 140);
+      }
+    });
+    setInterval(() => {
+      decorateVendorCards();
+      const logsPanel = document.getElementById("gx-dt-panel-logs");
+      if (logsPanel && !logsPanel.classList.contains("hidden")) ensureBillGenerator();
+    }, 1500);
+  })();
+  </script>
+
 </body></html>`);
       win.document.close();
     }

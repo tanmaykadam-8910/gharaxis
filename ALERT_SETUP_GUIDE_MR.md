@@ -230,3 +230,17 @@
 - Added `@media print` rules (`#gx-v55-print-qr-fix`) to prevent 3 blank/overflow print pages and keep QR/plates clean.
 - Added `#gx-v55-real-qr-renderer` so Flat Universal QR, Number Plate QR, and Linked QR always render crisp 5×5 cm SVGs.
 - Bumped service worker cache to `gharaxis-pwa-v61`.
+
+## v56: Full QA Audit & Balanced Script/Print Verification
+- Audited `index.html` and `super-admin.html` for script tag balance, print-window integrity, QR renderers, online bill/Razorpay, and Super Admin panels.
+- Bumped service worker cache to `gharaxis-pwa-v62`.
+
+## v57: Login-Gated Vendor Panels Moved Inside Super Admin Society Settings
+- Removed all standalone outside vendor panels (`gx-sa-v46-panel`, `gx-sa-v47-block`, `gx-sa-v48-vendor-sub`, `gx-sa-v50-panel`, `gx-sa-v53-panel`) from showing outside login in `super-admin.html`.
+- Wrapped them inside `#gx-sa-v57-vendor-settings-wrap` with `hidden` default and `initSaV57LoginGate()` so they ONLY appear inside the logged-in Super Admin dashboard / Society Settings.
+- Bumped service worker cache to `gharaxis-pwa-v63`.
+
+## v58: Delete Vendor Option, Clean Print Bill Popup & Crisp 5x5 cm QR Sync
+- Added **Delete Vendor** button on every Daily Vendor card (`index.html`) and inside **Connected Vendors & Subscription Control** (`super-admin.html`) with confirmation and `localStorage`/Firestore cleanup.
+- Added reliable **Generate & Print Bill** popup (`#gx-v58-bill-box`) inside Daily Vendor → Logs with Bill No, Qty, Total Sell, Paid, Pending, Print/Save PDF, and WhatsApp share.
+- Bumped service worker cache to `gharaxis-pwa-v64`.
