@@ -10959,7 +10959,150 @@
       const win = window.open("", "_blank");
       if (!win) { alert("Popup allow kara print karnyasathi."); return; }
       win.document.open();
-      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button>
+      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button></body></html>`);
+      win.document.close();
+    }
+
+    function stopQrCam() {
+      if (qrLoopId) { cancelAnimationFrame(qrLoopId); qrLoopId = null; }
+      if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
+      document.getElementById("gx-qr-video")?.classList.add("hidden");
+      document.getElementById("gx-stop-qr-cam-btn")?.classList.add("hidden");
+      document.getElementById("gx-start-qr-cam-btn")?.classList.remove("hidden");
+    }
+
+    async function startQrCam() {
+      const statusEl = document.getElementById("gx-qr-cam-status");
+      const video = document.getElementById("gx-qr-video");
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (statusEl) statusEl.textContent = "Camera available nahi — khali Worker ID type/paste kara.";
+        return;
+      }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = qrStream;
+        await video.play();
+        video.classList.remove("hidden");
+        document.getElementById("gx-stop-qr-cam-btn")?.classList.remove("hidden");
+        document.getElementById("gx-start-qr-cam-btn")?.classList.add("hidden");
+        if (typeof BarcodeDetector === "function") {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          if (statusEl) statusEl.textContent = "Camera live — Worker ID QR code samor dhara...";
+          const tick = async () => {
+            if (!qrStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length) {
+                processWorkerScan(codes[0].rawValue, "Camera QR");
+                stopQrCam();
+                return;
+              }
+            } catch (_) {}
+            qrLoopId = requestAnimationFrame(tick);
+          };
+          tick();
+        } else {
+          if (statusEl) statusEl.textContent = "Ya browser madhe auto QR detect nahi; camera chalu aahe, khali Worker ID type kara.";
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Camera permission naakarli: " + (err?.message || err);
+      }
+    }
+
+    // Tab switching
+    function switchWtTab(name) {
+      document.querySelectorAll(".gx-wt-tab").forEach((b) => {
+        const active = b.dataset.wtTab === name;
+        b.className = `gx-wt-tab px-3 py-1.5 rounded-xl text-xs font-bold ${active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+      });
+      document.querySelectorAll(".gx-wt-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== `gx-wt-panel-${name}`);
+      });
+      if (name !== "scan") stopQrCam();
+      if (name === "cards") renderWorkers();
+      if (name === "logs") renderLogs();
+    }
+
+    document.getElementById("gx-open-worker-id-btn")?.addEventListener("click", () => {
+      renderWorkers();
+      renderLogs();
+      startFirestoreWorkerSync();
+      document.getElementById("gx-worker-id-modal")?.classList.remove("hidden");
+    });
+    document.getElementById("gx-close-worker-id-btn")?.addEventListener("click", () => {
+      stopQrCam();
+      document.getElementById("gx-worker-id-modal")?.classList.add("hidden");
+    });
+    document.querySelectorAll(".gx-wt-tab").forEach((b) => b.addEventListener("click", () => switchWtTab(b.dataset.wtTab)));
+    document.getElementById("gx-start-qr-cam-btn")?.addEventListener("click", startQrCam);
+    document.getElementById("gx-stop-qr-cam-btn")?.addEventListener("click", stopQrCam);
+
+    document.getElementById("gx-worker-allot-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const workers = loadWorkers();
+      const maxNum = workers.reduce((m, x) => Math.max(m, Number(String(x.workerId || "").replace(/\D/g, "")) || 0), 0);
+      const workerId = "WRK-" + String(maxNum + 1).padStart(3, "0");
+      let photoData = "";
+      const fileInp = document.getElementById("gx-worker-photo-input");
+      if (fileInp?.files?.[0]) {
+        photoData = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ""));
+          r.onerror = () => res("");
+          r.readAsDataURL(fileInp.files[0]);
+        });
+      }
+      const worker = {
+        workerId,
+        name: String(fd.get("name") || "").trim(),
+        role: String(fd.get("role") || "Worker").trim(),
+        phone: String(fd.get("phone") || "").trim(),
+        assignedTo: String(fd.get("assignedTo") || "ALL").trim().toUpperCase(),
+        photoData,
+        lastAction: "OUT",
+        lastTime: "",
+        createdAt: new Date().toISOString()
+      };
+      workers.unshift(worker);
+      saveWorkers(workers);
+      syncWorkerToFirestore(worker);
+      e.target.reset();
+      switchWtTab("cards");
+      if (typeof showToast === "function") showToast(`Worker ID ${workerId} allotted ✓`);
+    });
+
+    document.getElementById("gx-worker-cards-grid")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wrk-act]");
+      if (!btn) return;
+      const id = btn.dataset.wrkId;
+      const act = btn.dataset.wrkAct;
+      const workers = loadWorkers();
+      const w = workers.find((x) => x.workerId === id);
+      if (!w) return;
+      if (act === "checkin") {
+        processWorkerScan(id, "ID Card Button");
+      } else if (act === "print") {
+        printWorkerIdCard(w);
+      } else if (act === "delete") {
+        saveWorkers(workers.filter((x) => x.workerId !== id));
+        deleteWorkerFromFirestore(id);
+        renderWorkers();
+      }
+    });
+
+    document.getElementById("gx-worker-manual-scan-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("gx-manual-wrk-id")?.value || "";
+      processWorkerScan(val, "Manual ID");
+      document.getElementById("gx-manual-wrk-id").value = "";
+    });
+
+    renderWorkers();
+  })();
+  </script>
+
+
   <style id="gx-senior-care-style">
     html.gx-senior-a-plus {
       font-size: 122% !important;
@@ -12913,148 +13056,6 @@
   })();
   </script>
 
-</body></html>`);
-      win.document.close();
-    }
-
-    function stopQrCam() {
-      if (qrLoopId) { cancelAnimationFrame(qrLoopId); qrLoopId = null; }
-      if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
-      document.getElementById("gx-qr-video")?.classList.add("hidden");
-      document.getElementById("gx-stop-qr-cam-btn")?.classList.add("hidden");
-      document.getElementById("gx-start-qr-cam-btn")?.classList.remove("hidden");
-    }
-
-    async function startQrCam() {
-      const statusEl = document.getElementById("gx-qr-cam-status");
-      const video = document.getElementById("gx-qr-video");
-      if (!navigator.mediaDevices?.getUserMedia) {
-        if (statusEl) statusEl.textContent = "Camera available nahi — khali Worker ID type/paste kara.";
-        return;
-      }
-      try {
-        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        video.srcObject = qrStream;
-        await video.play();
-        video.classList.remove("hidden");
-        document.getElementById("gx-stop-qr-cam-btn")?.classList.remove("hidden");
-        document.getElementById("gx-start-qr-cam-btn")?.classList.add("hidden");
-        if (typeof BarcodeDetector === "function") {
-          const detector = new BarcodeDetector({ formats: ["qr_code"] });
-          if (statusEl) statusEl.textContent = "Camera live — Worker ID QR code samor dhara...";
-          const tick = async () => {
-            if (!qrStream) return;
-            try {
-              const codes = await detector.detect(video);
-              if (codes && codes.length) {
-                processWorkerScan(codes[0].rawValue, "Camera QR");
-                stopQrCam();
-                return;
-              }
-            } catch (_) {}
-            qrLoopId = requestAnimationFrame(tick);
-          };
-          tick();
-        } else {
-          if (statusEl) statusEl.textContent = "Ya browser madhe auto QR detect nahi; camera chalu aahe, khali Worker ID type kara.";
-        }
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "Camera permission naakarli: " + (err?.message || err);
-      }
-    }
-
-    // Tab switching
-    function switchWtTab(name) {
-      document.querySelectorAll(".gx-wt-tab").forEach((b) => {
-        const active = b.dataset.wtTab === name;
-        b.className = `gx-wt-tab px-3 py-1.5 rounded-xl text-xs font-bold ${active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
-      });
-      document.querySelectorAll(".gx-wt-panel").forEach((p) => {
-        p.classList.toggle("hidden", p.id !== `gx-wt-panel-${name}`);
-      });
-      if (name !== "scan") stopQrCam();
-      if (name === "cards") renderWorkers();
-      if (name === "logs") renderLogs();
-    }
-
-    document.getElementById("gx-open-worker-id-btn")?.addEventListener("click", () => {
-      renderWorkers();
-      renderLogs();
-      startFirestoreWorkerSync();
-      document.getElementById("gx-worker-id-modal")?.classList.remove("hidden");
-    });
-    document.getElementById("gx-close-worker-id-btn")?.addEventListener("click", () => {
-      stopQrCam();
-      document.getElementById("gx-worker-id-modal")?.classList.add("hidden");
-    });
-    document.querySelectorAll(".gx-wt-tab").forEach((b) => b.addEventListener("click", () => switchWtTab(b.dataset.wtTab)));
-    document.getElementById("gx-start-qr-cam-btn")?.addEventListener("click", startQrCam);
-    document.getElementById("gx-stop-qr-cam-btn")?.addEventListener("click", stopQrCam);
-
-    document.getElementById("gx-worker-allot-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const workers = loadWorkers();
-      const maxNum = workers.reduce((m, x) => Math.max(m, Number(String(x.workerId || "").replace(/\D/g, "")) || 0), 0);
-      const workerId = "WRK-" + String(maxNum + 1).padStart(3, "0");
-      let photoData = "";
-      const fileInp = document.getElementById("gx-worker-photo-input");
-      if (fileInp?.files?.[0]) {
-        photoData = await new Promise((res) => {
-          const r = new FileReader();
-          r.onload = () => res(String(r.result || ""));
-          r.onerror = () => res("");
-          r.readAsDataURL(fileInp.files[0]);
-        });
-      }
-      const worker = {
-        workerId,
-        name: String(fd.get("name") || "").trim(),
-        role: String(fd.get("role") || "Worker").trim(),
-        phone: String(fd.get("phone") || "").trim(),
-        assignedTo: String(fd.get("assignedTo") || "ALL").trim().toUpperCase(),
-        photoData,
-        lastAction: "OUT",
-        lastTime: "",
-        createdAt: new Date().toISOString()
-      };
-      workers.unshift(worker);
-      saveWorkers(workers);
-      syncWorkerToFirestore(worker);
-      e.target.reset();
-      switchWtTab("cards");
-      if (typeof showToast === "function") showToast(`Worker ID ${workerId} allotted ✓`);
-    });
-
-    document.getElementById("gx-worker-cards-grid")?.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-wrk-act]");
-      if (!btn) return;
-      const id = btn.dataset.wrkId;
-      const act = btn.dataset.wrkAct;
-      const workers = loadWorkers();
-      const w = workers.find((x) => x.workerId === id);
-      if (!w) return;
-      if (act === "checkin") {
-        processWorkerScan(id, "ID Card Button");
-      } else if (act === "print") {
-        printWorkerIdCard(w);
-      } else if (act === "delete") {
-        saveWorkers(workers.filter((x) => x.workerId !== id));
-        deleteWorkerFromFirestore(id);
-        renderWorkers();
-      }
-    });
-
-    document.getElementById("gx-worker-manual-scan-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const val = document.getElementById("gx-manual-wrk-id")?.value || "";
-      processWorkerScan(val, "Manual ID");
-      document.getElementById("gx-manual-wrk-id").value = "";
-    });
-
-    renderWorkers();
-  })();
-  </script>
 
 </body>
 </html>

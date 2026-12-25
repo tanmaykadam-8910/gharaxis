@@ -220,3 +220,8 @@
 - Automatically scopes vendors and bills to the active society (no manual Society ID entry required).
 - Added **Side-by-Side Panel** showing **Features** alongside **Society Notifications & Approved Vendors** (visible only when logged in).
 - Updated `firestore.rules` (`vendorOnlineBills`, `vendorRazorpayConfig`) and bumped service worker cache to `gharaxis-pwa-v59`.
+
+## v54: Critical Fix — Removed Injected Scripts from Inside `printWorkerIdCard()`
+- Fixed the root cause where earlier scripts (`v39`–`v53`) were accidentally inserted before the `</body>` inside `printWorkerIdCard()`'s template string, causing raw JavaScript (`stopQrCam`, `startQrCam`, etc.) to render on the page.
+- Moved the entire extracted block properly before the real closing `</body>` at the end of `index.html`.
+- Bumped service worker cache to `gharaxis-pwa-v60`.
