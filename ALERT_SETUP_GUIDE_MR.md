@@ -154,3 +154,8 @@
 - Added **⬇️ Download ID Card** and **🖨️ Print Card** buttons to every generated worker card in `#gx-worker-cards-grid`.
 - Auto-switches to the **Digital ID Cards** tab right after submitting `#gx-worker-allot-form` so the newly generated card is immediately visible.
 - Bumped service worker cache to `gharaxis-pwa-v48`.
+
+## v43: Removed Top Strip — Everything Inside Settings Only
+- Removed `#gx-top-settings-bar` from the top/header area so no extra buttons sit outside.
+- Kept all 7 controls (✨ 500+ Suite, 🪪 Worker QR, 🏠 Flats, 🌐 Language, 🔔 Bell / Alerts, 🎤 Mic / Voice, 👴 Senior Care: A+ ON/OFF) inside Settings (`#gx-settings-tab-strip` and `#more-menu-modal`).
+- Bumped service worker cache to `gharaxis-pwa-v49`.
