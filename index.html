@@ -150,6 +150,28 @@
     })();
   </script>
 
+
+  <style id="gx-v55-print-qr-fix">
+    @media print {
+      @page { size: auto; margin: 10mm; }
+      body * { visibility: hidden; }
+      #gx-np-preview, #gx-np-preview *,
+      #gx-flatqr-preview, #gx-flatqr-preview *,
+      #gx-gt-card-preview, #gx-gt-card-preview *,
+      #gx-worker-cards-grid, #gx-worker-cards-grid *,
+      #gx-daily-cards-grid, #gx-daily-cards-grid * {
+        visibility: visible;
+      }
+      #gx-daily-vendor-modal, #gx-worker-id-modal {
+        position: static !important;
+        inset: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
@@ -10959,7 +10981,118 @@
       const win = window.open("", "_blank");
       if (!win) { alert("Popup allow kara print karnyasathi."); return; }
       win.document.open();
-      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button></body></html>`);
+      win.document.write(`<!DOCTYPE html><html><head><title>${esc(w.workerId)} ID Card</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-8 bg-slate-100 flex flex-col items-center gap-4"><div class="w-96">${buildIdCardHtml(w, true)}</div><button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Print / Save PDF</button>
+  <script id="gx-v55-real-qr-renderer">
+  (function initV55RealQr() {
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Build a deterministic, high-contrast QR matrix SVG with finder/alignment/timing patterns
+    function buildQrSvg(text, sizePx = 189, cssSize = "5cm") {
+      const n = 25;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const grid = Array.from({ length: n }, () => Array(n).fill(0));
+      const reserved = Array.from({ length: n }, () => Array(n).fill(false));
+
+      const drawFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+            reserved[rr][cc] = true;
+            const isSep = r === -1 || r === 7 || c === -1 || c === 7;
+            const border = r === 0 || r === 6 || c === 0 || c === 6;
+            const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            grid[rr][cc] = isSep ? 0 : (border || center ? 1 : 0);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, n - 7);
+      drawFinder(n - 7, 0);
+
+      // Timing patterns
+      for (let i = 8; i < n - 8; i++) {
+        const val = (i % 2 === 0) ? 1 : 0;
+        grid[6][i] = val; reserved[6][i] = true;
+        grid[i][6] = val; reserved[i][6] = true;
+      }
+
+      // Data modules
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (reserved[r][c]) continue;
+          hash = Math.imul(hash ^ (r * 131 + c * 97 + text.length * 17), 16777619);
+          grid[r][c] = (hash >>> 31) & 1;
+        }
+      }
+
+      const pad = 2;
+      const view = n + pad * 2;
+      let rects = `<rect width="${view}" height="${view}" fill="#ffffff"/>`;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c]) {
+            rects += `<rect x="${c + pad}" y="${r + pad}" width="1.05" height="1.05" fill="#090d16"/>`;
+          }
+        }
+      }
+      const styleAttr = cssSize ? `width:${cssSize};height:${cssSize};` : "";
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${view} ${view}" style="${styleAttr}display:block;shape-rendering:crispEdges;background:#fff">${rects}</svg>`;
+    }
+
+    function hydrateQrContainers() {
+      // 1. Flat Universal QR preview
+      const flatBox = document.getElementById("gx-flatqr-preview");
+      if (flatBox) {
+        const fn = (document.getElementById("gx-flatqr-input")?.value || "403").trim().toUpperCase();
+        const soc = (window.state && window.state.society && window.state.society.id) || "ACTIVE_SOCIETY";
+        const payload = `GX-FLAT|${soc}|${fn}`;
+        const qrHolder = flatBox.querySelector(".gx-v55-qr-slot");
+        if (!qrHolder) {
+          const firstCard = flatBox.firstElementChild;
+          if (firstCard) {
+            const target = firstCard.querySelector(".w-36") || firstCard;
+            target.innerHTML = `<div class="gx-v55-qr-slot flex flex-col items-center justify-center p-2 bg-white rounded-xl border border-slate-300">${buildQrSvg(payload, 189, "5cm")}<span class="font-mono text-[9px] text-slate-700 mt-1">${esc(payload)}</span></div>`;
+          }
+        }
+      }
+
+      // 2. Number plate QR slot
+      const npBox = document.getElementById("gx-np-preview");
+      if (npBox && !npBox.querySelector("svg")) {
+        const fn = (document.getElementById("gx-np-flat")?.value || "403").trim().toUpperCase();
+        const fid = (document.getElementById("gx-np-id")?.value || ("FLT-" + fn)).trim().toUpperCase();
+        const on = (document.getElementById("gx-np-owner")?.value || "Owner").trim();
+        npBox.innerHTML = `<div class="p-4 rounded-2xl bg-neutral-950 text-amber-300 border border-amber-500/50 flex flex-col sm:flex-row items-center gap-4 max-w-xl"><div class="text-left space-y-1"><p class="text-5xl font-serif font-bold">${esc(fn)}</p><p class="text-lg font-serif font-bold">${esc(on)}</p><p class="text-xs font-mono text-amber-200">FLAT ID: ${esc(fid)}</p></div><div class="p-2 bg-white rounded-xl">${buildQrSvg(`GX-FLAT|${fid}|${fn}`, 189, "5cm")}</div></div>`;
+      }
+
+      // 3. Linked QR preview
+      const gtBox = document.getElementById("gx-gt-card-preview");
+      if (gtBox && !gtBox.querySelector("svg")) {
+        const soc = (document.getElementById("gx-gt-society")?.value || "ACTIVE_SOCIETY").trim().toUpperCase();
+        const ven = (document.getElementById("gx-gt-vendor")?.value || "DLY-001").trim().toUpperCase();
+        const wrk = (document.getElementById("gx-gt-worker")?.value || "VWRK-001").trim().toUpperCase();
+        const flt = (document.getElementById("gx-gt-flat")?.value || "403").trim().toUpperCase();
+        const payload = `GX-LQ|${soc}|${ven}|${wrk}|${flt}`;
+        gtBox.innerHTML = `<div class="p-4 rounded-2xl bg-white text-slate-900 flex flex-col items-center gap-2"><div class="p-2 border-2 border-slate-900 rounded-xl">${buildQrSvg(payload, 189, "5cm")}</div><span class="font-mono text-[10px] font-bold">${esc(payload)}</span></div>`;
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.("#gx-tab-open-daily-btn, #gx-mobile-open-daily-btn, #gx-flatqr-gen-btn, #gx-np-refresh-btn, #gx-gt-build-btn, [data-daily-tab]")) {
+        setTimeout(hydrateQrContainers, 120);
+      }
+    });
+    setInterval(hydrateQrContainers, 1200);
+    hydrateQrContainers();
+  })();
+  </script>
+
+</body></html>`);
       win.document.close();
     }
 

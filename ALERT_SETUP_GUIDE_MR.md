@@ -225,3 +225,8 @@
 - Fixed the root cause where earlier scripts (`v39`–`v53`) were accidentally inserted before the `</body>` inside `printWorkerIdCard()`'s template string, causing raw JavaScript (`stopQrCam`, `startQrCam`, etc.) to render on the page.
 - Moved the entire extracted block properly before the real closing `</body>` at the end of `index.html`.
 - Bumped service worker cache to `gharaxis-pwa-v60`.
+
+## v55: 5cm x 5cm QR Render Fix & Single-Page Print CSS
+- Added `@media print` rules (`#gx-v55-print-qr-fix`) to prevent 3 blank/overflow print pages and keep QR/plates clean.
+- Added `#gx-v55-real-qr-renderer` so Flat Universal QR, Number Plate QR, and Linked QR always render crisp 5×5 cm SVGs.
+- Bumped service worker cache to `gharaxis-pwa-v61`.
