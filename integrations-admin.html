@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f172a"><title>Integrations & Device Admin | School Axis</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+<header class="border-b border-slate-800 p-4"><div class="max-w-5xl mx-auto flex items-center justify-between gap-3"><div><h1 class="font-bold text-lg">School Axis · Integration Admin</h1><p class="text-teal-400 text-[10px] font-bold tracking-[.22em]">GO DIGITAL</p></div><a href="./super-admin.html" class="text-xs underline text-cyan-300">Back to Super Admin</a></div></header>
+<main class="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+  <div id="authStatus" class="rounded-xl bg-slate-900 border border-slate-800 p-4 text-sm">Checking Super Admin access…</div>
+  <section id="adminTools" class="hidden space-y-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h2 class="font-bold">Push / WhatsApp Configuration</h2>
+      <p class="text-xs text-slate-400">Only public identifiers and approved template names are stored here. API tokens and provider secrets must be configured using Firebase Functions Secret Manager.</p>
+      <label class="block text-xs">Firebase Web Push VAPID public key<input id="vapidPublicKey" class="mt-1 w-full rounded-lg p-2.5 text-slate-900" autocomplete="off"></label>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <label class="block text-xs">WhatsApp Phone Number ID<input id="whatsappPhoneNumberId" class="mt-1 w-full rounded-lg p-2.5 text-slate-900"></label>
+        <label class="block text-xs">Approved WhatsApp template name<input id="whatsappTemplateName" class="mt-1 w-full rounded-lg p-2.5 text-slate-900"></label>
+        <label class="block text-xs">Template language code<input id="whatsappLanguageCode" value="en" class="mt-1 w-full rounded-lg p-2.5 text-slate-900"></label>
+        <label class="block text-xs">Meta Graph API version<input id="whatsappGraphVersion" value="v27.0" pattern="v[0-9]{1,3}\.[0-9]{1,2}" title="Example: v27.0" class="mt-1 w-full rounded-lg p-2.5 text-slate-900"></label>
+      </div>
+      <button id="saveCommunication" class="bg-indigo-600 px-4 py-2.5 rounded-lg text-xs font-semibold">Save integration settings</button>
+      <p id="communicationStatus" class="text-xs text-slate-300" aria-live="polite"></p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h2 class="font-bold">Register RFID / Biometric Bridge Device</h2>
+      <p class="text-xs text-slate-400">Create one device key for a compatible attendance terminal or vendor bridge. Copy the key immediately; it is stored as a one-way hash and cannot be shown again.</p>
+      <div class="grid sm:grid-cols-2 gap-3"><label class="text-xs">School ID<input id="rfidSchoolId" class="w-full mt-1 rounded-lg p-2.5 text-slate-900" placeholder="SCH001"></label><label class="text-xs">Device ID<input id="rfidDeviceId" class="w-full mt-1 rounded-lg p-2.5 text-slate-900" placeholder="MAIN_GATE_READER_01"></label></div>
+      <button id="createRfidDevice" class="bg-emerald-600 px-4 py-2.5 rounded-lg text-xs font-semibold">Create device and generate key</button>
+      <pre id="rfidDeviceOutput" class="hidden whitespace-pre-wrap break-all bg-black rounded-lg p-3 text-xs text-emerald-300"></pre>
+      <p class="text-[11px] text-amber-300">Webhook: https://asia-south1-schoolaxis8910.cloudfunctions.net/rfidAttendanceWebhook · POST JSON {"cardUid":"CARD_UID","eventType":"IN"} with headers x-schoolaxis-device and x-schoolaxis-key. Test only on a secure private network/device.</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between gap-2 items-center"><h2 class="font-bold">Daily Backup Status</h2><button id="refreshBackups" class="bg-slate-700 px-3 py-2 rounded-lg text-xs">Refresh</button></div>
+      <div id="backupStatus" class="space-y-2 text-xs text-slate-300">Load backup status to view the last scheduled run.</div>
+      <p class="text-[11px] text-amber-300">Backup scheduler runs daily at 2:00 AM Asia/Kolkata after deployment. It requires a valid Firebase Storage bucket, Cloud Scheduler billing/plan support, and a tested restore procedure.</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+      <h2 class="font-bold">Provider Secret Setup</h2>
+      <p class="text-xs text-slate-400">Run these commands in the extracted project folder. Set only the secrets for providers you have approved and enabled.</p>
+      <pre class="whitespace-pre-wrap break-all text-[11px] bg-black rounded-lg p-3">firebase functions:secrets:set MSG91_AUTH_KEY
+firebase functions:secrets:set MSG91_TEMPLATE_ID
+firebase functions:secrets:set MSG91_SENDER_ID
+firebase functions:secrets:set META_WA_ACCESS_TOKEN
+firebase functions:secrets:set RAZORPAY_KEY_SECRET
+firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET</pre>
+      <p class="text-[11px] text-slate-400">Never paste secrets in this page, HTML files, WhatsApp messages or source control. SMS requires India DLT registration and approved content templates. WhatsApp requires Meta Business setup, approved templates and opted-in recipients.</p>
+    </div>
+  </section>
+</main>
+<script type="module">
+import {auth,functions} from './firebase-init.js';
+import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {httpsCallable} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
+const $=id=>document.getElementById(id), call=n=>httpsCallable(functions,n);
+onAuthStateChanged(auth,async user=>{
+ if(!user){$('authStatus').textContent='Sign in through Super Admin portal first.';return;}
+ try{const token=await user.getIdTokenResult(true);if(token.claims.role!=='super_admin')throw new Error('Super Admin role is required.');$('authStatus').textContent='Authenticated as Super Admin.';$('adminTools').classList.remove('hidden');await loadSettings();await loadBackups();}
+ catch(e){$('authStatus').textContent=e.message||'Access denied.';}
+});
+async function loadSettings(){try{const data=(await call('adminGetCommunicationSettings')()).data;for(const id of ['vapidPublicKey','whatsappPhoneNumberId','whatsappTemplateName','whatsappLanguageCode','whatsappGraphVersion'])$(id).value=data[id]||'';}catch(e){$('communicationStatus').textContent=e.message||'Could not load settings.';}}
+$('saveCommunication').addEventListener('click',async()=>{try{const data={};for(const id of ['vapidPublicKey','whatsappPhoneNumberId','whatsappTemplateName','whatsappLanguageCode','whatsappGraphVersion'])data[id]=$(id).value.trim();await call('adminSaveCommunicationSettings')(data);$('communicationStatus').textContent='Settings saved. Add provider secrets separately with Firebase CLI.';}catch(e){$('communicationStatus').textContent=e.message||'Save failed.';}});
+$('createRfidDevice').addEventListener('click',async()=>{try{const data=(await call('adminCreateRfidDevice')({schoolId:$('rfidSchoolId').value.trim(),deviceId:$('rfidDeviceId').value.trim()})).data;$('rfidDeviceOutput').textContent=`Device ID: ${data.deviceId}\nONE-TIME DEVICE KEY:\n${data.deviceKey}\n\n${data.warning}`;$('rfidDeviceOutput').classList.remove('hidden');}catch(e){$('rfidDeviceOutput').textContent=e.message||'Could not register device.';$('rfidDeviceOutput').classList.remove('hidden');}});
+async function loadBackups(){try{const data=(await call('adminGetBackupStatus')()).data;$('backupStatus').replaceChildren();(data.schools||[]).forEach(s=>{const d=document.createElement('div');d.className='border border-slate-700 rounded-lg p-3';const t=document.createElement('div');t.className='font-semibold';t.textContent=`${s.name||s.schoolId} (${s.schoolId})`;const b=document.createElement('p');b.className='mt-1';b.textContent=`${s.backup.status||'unknown'} · ${s.backup.lastBackupAt?new Date(s.backup.lastBackupAt).toLocaleString():'No successful backup yet'} · ${s.backup.file||s.backup.error||''}`;d.append(t,b);$('backupStatus').append(d);});}catch(e){$('backupStatus').textContent=e.message||'Could not load backups.';}}
+$('refreshBackups').addEventListener('click',loadBackups);
+</script>
+</body></html>

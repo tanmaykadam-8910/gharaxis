@@ -1,0 +1,38 @@
+SCHOOL AXIS OTP CONNECTION FIX — STATIC QA
+==========================================
+- Super Admin OTP UI has Firebase error-specific guidance.
+- Owner setup script targets Firebase project schoolaxis8910 explicitly.
+- Windows connect-super-admin.cmd prompts for owner phone and local service-account JSON path.
+- Service-account JSON and .env files are ignored by Hosting and Git ignore patterns.
+- Super Admin login help explains HTTPS Hosting, Phone provider, India SMS region policy and authorized domains.
+- Service worker cache bumped to v14 to prevent stale OTP script delivery.
+- Capacitor web-dist synchronized with latest portal files.
+- Node syntax checks and JSON checks passed.
+- HTML local asset references and inline scripts passed.
+
+Not performed from this environment:
+- No access to Firebase Console or owner service-account credentials.
+- No real phone number has been registered or assigned the Super Admin claim.
+- No real SMS/OTP delivery or live Firebase deployment was tested.
+- Project owner must complete the steps in OTP_SETUP_GUIDE_MR.md.
+
+
+LATEST OTP DISPLAY PATCH — 2026-12-31
+------------------------------------
+- Replaced numbered-list markup with visible numbered troubleshooting cards to prevent empty-looking 1–4 rows in the login help panel.
+- Added user-friendly Firebase auth/internal-error, invalid-verification-code, code-expired and session-expired messages.
+- Raw provider/internal error text is logged to the developer console only, not exposed in the login interface.
+- Renamed restricted access footer to “Restricted portal — authorized system administrators only.”
+- Updated service worker cache to schoolaxis-pwa-v16 and synchronized Capacitor web-dist.
+- Source contains no literal “internal [0]” label.
+
+SUPER ADMIN LOGIN PROCESS INDICATOR PATCH — 2026-12-31
+-----------------------------------------------------
+- Login button displays “Signing in…” and is disabled while authentication is in flight.
+- Added visible three-step progress status for credential check, secure session creation,
+  and Super Admin claim/dashboard loading.
+- Added friendly server/network/rate-limit/permission failure messages.
+- Enter key works from both owner username and password inputs.
+- OTP send/verify and password saving now show in-progress state.
+- Updated service-worker cache to schoolaxis-pwa-v17 and synchronized mobile/web-dist.
+- Live Firebase authentication remains untested; deployment is required.

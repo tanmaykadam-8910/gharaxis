@@ -1,0 +1,37 @@
+SCHOOL AXIS ERP — LOGIN OPTIONS STATIC QA REPORT
+================================================
+
+Login options added:
+- School portal: username + password login, registered mobile OTP login, forgot-password OTP reset.
+- Super Admin portal: username + password login, mobile OTP login, forgot-password OTP reset.
+- Initial Super Admin setup script provisions Login ID `tanmay` and temporary password `8910`, forces password change on first username/password login, and ties the account to the owner phone number entered by the authorized owner on their own machine.
+- Passwords are stored only as salted scrypt hashes in server-only RTDB paths; no plaintext password is included in browser code or the ZIP configuration.
+- New passwords require at least 8 characters, letters and numbers.
+- Username login attempts have a per-username + client-IP 15-minute rate limit.
+- Usernames are globally unique and restricted to letters, numbers, underscore and dash.
+- Existing school user mappings can be indexed by the owner using `migrate-login-ids.js`; the migration does not import or create passwords.
+- Forgot password and first password setup require successful Firebase Phone Authentication OTP for the same account.
+
+Static checks:
+- Node syntax checks: functions/index.js, functions/extended.js, functions/set-super-admin.js, functions/migrate-login-ids.js, portal-auth.js, super-admin-client.js, and remaining root JS files.
+- JSON parse checks: firebase.json, database.rules.json, manifest.json, functions/package.json, mobile config files.
+- HTML IDs used by login forms and authentication clients checked for presence and duplicates.
+- Local script/image/stylesheet references checked.
+- Database rules keep systemConfig private and add uid index for server-side username lookup.
+- Service worker cache version bumped to v15 to prevent stale login assets.
+- ZIP archive integrity checked.
+
+Not tested:
+- Live Firebase Functions deployment or Admin SDK operations.
+- Actual SMS/OTP delivery, recaptcha, authorized domains, SMS billing/quota.
+- Real username/password login against the live Realtime Database.
+- Forgot-password OTP end-to-end on a live mobile account.
+- Firebase Emulator security/rules test suite.
+
+Important setup requirements:
+- Run `connect-super-admin.cmd` on the trusted owner PC with their registered Indian mobile number and service-account path; only then does `tanmay / 8910` exist in Firebase.
+- Deploy Cloud Functions + Hosting + Database rules before testing the new login forms.
+- Run `migrate-school-logins.cmd` for existing school accounts; new accounts are indexed during creation.
+- First login must change temporary password immediately.
+
+Result: source-level checks only. Live auth and OTP readiness are not certified until deployment and device testing.

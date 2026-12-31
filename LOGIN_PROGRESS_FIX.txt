@@ -1,0 +1,41 @@
+SCHOOL AXIS — SUPER ADMIN LOGIN PROCESS INDICATOR FIX
+====================================================
+
+What changed
+------------
+- The Login button now disables while a request is running and changes to “Signing in…”.
+- An animated status panel displays three real steps:
+  1. Checking username and password.
+  2. Creating the secure Firebase session.
+  3. Verifying Super Admin permission and loading the dashboard.
+- The progress panel is removed after a success or failure; error messages remain visible.
+- Friendly messages are shown for wrong credentials, missing Super Admin permission,
+  too many attempts, a slow connection, or an unavailable Firebase Functions service.
+- Pressing Enter in either Username or Password starts the same login process.
+- OTP send, OTP verification and password saving also display clear in-progress states.
+- Service Worker cache was changed to schoolaxis-pwa-v17 so the updated login page is fetched.
+- Capacitor mobile/web-dist copy was synchronized.
+
+Important first-login behavior
+------------------------------
+The initial owner bootstrap creates username “tanmay” with temporary password “8910”.
+After this temporary credential is accepted, the portal requires the owner to set a new
+password before the dashboard opens. This is expected security behavior, not a failed login.
+
+Deployment requirement
+----------------------
+The browser login calls the Firebase callable function loginWithUsernamePassword in
+region asia-south1. The latest functions source must be deployed with:
+  firebase deploy --only functions
+The website files must then be deployed with:
+  firebase deploy --only hosting
+
+The owner bootstrap must already have been run once using connect-super-admin.cmd with
+the owner's registered +91 mobile number and a trusted local Firebase service-account file.
+Do not send the service-account JSON or OTP to anyone.
+
+QA scope
+--------
+Static syntax, HTML ID references, local assets, JSON files and ZIP integrity are checked.
+No live Firebase login, password check, SMS delivery or hosting deployment can be performed
+from this build environment. A successful live login depends on the Firebase project setup.

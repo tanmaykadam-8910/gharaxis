@@ -1,52 +1,26 @@
-importScripts("https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/11.1.0/firebase-messaging-compat.js");
-
+/* School Axis Firebase Cloud Messaging background notifications. */
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');
 firebase.initializeApp({
-  apiKey: "AIzaSyCSwjhzbsbQ8fVWpf4Y91sB7PcMmXEKcMA",
-  authDomain: "socitysaas.firebaseapp.com",
-  projectId: "socitysaas",
-  storageBucket: "socitysaas.firebasestorage.app",
-  messagingSenderId: "51157016080",
-  appId: "1:51157016080:web:6b3c2789bbf1ef3e48f495",
-  measurementId: "G-Y32RQ0D2ZR"
+  apiKey: 'AIzaSyDVpitfSSsttyUMI-3ssiFS94YoDdtEK9w',
+  authDomain: 'schoolaxis8910.firebaseapp.com',
+  databaseURL: 'https://schoolaxis8910-default-rtdb.firebaseio.com',
+  projectId: 'schoolaxis8910',
+  storageBucket: 'schoolaxis8910.firebasestorage.app',
+  messagingSenderId: '267639961455',
+  appId: '1:267639961455:web:a1b6ec9308ce9dca7b1a9a'
 });
-
 const messaging = firebase.messaging();
-
 messaging.onBackgroundMessage((payload) => {
-  const n = payload.notification || {};
-  const d = payload.data || {};
-  const type = d.type || "general";
-  const isUrgent = type === "sos" || type === "visitor";
-  const title = n.title || d.title || "GharAxis Alert";
-  const body = n.body || d.body || "Tap to open GharAxis.";
-
-  self.registration.showNotification(title, {
-    body,
-    icon: "./icon-192.png",
-    badge: "./icon-192.png",
-    tag: d.tag || `gharaxis-${type}`,
-    renotify: true,
-    requireInteraction: isUrgent,
-    vibrate: type === "sos"
-      ? [600, 150, 600, 150, 600, 150, 600]
-      : [300, 150, 300, 150, 300],
-    data: { url: d.url || "/index.html", tab: d.tab || "" }
-  });
+  const title = payload.notification?.title || 'School Axis';
+  const options = { body: payload.notification?.body || 'You have a new school update.', icon: '/icon-192.webp', badge: '/icon-192.webp', data: { url: payload.fcmOptions?.link || '/index.html' } };
+  self.registration.showNotification(title, options);
 });
-
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/index.html";
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.includes(self.location.origin) && "focus" in client) {
-          client.postMessage({ type: "NAVIGATE_FROM_PUSH", url: targetUrl, tab: event.notification.data?.tab || "" });
-          return client.focus();
-        }
-      }
-      if (clients.openWindow) return clients.openWindow(targetUrl);
-    })
-  );
+  const target = new URL(event.notification.data?.url || '/index.html', self.location.origin).href;
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+    for (const client of windows) if (client.url === target && 'focus' in client) return client.focus();
+    return clients.openWindow(target);
+  }));
 });

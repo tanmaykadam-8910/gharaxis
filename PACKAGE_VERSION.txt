@@ -1,0 +1,15 @@
+School Axis ERP — GO DIGITAL
+Package: Remaining Features / Integrations Build
+Default UI language: English
+Firebase Functions runtime: Node.js 22
+firebase-admin: ^14.7.0
+firebase-functions: ^7.4.1
+Capacitor wrapper: ^8.7.x (Android/iOS source starter only)
+ERP server collections: 32
+Advanced additions: consent-based admission follow-up; timed server-validated MCQ sessions; RFID timestamp/nonce replay protection; payroll unique unpaid-day calculation; SMS/WhatsApp/FCM integration source; scheduled fee reminders; daily private backups; mobile wrapper source
+Build date: 2026-12-31
+Validation: static/source checks + ZIP integrity; no live provider, Firebase Emulator, hardware, Android Studio or Xcode tests
+
+Login upgrade: username/password + phone OTP + OTP password reset; Super Admin bootstrap tanmay/8910 (temporary, first-login change required); scrypt password hashing and login rate limiting.
+
+Family email login: parent verified email can map to multiple child profiles. Enable Firebase Email/Password and run FAMILY_ACCOUNT_SETUP_MR.md.

@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function memberOf(schoolId) { return signedIn() && request.auth.token.schoolId == schoolId; }
+    function schoolStaff(schoolId) {
+      return memberOf(schoolId) && request.auth.token.role in ['principal','teacher','clerk'];
+    }
+    function safeUpload() {
+      return request.resource != null && request.resource.size < 10 * 1024 * 1024 &&
+        (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+    }
+    match /schools/{schoolId}/admissions/{uid}/{fileName} {
+      allow read: if signedIn() && request.auth.token.schoolId == schoolId &&
+        (request.auth.uid == uid || request.auth.token.role in ['principal','clerk']);
+      allow write: if signedIn() && request.auth.token.schoolId == schoolId &&
+        (request.auth.uid == uid || request.auth.token.role in ['principal','clerk']) && safeUpload();
+    }
+    match /schools/{schoolId}/teaching/{allPaths=**} {
+      allow read: if memberOf(schoolId);
+      allow write: if schoolStaff(schoolId) && safeUpload();
+    }
+    match /schools/{schoolId}/website/{allPaths=**} {
+      allow read: if true;
+      allow write: if schoolStaff(schoolId) && safeUpload();
+    }
+    match /schools/{schoolId}/hr/{allPaths=**} {
+      allow read: if memberOf(schoolId) && request.auth.token.role in ['principal','accountant'];
+      allow write: if memberOf(schoolId) && request.auth.token.role in ['principal','accountant'] && safeUpload();
+    }
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

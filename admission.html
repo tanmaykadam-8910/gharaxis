@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102c53"><title>Online Admission | School Axis</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:system-ui,sans-serif;background:#f3f7fc;color:#172b45}.hero{background:linear-gradient(130deg,#092343,#145a84)}</style>
+</head>
+<body>
+<header class="hero text-white p-5"><div class="max-w-3xl mx-auto flex items-center gap-3"><img src="./school-axis-logo.webp" alt="School Axis" class="w-14 h-14 object-contain rounded-xl bg-white p-1"><div><h1 id="schoolName" class="text-xl font-bold">Online Admission</h1><p class="text-teal-300 text-[10px] font-bold tracking-[.24em]">SCHOOL AXIS · GO DIGITAL</p></div></div></header>
+<main class="max-w-3xl mx-auto p-4 sm:p-6">
+  <section class="bg-white shadow-sm rounded-2xl p-5 sm:p-7 space-y-4">
+    <div><h2 class="text-lg font-bold">Student Admission Application</h2><p class="text-xs text-slate-600 mt-1">Submit the form for the school selected. The school will contact you using the mobile number provided.</p></div>
+    <form id="applicationForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="text-xs font-semibold">Student full name<input id="studentName" required maxlength="120" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <label class="text-xs font-semibold">Parent / guardian name<input id="parentName" required maxlength="120" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <label class="text-xs font-semibold">Parent mobile number<input id="phone" required inputmode="tel" maxlength="16" placeholder="10-digit mobile number" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <label class="text-xs font-semibold">Date of birth<input id="dob" required type="date" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <label class="text-xs font-semibold">Applying for class<input id="classRequested" required maxlength="40" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <label class="text-xs font-semibold">Gender<select id="gender" class="w-full border rounded-lg p-3 mt-1 font-normal"><option value="Not specified">Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select></label>
+      <label class="text-xs font-semibold sm:col-span-2">Address<textarea id="address" rows="2" maxlength="500" class="w-full border rounded-lg p-3 mt-1 font-normal"></textarea></label>
+      <label class="text-xs font-semibold sm:col-span-2">Supporting document (optional: birth certificate / photo; PDF, JPG or PNG, max 5 MB)<input id="document" type="file" accept="application/pdf,image/jpeg,image/png" class="w-full border rounded-lg p-3 mt-1 font-normal"></label>
+      <div class="sm:col-span-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">Do not upload Aadhaar, bank details or other highly sensitive documents unless the school separately confirms a lawful requirement and secure process. Your application document is stored privately for school staff.</div>
+      <label class="sm:col-span-2 text-xs flex items-start gap-2"><input id="consent" type="checkbox" required class="mt-0.5"><span>I consent to the school contacting me about this admission application using the mobile number provided. I confirm the information is accurate.</span></label>
+      <label class="sm:col-span-2 text-xs flex items-center gap-2"><input id="smsConsent" type="checkbox"><span>Optional: I agree to receive admission follow-up SMS messages.</span></label>
+      <label class="sm:col-span-2 text-xs flex items-center gap-2"><input id="whatsappConsent" type="checkbox"><span>Optional: I agree to receive admission follow-up WhatsApp messages.</span></label>
+      <button id="submitBtn" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-3 font-semibold">Submit application</button>
+    </form>
+    <p id="status" class="text-sm" aria-live="polite"></p>
+    <a id="backLink" href="./website.html" class="text-xs text-indigo-700 underline">Back to school website</a>
+  </section>
+</main>
+<footer class="text-center text-xs text-slate-500 py-6">SCHOOL AXIS · GO DIGITAL</footer>
+<script type="module">
+import { functions } from './firebase-init.js';
+import { httpsCallable } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
+const $=id=>document.getElementById(id);
+const schoolId=(new URLSearchParams(location.search).get('school')||'').toUpperCase();
+$('backLink').href=`./website.html?school=${encodeURIComponent(schoolId)}`;
+if(!/^[A-Z0-9_-]{3,40}$/.test(schoolId)){ $('status').textContent='A valid school ID is missing. Open the Online Admission link from the school website.'; $('submitBtn').disabled=true; }
+function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const text=String(reader.result||'');resolve(text.slice(text.indexOf(',')+1));};reader.onerror=()=>reject(new Error('Could not read the selected document.'));reader.readAsDataURL(file);});}
+async function loadRazorpay(){if(window.Razorpay)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=resolve;s.onerror=()=>reject(new Error('Payment checkout could not load.'));document.head.append(s);});}
+$('applicationForm').addEventListener('submit',async(e)=>{
+  e.preventDefault(); const btn=$('submitBtn'); btn.disabled=true; $('status').textContent='Submitting your application securely…';
+  try{
+    const f=$('document').files?.[0]; if(f && f.size>5*1024*1024) throw new Error('Document must be smaller than 5 MB.');
+    let documentData=null; if(f) documentData={filename:f.name,mimeType:f.type,base64:await fileToBase64(f)};
+    const payload={schoolId,studentName:$('studentName').value.trim(),parentName:$('parentName').value.trim(),phone:$('phone').value.trim(),dob:$('dob').value,gender:$('gender').value,classRequested:$('classRequested').value.trim(),address:$('address').value.trim(),smsConsent:$('smsConsent').checked,whatsappConsent:$('whatsappConsent').checked,document:documentData};
+    const result=(await httpsCallable(functions,'createPublicAdmissionApplication')(payload)).data;
+    if(!result.paymentRequired){$('status').textContent=`Application submitted successfully. Reference: ${result.applicationNo}. The school will contact you.`;$('applicationForm').reset();return;}
+    await loadRazorpay();
+    const checkout=new window.Razorpay({key:result.keyId,amount:result.amount,currency:result.currency,order_id:result.orderId,name:result.name,description:result.description,prefill:result.prefill,theme:{color:'#4f46e5'},handler:async(response)=>{
+      try{await httpsCallable(functions,'verifyPublicAdmissionPayment')({applicationId:result.applicationId,...response});$('status').textContent=`Payment verified. Application ${result.applicationNo} submitted successfully.`;$('applicationForm').reset();}
+      catch(err){$('status').textContent=err.message||'Payment verification is pending. Keep your payment ID and contact the school.';}
+    }});
+    checkout.on('payment.failed',ev=>{$('status').textContent=ev.error?.description||'Payment failed. Your application is saved but its fee is pending.';});
+    checkout.open();
+  }catch(err){$('status').textContent=err.message||'Application could not be submitted.';}
+  finally{btn.disabled=false;}
+});
+</script>
+</body></html>
