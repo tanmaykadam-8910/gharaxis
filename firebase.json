@@ -1,36 +1,17 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": ".",
     "ignore": [
       "firebase.json",
+      "firestore.rules",
       "**/.*",
       "**/node_modules/**",
-      "README_PUBLISH.txt",
-      "QA_REPORT.txt",
-      "*SETUP*.md",
-      "*GUIDE*.md",
-      "*TEMPLATE*.md",
-      "INTEGRATIONS_STATUS.md",
-      "functions/**",
-      "connect-super-admin.cmd",
-      "**/*serviceAccount*.json",
-      "**/*firebase-adminsdk*.json",
-      "**/.env*",
-      "mobile/**",
-      "README_MOBILE_APPS_MR.md",
-      "BACKUP_RESTORE_MR.md",
-      "RFID_BRIDGE_PROTOCOL_MR.md",
-      "rfid-send-example.cjs",
-      "database.rules.json",
-      "storage.rules",
-      ".firebaserc",
-      "FIREBASE_RULES_GUIDE_MR.md",
-      "SCHOOL_RULES_TEMPLATE_MR_EN.md",
-      "QA_REPORT.txt",
-      "FEATURES_STATUS_MR.md",
-      "migrate-school-logins.cmd",
-      "migrate-login-ids.js",
-      "migrate-parent-email-links.cmd"
+      "firebase-functions/**",
+      "capacitor-android-app/**",
+      "ALERT_SETUP_GUIDE_MR.md"
     ],
     "headers": [
       {
@@ -48,18 +29,31 @@
           {
             "key": "Content-Type",
             "value": "application/manifest+json"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
+        ]
+      },
+      {
+        "source": "/firebase-messaging-sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
           }
         ]
       }
     ]
   },
-  "database": {
-    "rules": "database.rules.json"
-  },
-  "storage": {
-    "rules": "storage.rules"
-  },
   "functions": {
-    "source": "functions"
+    "source": "firebase-functions",
+    "codebase": "default",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "*.log"
+    ]
   }
 }
